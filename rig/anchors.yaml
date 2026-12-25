@@ -167,6 +167,19 @@ anchors:
     facing: [-0.19, -0.95, 0.24]
     region: [hand, index_01, middle_01, ring_01, little_01]
     within: 0.03
+  # The end of the middle finger, for fingers that lie on the body: of its bone, as the figure without skin shows it. The
+  # flesh reaches 11 mm further.
+  fingertip:
+    joint: middle_03
+    at: [-0.0015, -0.0085, 0.0153]
+    facing: [-0.33, 0.21, 0.92]
+  # The side of the head over the ear, where the end of a finger (`fingertip`) lies that touches it: 6 mm off the skin, so
+  # that the finger does not float with the skin hidden (its bone 11 mm off the muscles) nor sink in with it shown (its
+  # flesh 5 mm in hair and skin).
+  head_side:
+    joint: head
+    at: [-0.0707, 0.1305, 0.0124]
+    facing: [-0.82, 0.57, 0.1]
   # The front of the hips and thighs: whatever part of them reaches furthest rests on the floor in a prone pose.
   hips_front:
     region: [pelvis, thigh]

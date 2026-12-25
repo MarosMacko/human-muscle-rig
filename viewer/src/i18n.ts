@@ -884,6 +884,8 @@ const ANCHORS: Texts = {
   forehead: ["Forehead", "Stirn"],
   hand_back: ["Back of the hand", "Handrücken"],
   fist: ["Fist, knuckles", "Faust, Knöchel"],
+  fingertip: ["Fingertip", "Fingerspitze"],
+  head_side: ["Side of the head", "Seite des Kopfes"],
   hips_front: ["Front of the hips", "Hüfte vorn"],
   crown: ["Crown of the head", "Scheitel"],
   upper_arm_back: ["Back of the upper arm", "Oberarm hinten"],
