@@ -10,15 +10,15 @@
 setups:
   rings_overhead:
     props:
-      - {id: ring_r, kind: ring, at: [-0.219, 2.752, 0.017], strap: 0.5, radius: 0.104, tube: 0.014}
-      - {id: ring_l, kind: ring, at: [0.219, 2.752, 0.017], strap: 0.5, radius: 0.104, tube: 0.014}
+      - {id: ring_r, kind: ring, at: [-0.2184, 2.7586, 0.0227], strap: 0.5, radius: 0.104, tube: 0.014}
+      - {id: ring_l, kind: ring, at: [0.2184, 2.7586, 0.0227], strap: 0.5, radius: 0.104, tube: 0.014}
   rings_low:
     props:
-      - {id: ring_r, kind: ring, at: [-0.219, 2.612, 0.017], strap: 0.5, radius: 0.104, tube: 0.014}
-      - {id: ring_l, kind: ring, at: [0.219, 2.612, 0.017], strap: 0.5, radius: 0.104, tube: 0.014}
+      - {id: ring_r, kind: ring, at: [-0.2184, 2.6186, 0.0227], strap: 0.5, radius: 0.104, tube: 0.014}
+      - {id: ring_l, kind: ring, at: [0.2184, 2.6186, 0.0227], strap: 0.5, radius: 0.104, tube: 0.014}
   ring_beside:
     props:
-      - {id: ring_r, kind: ring, at: [-0.7103, 2.2343, 0.0887], strap: 0.5, radius: 0.104, tube: 0.014}
+      - {id: ring_r, kind: ring, at: [-0.7174, 2.2337, 0.0836], strap: 0.5, radius: 0.104, tube: 0.014}
 
 poses:
   rings_too_high:

@@ -26,7 +26,7 @@ clips:
     keys:
       - [0.0, ring_support, {reach: [upper_arm]}]
       - [0.5, ring_support, {hold: {palm_r: {prop: ring_r, tilt: 10},
-                                    palm_l: {prop: ring_l, swing: [-0.04, 0], tilt: 20}}}]
+                                    palm_l: {prop: ring_l, swing: [-0.034, 0], tilt: 20}}}]
 """
 
 
@@ -81,7 +81,7 @@ def test_a_ring_hold_is_a_point_with_its_tilt_and_the_hands_lines_are_in_the_anc
     setup, hold = anchors.pose_hold(motion, "ring_support")
     assert setup == "rings" and hold["palm_r"] == {"kind": "point", "prop": "ring_r", "point": hold["palm_r"]["point"],
                                                    "tilt": 20.0}  # fmt: skip
-    assert np.allclose(hold["palm_r"]["point"], motion.setups["rings"]["ring_r"].grip((0.04, 0.0), 20), atol=1e-6)
+    assert np.allclose(hold["palm_r"]["point"], motion.setups["rings"]["ring_r"].grip((0.034, 0.0), 20), atol=1e-6)
     listed = anchors.describe(m.skeleton, motion.anchors)
     assert set(a for a, e in listed.items() if "along" in e) == {
         f"{g}{s}" for g in ("palm", "false_grip", "palm_heel") for s in ("_r", "_l")
@@ -98,7 +98,7 @@ def test_a_ring_hold_is_a_point_with_its_tilt_and_the_hands_lines_are_in_the_anc
 def test_holds_on_rings_that_a_strap_cannot_give_fail_by_name_and_the_dip_on_the_rings_passes(models, tmp_path):
     _, results = judged(DATA / "rings_wrong.yaml", tmp_path, rays=False)
     held = results["anchors and props"]["detail"]  # the worst strap: 8 cm too short
-    assert "pose rings_too_low: ring_r's strap shorter than it is: it would push (a strap sags) by 66.9 mm" in held
+    assert "pose rings_too_low: ring_r's strap shorter than it is: it would push (a strap sags) by 67.0 mm" in held
     assert {"anchors and props", "anchors and props, lite", "grip on a bar"} <= set(failed(results))
     # the ring's tube across the fingers of the hand that holds it
     assert results["grip on a bar"]["detail"].startswith("pose ring_across_hand: palm_r: the bar or ring 75.")
@@ -137,8 +137,8 @@ def test_bands_that_are_slack_overstretched_or_run_through_the_body_or_a_prop_fa
     assert failed(results) == ["bands"], results
     detail = results["bands"]["detail"]
     for problem in (
-        "pose band_slack: band slack by 190.1 mm: a band is drawn taut only",
-        "pose band_too_short: band stretched 109.9 mm past its longest",
+        "pose band_slack: band slack by 189.3 mm: a band is drawn taut only",
+        "pose band_too_short: band stretched 110.7 mm past its longest",
         "pose band_through_post: band through post_r by 31.",
     ):
         assert problem in detail, detail

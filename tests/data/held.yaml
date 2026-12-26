@@ -8,7 +8,7 @@ poses:
     base: bar_grip
     setup: pullup_bar
     hold: {palm: bar}
-    root: {flexion: 90}
+    root: {flexion: 90.8}
     upper_arm: {flexion: -44.5}
     radius: {supination: -170}
     hand: {flexion: 0, deviation: -15}

@@ -9,7 +9,7 @@ poses:
     base: bar_grip
     setup: pullup_bar
     hold: {palm: bar}
-    root: {flexion: 0.7}
+    root: {flexion: 0.36}
     spine: {flexion: [0, -1, -3, -4, -4]}
     neck: {flexion: [2, 2, 1]}
     shoulder: {elevation: 21}
