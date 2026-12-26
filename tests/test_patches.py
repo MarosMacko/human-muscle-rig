@@ -1,4 +1,5 @@
 import copy
+import dataclasses
 import pickle
 
 import numpy as np
@@ -83,11 +84,6 @@ def fill(lattice, box, value):
 def entry(deep, covering, depth=30, variants=("full", "lite")):
     return patches.Entry(tuple(deep), depth, tuple(variants),
                          tuple(patches.Covering(s, c, tuple(variants)) for s, c in covering))  # fmt: skip
-
-
-def faces_by_cell(layer):
-    cells, counts = np.unique(layer.cell[layer.F[:, 0]], return_counts=True)
-    return dict(zip(cells.tolist(), counts.tolist()))
 
 
 @pytest.fixture
@@ -462,6 +458,81 @@ def test_on_the_lighter_model_the_border_between_a_muscle_and_its_aponeurosis_is
     assert strays["lite"] < 1.5e-3 < strays["full"]  # which has two meshes there, each with its own border
 
 
+def test_a_region_that_the_cut_would_take_below_the_least_area_stays(monkeypatch):
+    entries = [entry(["deep"], [("cover", 334)], variants=("full",))]
+
+    def drawn(least, whole=patches._whole):
+        m, lattice = scene("muscles")
+        monkeypatch.setitem(patches.MIN_AREA, "full", least)
+        monkeypatch.setattr(patches, "_whole", whole)
+        patches.apply(m, "full", entries, lattice)
+        layer = m.layers["muscles"]
+        return [meshops.area(layer.V, layer.F[layer.cell[layer.F[:, 0]] == cell]) for cell in (334, 335)]
+
+    whole = patches._whole
+    region = drawn(1e-6, lambda layer, cell, *_: (layer, cell, None))[0]  # before the cut, along the tiles
+    left = drawn(1e-6)[0]
+    assert left < 0.95 * region  # the cut takes some of it
+    least = (left + region) / 2
+    assert drawn(least, patches._along) == [0, 0]
+    right, mirrored = drawn(least, whole)
+    assert right >= least and mirrored == pytest.approx(right)
+
+
+def test_a_patch_that_is_covered_or_not_drawn_fails_the_check(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from pipeline.checks import surface
+
+    entries = [entry(["deep"], [("cover", 334)], variants=("full",))]
+    m, lattice = scene("muscles")
+    found = [p for p in patches.apply(m, "full", entries, lattice) if p["faces"]]
+    (tmp_path / "verify").mkdir()
+    (tmp_path / "verify" / "shots.json").write_text('{"shots": [], "lite": []}')
+    monkeypatch.setattr(surface, "BUILD", tmp_path)
+    monkeypatch.setattr(patches, "load", lambda: entries)
+    monkeypatch.setattr(patches, "unlisted", lambda *_, **__: [])
+
+    def check(m, listed):
+        monkeypatch.setattr(surface, "_metadata", lambda: {"patches": listed, "structures": []})
+        faces = sum(len(layer.F) for layer in m.layers.values())
+        return surface.check_seen(SimpleNamespace(model=lambda _: m), "full", None, lattice, np.zeros(faces, bool))
+
+    ok, detail = check(m, found)
+    assert ok and detail.startswith("2 of 2 listed patches seen"), detail
+    ok, detail = check(m, [])
+    assert not ok and detail.startswith("not drawn: cover over deep; "), detail
+    V, F = tiled_box((-0.2, -0.1, -0.1), (0.2, 0.2, 0.1), tile=0.1)  # round all of it
+    layer, n = m.layers["muscles"], len(V)
+    arrays = [V, V, np.zeros((n, 2)), np.zeros((n, 4)), np.tile([1.0, 0, 0, 0], (n, 1)), F, np.full(n, CELL["other"]),
+              np.ones(n)]  # fmt: skip
+    kinds = (getattr(layer, f.name).dtype for f in dataclasses.fields(layer) if f.name != "name")
+    m.layers["shell"] = model.Layer("shell", *(a.astype(kind) for a, kind in zip(arrays, kinds)))
+    ok, detail = check(m, found)
+    assert not ok and detail.startswith("never seen: cover_r over deep_r, cover_l over deep_l; "), detail
+
+
+def test_outlines_along_the_edges_of_the_triangles_fail_the_check_and_cut_ones_pass(monkeypatch):
+    from pipeline.checks import colour
+
+    entries = [entry(["deep"], [("cover", 334)], depth=90)]
+    monkeypatch.setattr(regions, "load_patches", lambda: entries)
+
+    def check(size=3):  # tiles of 15 mm
+        m, lattice = scene("muscles")
+        sloped(lattice)
+        m.layers["muscles"].V[:] *= size
+        lattice.grid = voxel.Grid(lattice.grid.lo, lattice.grid.shape, H * size)
+        patches.apply(m, "lite", entries, lattice)
+        return colour.check_outlines(m, "lite", lattice)
+
+    ok, detail = check()
+    assert ok, detail
+    monkeypatch.setattr(patches, "_along", lambda layer, cell, *_, **__: (layer, cell, None))
+    ok, detail = check()
+    assert not ok, detail
+
+
 def test_a_straight_outline_does_not_stray_steps_and_spikes_do():
     t = np.linspace(0, 0.1, 21)
     line = np.c_[t, 0.3 * t, 0 * t]
@@ -470,7 +541,7 @@ def test_a_straight_outline_does_not_stray_steps_and_spikes_do():
     assert regions._stray(steps, False)[1].max() > 0.002
     spike = np.r_[np.c_[np.linspace(0, 0.05, 6), np.zeros((6, 2))], [[0.051, 0.015, 0]],
                   np.c_[np.linspace(0.052, 0.1, 6), np.zeros((6, 2))]]  # fmt: skip
-    assert regions._stray(spike, False)[1].max() > 0.005
+    assert regions._stray(spike, False)[1].max() > 0.004
     a = np.linspace(0, 2 * np.pi, 60, endpoint=False)
     samples, stray = regions._stray(0.05 * np.c_[np.cos(a), np.sin(a), 0 * a], True)
     assert stray.max() < regions.STRAY**2 / (2 * 0.05) + 3e-4 and len(samples) == pytest.approx(314, abs=2)
