@@ -168,10 +168,8 @@ def _roles(shot, use, paths, m, clips, motion):
             raise ValueError(f"shot {shot['name']}: {name} has no `use` in rig/usage.yaml")
     if shot.get("stretched"):
         q, _ = shot_pose(m, clips, motion, shot)
-        ratios = stretch.ratios(m.skeleton, paths, q)
-        order = {i.id: n for n, i in enumerate(m.instances)}
-        found = sorted((sid for sid, r in ratios.items() if r >= stretch.STRETCHED), key=order.get)
-        roles["stretched"] = {sid: round(stretch.intensity(ratios[sid]), 4) for sid in found}
+        found = stretch.stretched(m.skeleton, paths, q, motion)
+        roles["stretched"] = {i.id: found[i.id] for i in m.instances if i.id in found}
     return {"roles": roles} if roles else {}
 
 

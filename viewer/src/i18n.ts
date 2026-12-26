@@ -83,8 +83,8 @@ const UI = {
   onOtherSide: ["{name}, other side", "{name}, andere Seite"],
   stretched: ["Stretched", "Gedehnt"],
   stretchedNote: [
-    "Shows in blue the muscles and tendons the pose lengthens by {percent} % or more: the darker, the further.",
-    "Zeigt in Blau die Muskeln und Sehnen, die die Haltung um {percent} % oder mehr verlängert: je dunkler, desto weiter.",
+    "Shows in blue the muscles and tendons that are {percent} % longer or more than in somebody standing at ease: the darker, the further.",
+    "Zeigt in Blau die Muskeln und Sehnen, die um {percent} % oder mehr länger sind als im entspannten Stand: je dunkler, desto weiter.",
   ],
   inUse: ["In use", "Im Einsatz"],
   inUseNote: [

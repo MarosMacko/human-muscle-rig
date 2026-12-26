@@ -48,7 +48,7 @@ export const SHOWS: Show[] = [
     icon: MoveHorizontal,
     colour: true,
     label: "stretched",
-    // longer than at rest by this much counts as stretched
+    // longer than relaxed by this much counts as stretched
     note: (viewer) =>
       t(viewer.lang, "stretchedNote", { percent: percent(viewer.lang, viewer.figure.stretch.threshold - 1) }),
     on: (viewer) => viewer.stretchShown,

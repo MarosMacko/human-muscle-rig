@@ -3,7 +3,7 @@
 // against it.
 import * as THREE from "three";
 import type { Meta } from "./meta";
-import type { Rig } from "./rig";
+import { fromRotations, type Rig } from "./rig";
 
 interface Wrap {
   joint: number;
@@ -23,6 +23,7 @@ interface Path {
   cell: number;
   points: Point[];
   rest: number;
+  relaxed: number; // the longer of the lengths at rest and standing at ease
 }
 
 /** Within this cosine of square to the middle of the short way, the side blends the short way into the way round it. */
@@ -74,7 +75,7 @@ export function wrapped(
 }
 
 export class Stretch {
-  /** Default for "stretched": the path at least this many times its rest length (`stretch.threshold`). */
+  /** Default for "stretched": the path at least this many times its relaxed length (`stretch.threshold`). */
   readonly threshold: number;
   /** From this ratio on the stretched colour is full (`stretch.full`). */
   readonly full: number;
@@ -92,6 +93,7 @@ export class Stretch {
         id: s.id,
         cell: s.cell,
         rest: 0,
+        relaxed: 0,
         points: s.attachments!.map((a) => ({
           joint: index(a.joint),
           offset: new THREE.Vector3(...a.offset),
@@ -104,7 +106,12 @@ export class Stretch {
         })),
       }));
     const rest = this.#lengths(rig.joints.map(() => new THREE.Quaternion()));
-    this.#paths.forEach((path, i) => (path.rest = rest[i]));
+    const { stand } = meta.poses;
+    const eased = stand ? this.#lengths(fromRotations(rig, stand.rotations)) : rest;
+    this.#paths.forEach((path, i) => {
+      path.rest = rest[i];
+      path.relaxed = Math.max(rest[i], eased[i]);
+    });
   }
 
   /** Posed length over rest length of every structure with attachments, for local joint rotations. */
@@ -114,7 +121,7 @@ export class Stretch {
   }
 
   /**
-   * Palette cells of the structures that the pose lengthens to at least `threshold` times their rest length, each
+   * Palette cells of the structures that the pose lengthens to at least `threshold` times their relaxed length, each
    * with how far beyond: 0 at the threshold, 1 from `full` on (`stretch.full`; without it 1 throughout).
    */
   stretchedCells(q: THREE.Quaternion[]): Map<number, number> {
@@ -122,7 +129,7 @@ export class Stretch {
     const lengths = this.#lengths(q);
     const out = new Map<number, number>();
     this.#paths.forEach((path, i) => {
-      const ratio = lengths[i] / path.rest;
+      const ratio = lengths[i] / path.relaxed;
       if (ratio < threshold) return;
       out.set(path.cell, this.full > threshold ? Math.min((ratio - threshold) / (this.full - threshold), 1) : 1);
     });

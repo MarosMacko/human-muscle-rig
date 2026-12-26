@@ -51,7 +51,7 @@ Paint with it as the clip plays; some fifteen times a second are enough. The col
 
 Checked against the pipeline for every pose; `viewer/src/engine/stretch.ts` is the reference.
 
-Every muscle and tendon that spans a joint lists `attachments`: a path from where it attaches at one end to where it attaches at the other, through where it lies on the bones between. A point is `offset` metres from its `joint` in the rest pose and moves with it. On its way to a point the path passes the joints its `wraps` name, on the side `side` of each. The stretch is the length of the path in the pose over its length at rest; from `stretch.threshold` (1.045) on, the structure counts as stretched. Choose your own threshold if your exercises need it.
+Every muscle and tendon that spans a joint lists `attachments`: a path from where it attaches at one end to where it attaches at the other, through where it lies on the bones between. A point is `offset` metres from its `joint` in the rest pose and moves with it. On its way to a point the path passes the joints its `wraps` name, on the side `side` of each. The stretch is the length of the path in the pose over its relaxed length, the longer of its lengths at rest and in the pose `stand`, as the rest pose turns the forearms further out than anybody stands; from `stretch.threshold` (1.045) on, the structure counts as stretched. Choose your own threshold if your exercises need it.
 
 With R and t the world rotation and position of every joint, q its local rotation, and angle(x, y) = acos(x · y) for unit vectors:
 
@@ -71,10 +71,10 @@ segment  = |point - previous point|, plus for each of the point's wraps:
   length = sqrt(a² + b² - 2ab cos(angle))                           if angle <= touch
            sqrt(a² - radius²) + sqrt(b² - radius²) + radius * (angle - touch)   otherwise
   add length minus |point - previous point|
-length   = sum of the segments; the rest length is the same with every rotation the identity
+length   = sum of the segments; at rest every rotation is the identity, in `stand` it is that of `poses.stand`
 ```
 
-The intensity of a stretch is how far it lies beyond the threshold: (ratio − `stretch.threshold`) / (`stretch.full` − `stretch.threshold`), at most 1, with `stretch.full` = 1.2 (20 % longer than at rest).
+The intensity of a stretch is how far it lies beyond the threshold: (ratio − `stretch.threshold`) / (`stretch.full` − `stretch.threshold`), at most 1, with `stretch.full` = 1.2 (20 % longer than relaxed).
 
 `wrap.side` is the direction halfway between the two points seen from the joint at rest, and turns with half the joint's rotation, as the tissue round it does. While it lies towards the short way between the two points (f at least 0.1), the path takes the short way: straight, or round the sphere where the straight line would cut it. Once it has turned behind (f at most −0.1), the path goes from one point via the side to the other, round the outside of the bend. In between the angle blends linearly, so the length changes continuously with the pose (short of a joint turned half round from rest, where its half rotation has two answers). The root translation does not matter.
 

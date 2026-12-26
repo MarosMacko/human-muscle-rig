@@ -61,6 +61,20 @@ def test_the_path_turns_from_the_short_way_to_round_its_side_without_a_jump_as_t
     assert square == pytest.approx(0.4 * np.sin(np.radians(70)))
 
 
+def test_a_structure_counts_as_stretched_against_the_longer_of_its_lengths_at_rest_and_at_ease(tmp_path):
+    m, path = hinged_model(), tmp_path / "motion.yaml"
+    paths = stretch.attachments(m)
+
+    def found(stand):
+        path.write_text(f"poses:\n  stand: {stand}\n")
+        return stretch.stretched(m.skeleton, paths, bend(m.skeleton, -60), pose.Motion(m.skeleton, path))
+
+    straight = found("{public: true}")
+    assert 0 < straight["front"] < 1  # 60 degrees back lengthen it by 4 to 9 %
+    assert found("{j1: {flexion: -60}}") == {}  # as long as standing at ease
+    assert found("{j1: {flexion: 60}}") == straight  # shorter at ease than at rest
+
+
 def test_crossed_joints_are_those_the_path_turns_about():
     parents = [-1, 0, 1, 1, 3]  # 0 - 1 - 2, and 1 - 3 - 4
     assert stretch.crossed(parents, 2, 4) == [2, 3, 4]
@@ -175,11 +189,16 @@ def shipped():
     sk = rig.Skeleton(names, parents, positions, {}, {}, mirror, {})
     paths = stretch.listed(sk, meta["structures"])
 
-    def of(pose_name):
+    def posed(pose_name):
         q = np.tile(pose.IDENTITY, (len(names), 1))
         for joint, rotation in meta["poses"][pose_name]["rotations"].items():
             q[names.index(joint)] = rotation
         return stretch.ratios(sk, paths, q)
+
+    relaxed = posed(stretch.RELAXED)
+
+    def of(pose_name, at_rest=False):
+        return {sid: r if at_rest else r / max(relaxed[sid], 1.0) for sid, r in posed(pose_name).items()}
 
     return meta, of
 
@@ -200,13 +219,6 @@ def test_the_metadata_carries_the_default_threshold_and_a_path_for_most_muscles(
     assert not any("attachments" in s for s in muscles if s["id"] in apart)
     spanning = [s for s in muscles if s["id"] not in apart]
     assert sum("attachments" in s for s in spanning) >= 0.95 * len(spanning)
-
-
-@built
-def test_nothing_is_stretched_in_the_rest_pose_or_standing(shipped):
-    _, of = shipped
-    for name in ("rest", "stand"):
-        assert not stretched(of(name)), name
 
 
 @built
@@ -273,7 +285,7 @@ def test_arms_overhead_stretch_the_lats_and_the_long_head_of_the_triceps(shipped
 @built
 def test_both_sides_agree_in_a_symmetric_pose(shipped):
     _, of = shipped
-    r = of("arms_overhead")
+    r = of("arms_overhead", at_rest=True)  # both arms of `stand` hang by themselves, alike to 0.0002
     for sid, ratio in r.items():
         if sid.endswith("_r"):
             assert r[sid[:-2] + "_l"] == pytest.approx(ratio, abs=1e-6), sid

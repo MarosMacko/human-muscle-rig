@@ -465,7 +465,7 @@ def test_the_stretch_of_the_new_poses_and_clips_is_judged_by_the_builds_bounds(p
     results, _ = passing
     stretch = next(r for r in results if r["name"] == "stretch")
     assert stretch["ok"] and stretch["detail"].startswith("2 poses, 121 clip frames, 218 paths; ratios ")
-    assert "neutral" not in stretch["detail"] and "sweeps" not in stretch["detail"]  # the model's, judged by the build
+    assert "at ease" not in stretch["detail"] and "sweeps" not in stretch["detail"]  # the model's, judged by the build
 
 
 def test_poses_past_a_limit_and_past_the_bounds_of_the_stretch_fail_by_name(models, tmp_path, monkeypatch):

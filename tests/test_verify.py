@@ -167,7 +167,7 @@ def test_a_jump_is_found_where_it_happens_and_a_steep_smooth_change_is_none(monk
     assert abs(ratio[1] - ratio[0]) > 0.15 and jumps(sk, points, rest, once, ratio) == []
 
 
-def test_the_stretch_check_fails_a_jump_in_a_clip_or_a_sweep_and_a_neutral_pose_that_stretches(tmp_path, monkeypatch):
+def test_the_stretch_check_fails_a_jump_in_a_clip_or_a_sweep_and_a_stand_that_is_not_at_ease(tmp_path, monkeypatch):
     sk, points = bent_path()
     meta = {"structures": [{"id": "m", "attachments": stretch.describe(sk, {"m": points})["m"]}]}
     monkeypatch.setattr(lengths, "_metadata", lambda: meta)
@@ -184,7 +184,7 @@ def test_the_stretch_check_fails_a_jump_in_a_clip_or_a_sweep_and_a_neutral_pose_
     ok, detail = check("{public: true}")
     assert ok and "jumps: 0 in clip frames, 0 in sweeps" in detail, detail
     ok, detail = check("{j1: {flexion: 150}}")
-    assert not ok and detail.startswith("pose stand stretches m;")
+    assert not ok and detail.startswith("pose stand lengthens m past 1.1;")
     smooth = stretch.length
 
     def stepped(skeleton, path, frames, rows=...):  # 30 % longer at once past 100 degrees of bend either way
@@ -209,7 +209,7 @@ def test_the_stretch_check_of_a_motion_file_judges_its_poses_clips_and_mirror_im
     monkeypatch.setenv("PIPELINE_JOBS", "1")
     clip = {"name": "bend", "rotations": np.array([bent(d) for d in range(0, 151, 5)])}
     path = tmp_path / "motion.yaml"
-    path.write_text("poses:\n  stand: {j1: {flexion: 150}}\n")  # stretches m, which a neutral pose may not
+    path.write_text("poses:\n  stand: {j1: {flexion: 150}}\n")  # lengthens m further than standing at ease may
     motion = pose.Motion(sk, path)
 
     def check():
@@ -217,7 +217,7 @@ def test_the_stretch_check_of_a_motion_file_judges_its_poses_clips_and_mirror_im
 
     ok, detail = check()
     assert ok and detail.startswith("1 poses, 31 clip frames, 1 paths;"), detail
-    assert "neutral" not in detail and "sweeps" not in detail and not (tmp_path / "verify").exists()
+    assert "at ease" not in detail and "sweeps" not in detail and not (tmp_path / "verify").exists()
     with monkeypatch.context() as tighter:
         tighter.setattr(lengths, "STRETCH_BOUNDS", (0.9, 1.05))
         ok, detail = check()

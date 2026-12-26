@@ -7,7 +7,7 @@ source (`Source`) gives them the models, the sampled clips, the motion, its pose
 from outside and its stretch. Where the sources differ, they differ on purpose:
 - the release files are read from dist/: the metadata's poses and the clips each model's file has, every pose they
   list judged alone. Their rays are kept per posture and take the range sweeps as well (rays.measured); the stretch
-  takes the metadata's paths and judges the sweeps and the neutral poses, which judge the model. Each check is kept
+  takes the metadata's paths and judges the sweeps and the pose at ease, which judge the model. Each check is kept
   (kept.result), and `verify.run` adds the checks that only the files have.
 - placed motion is never written: both models take the same clips and holds, and a pose that keys clips and has no
   hold of its own is judged in their frames, where their holds place it, not alone (balance.judge).

@@ -79,7 +79,7 @@ def aims(m, q, root):
     return {aim: (P[part].min(0) + P[part].max(0)) / 2 for aim, part in zip(AIMS, (upper, ~upper))}
 
 
-def colourings(meta, name, shot, q, paths, sk):
+def colourings(meta, name, shot, q, paths, sk, motion):
     """{colouring: (mode, highlight cells, roles)} of a frame as the viewer shows it: plain, In use where the pose or
     clip has `use`, Stretched where the frame stretches a structure, and x-ray with the structures in use solid
     (else those stretched)."""
@@ -87,8 +87,7 @@ def colourings(meta, name, shot, q, paths, sk):
         use = meta["poses"][name].get("use") or {}
     else:
         use = next(c for c in meta["clips"] if c["name"] == shot["clip"]).get("use") or {}
-    ratios = stretch.ratios(sk, paths, q)
-    stretched = {sid: round(stretch.intensity(r), 4) for sid, r in ratios.items() if r >= stretch.STRETCHED}
+    stretched = stretch.stretched(sk, paths, q, motion)
     cell_of = {s["id"]: s["cell"] for s in meta["structures"]}
     solid = sorted({cell_of[sid] for ids in (use or {"stretched": stretched}).values() for sid in ids})
     out = {"plain": ("normal", [], None), "xray": ("xray", solid, None)}
@@ -105,7 +104,7 @@ def views(m, meta, motion, clips, log=print):
     out = []
     for name, shot, q, root in frames(m, motion, clips):
         centres = aims(m, q, root)
-        for colouring, (mode, cells, roles) in colourings(meta, name, shot, q, paths, m.skeleton).items():
+        for colouring, (mode, cells, roles) in colourings(meta, name, shot, q, paths, m.skeleton, motion).items():
             for aim, centre in centres.items():
                 for elevation in ELEVATIONS:
                     for azimuth in AZIMUTHS:

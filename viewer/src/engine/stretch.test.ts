@@ -83,11 +83,12 @@ describe.skipIf(!meta || !reference)("stretch on the built model", () => {
 
   it("gives each stretched structure how far beyond the threshold it is, as the pipeline's ratios say", () => {
     expect(stretch.full).toBe(reference!.full);
-    const { threshold, full } = reference!;
+    const { threshold, full, poses } = reference!;
     const cellOf = new Map(meta!.structures.map((s) => [s.id, s.cell]));
     for (const pose of ["front_split", "deep_lunge", "arms_overhead"]) {
       const cells = stretch.stretchedCells(fromRotations(rig, meta!.poses[pose].rotations));
-      for (const [id, ratio] of Object.entries(reference!.poses[pose])) {
+      for (const [id, posed] of Object.entries(poses[pose])) {
+        const ratio = posed / Math.max(poses.stand[id], 1);
         if (ratio < threshold + 1e-4) continue; // at the threshold the rounding of the rotations decides
         const expected = Math.min((ratio - threshold) / (full - threshold), 1);
         expect(cells.get(cellOf.get(id)!)!, `${pose} ${id}`).toBeCloseTo(expected, 2);

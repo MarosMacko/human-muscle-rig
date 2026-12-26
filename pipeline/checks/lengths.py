@@ -16,7 +16,7 @@ STRETCH_BOUNDS = (0.25, 2.5)
 JUMP = 0.005
 STRETCH_HALVINGS = 16
 SWEEP_STEPS = 12  # from rest to the end of each range sweep
-NEUTRAL = ("rest", "stand")  # poses that stretch nothing (stretch.STRETCHED)
+EASED = 1.1  # times its length at rest: the most a structure lengthens in `stand`, where the supinator has 1.04 to 1.07
 
 
 def mirrored(skeleton, local_q):
@@ -97,10 +97,10 @@ def check_stretch(m, clips, motion, log=print, paths=None, poses=None, values=No
     - bounds: every ratio within STRETCH_BOUNDS;
     - jumps: none between neighbouring clip frames or sweep steps;
     - symmetry: a pose and its mirror image give mirrored ratios, to 1e-5 (the metadata rounds the paths to 1e-6);
-    - neutral: rest gives 1 and NEUTRAL stretch nothing.
+    - at ease: rest gives 1 and `stand`, whose lengths a stretch is measured against, at most EASED.
     For a motion file (`pipeline motion`) give `paths` ({id: [Point]}, as stretch.listed reads them from the metadata)
     and `poses`, the names of its poses: then only those poses, their mirror images and `clips` are judged, by the
-    bounds, the jumps and the symmetry; the sweeps and the neutral poses are the model's, and the build judges them.
+    bounds, the jumps and the symmetry; the sweeps and the pose at ease are the model's, and the build judges them.
     """
     sk = m.skeleton
     own = poses is not None
@@ -167,14 +167,13 @@ def check_stretch(m, clips, motion, log=print, paths=None, poses=None, values=No
                  for name in poses), default=0.0)  # fmt: skip
     if worst > 1e-5:
         problems.append(f"a pose and its mirror image differ by {worst:.1e}")
-    # neutral
+    # at ease
     if not own:
         if np.abs(R["pose rest"] - 1).max() > 1e-9:
             problems.append("rest does not give 1")
-        for name in NEUTRAL:
-            over = [ids[s] for s in np.flatnonzero(R[f"pose {name}"][0] >= stretch.STRETCHED)]
-            problems += [f"pose {name} stretches {', '.join(over)}"] if over else []
-        neutral = max(float(R[f"pose {name}"].max()) for name in NEUTRAL)
+        eased = R[f"pose {stretch.RELAXED}"][0]
+        over = [ids[s] for s in np.flatnonzero(eased > EASED)]
+        problems += [f"pose {stretch.RELAXED} lengthens {', '.join(over)} past {EASED:g}"] if over else []
 
     counts = {"pose": len(poses), "clip frame": sum(len(c["rotations"]) for c in clips)}
     if not own:
@@ -184,7 +183,7 @@ def check_stretch(m, clips, motion, log=print, paths=None, poses=None, values=No
         f"{', '.join(f'{n} {kind}s' for kind, n in counts.items())}, {len(ids)} paths; ratios {low[0]:.2f} ({low[1]}) "
         f"to {high[0]:.2f} ({high[1]}), limit {STRETCH_BOUNDS[0]:g} to {STRETCH_BOUNDS[1]:g}; mirror images agree to "
         f"{worst:.0e}; "
-        + ("" if own else f"neutral poses at most {neutral:.3f}; ")
+        + ("" if own else f"standing at ease at most {eased.max():.3f} (limit {EASED:g}); ")
         + f"jumps: {len(jumped['clip frame'])} in clip frames"
         + ("" if own else f", {len(jumped['sweep'])} in sweeps")
         + f" (largest change between clip frames {steepest:.3f})"

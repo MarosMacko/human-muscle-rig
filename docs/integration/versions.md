@@ -10,6 +10,7 @@ The release version follows SemVer on this contract. Major: a structure ID, join
 - **A face**, in files of its own ([Face](face.md)). The figure's files hold the same four layers as before, with the smooth head; the `complete` files hold the figure with its face.
 - **Other ranges** for the spine, neck, hip, thumb and the turn of the upper arm, and rules for what the joints leave each other (`jointRules`, `contact`): a pose inside the old ranges can lie outside of what a body can take ([Limits of a pose](limits.md)).
 - **Elbows that reach** do not bend back past straight, as knees did not already, and a limb's step drops singular values under 10⁻⁶ of the largest, not 10⁻⁹: with an elbow at that bound the smaller cut sends the arm to the ends of its joints ([Limbs that reach](placing.md#limbs-that-reach)). The turn that brings a figure to its holds drops those under 10⁻³ ([Placing](placing.md)).
+- **A stretch counts from standing at ease,** where that is longer than the rest pose: standing no longer shows the supinator as stretched ([The stretch of a pose](roles-and-stretch.md#the-stretch-of-a-pose)).
 - **A looser grip.** The point `palm` lies 10 mm further from the hand and the fingers of `bar_grip` close less, so that there is room on a bar for the skin and the fat of a hand: the fingers stay 2 to 7 mm off it.
 
 ## The key of the skeleton

@@ -34,9 +34,11 @@ INSET = 0.9
 # Where the side lies within this cosine of square to the middle of the short way, the path passes between the
 # short way and the way round the side, so that it turns from one to the other without a jump (ADR 11)
 BLEND = 0.1
-# Default for "stretched": halfway between the most a structure lengthens in the neutral poses (1.039,
-# supinator with the forearm turned in `stand`) and the least the known stretches need (1.050, iliacus of
-# the back leg in `deep_lunge`).
+# The pose of somebody standing at ease. A structure counts as stretched against its relaxed length, the longer of those
+# at rest and in this pose: the rest pose turns the forearms fully out, as nobody stands (ADR 11).
+RELAXED = "stand"
+# Default for "stretched", in relaxed lengths: under the least the known stretches need (1.050, iliacus of the back leg
+# in `deep_lunge`).
 STRETCHED = 1.045
 # From this ratio on the stretched colour is at its full strength: the hamstrings of the front leg in `front_split`
 # (1.25 to 1.28) and the latissimus in `arms_overhead` reach it, the psoas of the back leg in `deep_lunge` barely
@@ -447,6 +449,13 @@ def intensity(ratio):
     if ratio < STRETCHED:
         return None
     return min((ratio - STRETCHED) / (FULL - STRETCHED), 1.0)
+
+
+def stretched(skeleton, paths, local_q, motion):
+    """{structure id: intensity} of what a pose stretches."""
+    relaxed = ratios(skeleton, paths, motion.local(RELAXED)[0])
+    found = {sid: intensity(r / max(relaxed[sid], 1.0)) for sid, r in ratios(skeleton, paths, local_q).items()}
+    return {sid: round(float(far), 4) for sid, far in found.items() if far is not None}
 
 
 def write_fixture(path, skeleton, paths, motion):
