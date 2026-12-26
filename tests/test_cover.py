@@ -99,7 +99,7 @@ def test_a_kept_result_sees_what_the_fat_hides():
 def test_the_check_of_the_cover_records_each_example_and_fails_past_the_see_through_s_limit(monkeypatch):
     clip = {"name": "nod", "rotations": [np.zeros(4), np.ones(4)]}
     motion = SimpleNamespace(poses={"rest": {}}, local=lambda name: (np.zeros(4), 0.0))
-    release = SimpleNamespace(clips=[clip], full=None, cover=None, patches={"full": []})
+    release = SimpleNamespace(clips=[clip], full=None, cover=SimpleNamespace(), patches={"full": []})
     shares = {"pose rest": (0.0, 0.001), "nod frame 0": (0.0001, 0.002), "nod frame 1": (0.0015, 0.011)}
     monkeypatch.setattr(cover_check, "shares", lambda *_: shares)
     values = {}

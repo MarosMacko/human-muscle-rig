@@ -71,6 +71,7 @@ def test_a_tool_that_fails_is_logged_with_all_it_printed(tmp_path):
 def test_a_library_the_viewer_bundles_takes_no_part_in_its_shots_and_skin_checks(monkeypatch, tmp_path):
     monkeypatch.setenv("VIEWER_LIBRARY", str(tmp_path))
     monkeypatch.setattr(runtime, "node_version", lambda: "v0")
+    monkeypatch.setattr(runtime, "covered", lambda: True)
     keys = []
     monkeypatch.setattr(runtime, "_run_subtasks", lambda tasks, *_, **__: keys.append([kept.key(*t[2]) for t in tasks]))
     runtime.web(log=lambda *_: None)

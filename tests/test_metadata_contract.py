@@ -10,6 +10,8 @@ import pytest
 from pipeline import build, catalog, limits, metadata, model, pose
 from pipeline.paths import DIST
 
+from .shapes import needs_cover
+
 META = DIST / "human-muscle-rig.json"
 
 
@@ -261,6 +263,7 @@ def test_the_metadata_says_which_file_holds_a_structure_and_what_gives_way_to_it
 
 
 @built
+@needs_cover
 def test_the_figure_has_a_smooth_head_and_face_skin_and_fat_lie_in_files_of_their_own():
     # an app that draws every part of the figure's files shows the muscles with a quiet head, not a skin over them
     data = json.loads(META.read_text(encoding="utf-8"))

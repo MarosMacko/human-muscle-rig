@@ -97,7 +97,7 @@ def test_the_shipped_record_is_listed_summed_and_describes_the_shipped_files():
     record = json.loads((DIST / meta["files"]["build"]).read_text())
     keys = ["name", "version", "commit", "modified", "builtAt", "metadataSha256", "skeletonSha256"]
     assert list(record) == keys + ([] if built_whole(DIST) else ["cover"])
-    assert built_whole(DIST) == any(layer.get("cover") for layer in meta["layers"])
+    assert built_whole(DIST) == ("cover" in meta)
     assert record["name"] == meta["name"] and record["version"] == meta["version"]
     assert record["skeletonSha256"] == meta["compatibility"]["skeletonSha256"]
     assert record["metadataSha256"] == hashlib.sha256(META.read_bytes()).hexdigest()

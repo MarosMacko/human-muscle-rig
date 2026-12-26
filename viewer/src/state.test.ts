@@ -138,7 +138,7 @@ describe.skipIf(!meta)("the full and the lighter model", () => {
     const shown = ({ layers }: Model) =>
       [...m.face!.layers, ...m.cover!.layers].filter((l) => l.with && layers[l.id].mesh.visible).map((l) => l.id);
 
-    it("has none of the face's parts, and skin of its own where the skin shows", () => {
+    it.skipIf(!m?.cover)("has none of the face's parts, and skin of its own where the skin shows", () => {
       const { v, figures } = viewer(m);
       expect([v.figure.head, shown(figures.full)]).toEqual(["face", face]);
       v.setHead("plain");
