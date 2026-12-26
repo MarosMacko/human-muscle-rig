@@ -21,18 +21,26 @@ import {
 import type { Clip, Hold, MotionFile, PoseSpec } from "../engine/meta";
 import { based, legsSpec, played, poseOf, resolved, spelled } from "../engine/motionfile";
 import type { Angles } from "../engine/rig";
+import { fold } from "../selection";
 import type { Viewer } from "../state.svelte";
 import type { Figure } from "./figure.svelte";
 import { FILE, MAKING } from "./names";
 import type { Snapshot } from "./undo";
 
+/** A name typed for a clip as `renameClip` takes it; empty where nothing of it can be one. */
+export const clipName = (typed: string) =>
+  fold(typed)
+    .trim()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^[^a-z]+/, "");
+
 // What the clip maker sets of the Viewer its figure is shown in: the clip shown, and its side.
-type Uses = Pick<Viewer, "playing" | "closeClip" | "setOtherSide">;
+type Uses = Pick<Viewer, "playing" | "loop" | "closeClip" | "setOtherSide">;
 
 /** What the Viewer does for the clip maker: keeps what an edit is about to change. */
 export interface MakerHooks {
-  /** Keep what an edit is about to change, for undo; edits of one `kind` in a run are one step (state/undo.ts). */
-  record(kind?: string | null): void;
+  /** Keep what an edit is about to change, for undo. */
+  record(): void;
 }
 
 /**
@@ -343,6 +351,7 @@ export class ClipMaker {
     this.#hooks.record();
     this.making = withLoop(this.making, on);
     if (this.made) this.made = { ...this.made, loop: on };
+    if (this.#figure.clip === this.madeKey) this.#viewer.loop = on;
   }
 
   /**
@@ -415,6 +424,7 @@ export class ClipMaker {
   #remake(next: Making | null, reshow = true, tried = this.#play(next)) {
     const shown = this.#figure.clip !== null && this.#figure.clip === this.madeKey;
     const was = this.making?.name;
+    if (shown && next && !next.clip.loop !== !this.making!.clip.loop) this.#viewer.loop = !!next.clip.loop;
     this.making = next;
     [this.made, this.madeProblem] = [tried.made, tried.problem];
     this.#figure.setMade();

@@ -34,7 +34,7 @@ TOE_ROUND = 0.004  # edges of the front of the foot rounded to this radius
 NECK = 0.3  # near the neck the head stands out from the muscles by at most this share of its height above them
 NECK_LAYER = 0.015  # the outer layer of the head that may be set back
 CREVICE = 0.0035  # gaps between structures up to twice this wide are filled
-SMOOTH_HEAD = 4.5  # as the head's in the catalog
+SMOOTH_HEAD = 4.5  # the same for the head
 SMOOTH_EXTREMITY = 1.4  # hands and feet
 CELL_DEPTH = 0.008  # a face takes the first structure this deep along its inward normal
 MIN_REGION = 6  # faces a region of one cell needs, else it takes its neighbour's
@@ -542,11 +542,11 @@ def seen_structures(V, F, found, seen):
     return out
 
 
-def face_cells(body, V, F, extremities, structures_of_kind, seen=None):
+def face_cells(body, V, F, extremities, structures_of_kind, seen):
     """Palette cell of every face, regions of fewer than MIN_REGION faces given to their neighbours, and the
     structure beneath every face (for the weights).
 
-    With `seen` (seen_at_rest) a structure none of whose faces a ray reaches, as it lies only in the gaps carved between
+    By `seen` (seen_at_rest) a structure none of whose faces a ray reaches, as it lies only in the gaps carved between
     limb and trunk, shows the cells of the nearest faces one does.
     """
     found = face_structures(body, V, F, extremities)
@@ -594,7 +594,7 @@ def face_cells(body, V, F, extremities, structures_of_kind, seen=None):
             changed = True
         if not changed:
             break
-    return cells(found if seen is None else seen_structures(V, F, found, seen)), found
+    return cells(seen_structures(V, F, found, seen)), found
 
 
 def split(F, face_cell, mirror):

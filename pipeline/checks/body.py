@@ -414,7 +414,7 @@ class Limbs:
     `parts`: {part: which of the points are of it}.
     """
 
-    def __init__(self, m, closed=None, surface=None, spacing=0.004, step=3):
+    def __init__(self, m, closed=None, surface=None, spacing=0.004):
         from scipy import ndimage, sparse
         from scipy.spatial import cKDTree
 
@@ -447,7 +447,7 @@ class Limbs:
         self.skeleton, self.surface, self.cell = sk, surface, surface.cell
         which = np.unique(surface.cell, return_inverse=True)[1]
         of_trunk = (np.bincount(which, in_limbs > 0.5) / np.bincount(which) < 0.5)[which]
-        self.trunk = near = np.flatnonzero(trunk & of_trunk)[::step]  # enough to find the nearest and how it moved
+        self.trunk = near = np.flatnonzero(trunk & of_trunk)
         self.order = native.beside(V[near])
         self.points, part = np.concatenate(points), np.concatenate(part)
         self.parts = {name: part == name for name in LIMB_LIMITS}

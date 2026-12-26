@@ -4,8 +4,21 @@ import type { DebugState } from "../debug";
 import type { MotionFile, Vec3 } from "../engine/meta";
 import type { Viewer } from "../state.svelte";
 import { bone, examples, meta, rebuilt, stubBrowser, surfaces, viewer } from "./harness";
+import { clipName } from "./making.svelte";
 
 stubBrowser();
+
+describe("the name typed for a clip", () => {
+  it("loses its accents and what stands before its first letter", () => {
+    expect(["Übung", "2 Schritte", " Gesäß 2 ", "_my clip", "42"].map(clipName)).toEqual([
+      "ubung",
+      "schritte",
+      "gesass_2",
+      "my_clip",
+      "",
+    ]);
+  });
+});
 
 // ---- clips made in the viewer, from own poses as keys
 
@@ -575,6 +588,30 @@ describe.skipIf(!meta || !examples || !surfaces)("clips made in the viewer", { t
     expect(v.maker.making!.name).toBe("my_clip_2");
     v.maker.renameClip("stretch");
     expect(v.maker.making!.name).toBe("stretch");
+  });
+
+  it("has its Loops switch, undo and redo of it too, change how it plays where it is shown", () => {
+    const { v } = posed();
+    v.selectPose("stand");
+    v.maker.makeClip();
+    v.maker.addKey(0);
+    v.maker.addKey(1);
+    void v.selectClip(v.maker.madeKey);
+    expect(v.loop).toBe(false);
+    v.maker.setClipLoop(true);
+    expect(v.loop).toBe(true);
+    v.undo();
+    expect([v.maker.making!.clip.loop ?? false, v.loop]).toEqual([false, false]);
+    v.redo();
+    expect([v.maker.making!.clip.loop, v.loop]).toEqual([true, true]);
+
+    void v.selectClip("turn"); // another clip: its loop is its own
+    v.loop = true;
+    v.maker.setClipLoop(false);
+    expect(v.loop).toBe(true);
+    v.loop = false;
+    v.undo();
+    expect([v.maker.making!.clip.loop, v.loop]).toEqual([true, false]);
   });
 
   it("records the clip being made, and a state rebuilds it", () => {

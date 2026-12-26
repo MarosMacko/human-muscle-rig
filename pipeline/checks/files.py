@@ -14,6 +14,7 @@ from ..paths import DIST, NAME, ROOT
 
 FILES = {"full": {"glb": f"{NAME}.glb", "glbMeshopt": f"{NAME}.meshopt.glb", "usdz": f"{NAME}.usdz"},
          "lite": metadata.lite_files(NAME)}  # fmt: skip
+VALIDATOR = ROOT / "tools" / "validate-gltf.mjs"
 # limits for a release build: the figure's files, and those beside them (ADR 45, 44) by their entry in the metadata
 BUDGET = {"triangles": 215_000, "joints": 128, "influences": 4, "draw_calls": 4,
           "glb_mb": 9.0, "glb_meshopt_mb": 2.1, "usdz_mb": 8.5}  # fmt: skip
@@ -121,9 +122,7 @@ def check_gltf_validator(variant="full"):
     """The validator on the figure and, with the full model, on what goes with it: the files beside it and every setup
     file; the detail is the figure's line."""
     paths = [DIST / FILES[variant]["glb"], *(with_full("glb") if variant == "full" else ())]
-    run = subprocess.run(
-        ["node", "tools/validate-gltf.mjs", *map(str, paths)], cwd=ROOT, capture_output=True, text=True
-    )
+    run = subprocess.run(["node", str(VALIDATOR), *map(str, paths)], cwd=ROOT, capture_output=True, text=True)
     lines = [line for line in run.stdout.splitlines() if not line.startswith("  ")]
     first = lines[0] if lines else run.stderr.strip()
     bad = []
@@ -404,13 +403,14 @@ def usd_differences(with_timeline, without):
     return problems, len(found) - 1, attributes
 
 
-def check_usd_without_timeline(variant="lite"):
+def check_usd_without_timeline():
     """The lighter USDZ without the examples' timeline is the lighter USDZ without its animation: the same prims,
     values, layer metadata and palette image (usd_differences), and OpenUSD skins both to the same points at rest."""
     from pxr import Usd, UsdGeom, UsdSkel
 
     meta = _metadata()
-    files = _variant(meta, variant)["files"]
+    lite = _variant(meta, "lite")
+    files = lite["files"]
     full, bare = DIST / files["usdz"], DIST / files["usdzNoClips"]
     problems, prims, attributes = usd_differences(full, bare)
     skinned = []
@@ -421,7 +421,7 @@ def check_usd_without_timeline(variant="lite"):
         query = cache.GetSkelQuery(UsdSkel.Skeleton(stage.GetPrimAtPath("/Figure/Rig/Skel")))
         transforms = query.ComputeSkinningTransforms(time)
         points = []
-        for layer in _variant(meta, variant)["layers"]:
+        for layer in lite["layers"]:
             prim = stage.GetPrimAtPath(layer["usdPrim"])
             moved = UsdGeom.Mesh(prim).GetPointsAttr().Get()
             cache.GetSkinningQuery(prim).ComputeSkinnedPoints(transforms, moved, time)

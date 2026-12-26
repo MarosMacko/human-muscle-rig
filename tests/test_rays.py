@@ -26,6 +26,14 @@ def test_a_face_inside_another_is_never_seen_and_shows_as_see_through_where_the_
     assert 0 < back < hit  # through the hole: the sphere's inside, from behind
 
 
+def test_a_small_hole_shows_the_same_share_wherever_the_rays_happen_to_lie():
+    V, F = sphere(0.2)
+    F = F[np.linalg.norm(V[F].mean(axis=1) - (0, 0, 0.2), axis=1) > 0.016]  # without two of its faces
+    looks = [rays.see_through(V + at, F, fronts=False) for at in np.random.default_rng(0).uniform(0, rays.STEP, (8, 3))]
+    shares = [back / hit for back, hit, _ in looks]  # by the rays STEP apart alone: 0.0013 to 0.0017
+    assert min(shares) > rays.DOUBT and max(shares) - min(shares) < 0.0001
+
+
 def _first_hits_by_lexsort(V, F, direction, step):
     """rays.first_hits as it was before its sort became one integer key: the three keys to np.lexsort."""
     d = np.asarray(direction, float) / np.linalg.norm(direction)
@@ -179,6 +187,11 @@ def test_see_through_is_limited_in_poses_and_clip_frames_and_only_reported_in_th
     assert verify.check_see_through(counts, kinds, "lite")[0]
     ok, detail = verify.check_see_through(counts, kinds, "full")
     assert not ok and detail.startswith("c frame 1: 0.200% of the rays (limit 0.16%)")
+    kinds["clip frame"] += ["d frame 0"]
+    counts |= {"c frame 0": (17, 10_000), "d frame 0": (18, 10_000)}
+    detail = verify.check_see_through(counts, kinds, "full")[1]
+    over = "; ".join(f"{name}% of the rays (limit 0.16%)" for name in ("c frame 1: 0.200", "d frame 0: 0.180"))
+    assert detail.startswith(f"{over}; 1 poses")
 
 
 def test_a_patch_takes_the_highlight_of_its_covering_or_deep_structure_in_the_normal_view_only_the_coverings_else():

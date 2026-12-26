@@ -1,7 +1,7 @@
 """Load and validate the structure catalog."""
 
 import functools
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from . import tables
 from .paths import CATALOG
@@ -66,7 +66,6 @@ class Structure:
     joints: tuple = ()  # joints this structure may follow (empty = any)
     surface: tuple = ()  # connective structures that light up with it in the normal view
     variants: tuple = VARIANTS  # the models it has surface of its own on
-    extra: dict = field(default_factory=dict)
 
     @property
     def paired(self):
@@ -120,10 +119,9 @@ def _structures(path):
             joints=tuple(entry.pop("joints", ())),
             surface=tuple(entry.pop("surface", ())),
             variants=tuple(entry.pop("variants", VARIANTS)),
-            extra=entry,
         )
-        if s.extra:
-            raise ValueError(f"{s.id}: unknown keys {sorted(s.extra)}")
+        if entry:
+            raise ValueError(f"{s.id}: unknown keys {sorted(entry)}")
         if s.id in seen_ids:
             raise ValueError(f"duplicate structure id {s.id}")
         seen_ids.add(s.id)
@@ -168,9 +166,9 @@ def shades():
     }
 
 
-def groups(path=CATALOG / "groups.yaml"):
+def groups():
     """The groups of the catalog as its file lists them."""
-    return _groups(path)
+    return _groups(CATALOG / "groups.yaml")
 
 
 @tables.once

@@ -18,8 +18,7 @@ from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, UsdSkel, UsdUtils, Vt
 from . import export_glb, pose, props, reduce
 from . import model as model_module
 
-LAYER_PRIM = export_glb.LAYER_PRIM
-FPS = 30
+FPS = pose.FPS
 TIMELINE = "/Figure/Rig/Skel/Clips"  # the skeleton's animation: every clip on one timeline
 GAP = 1  # empty frames between clips, so trimming one clip never blends into the next
 
@@ -153,7 +152,7 @@ def write(path, m, clips, info, rest_frame=True, animated=True):
             UsdSkel.BindingAPI.Apply(skel.GetPrim()).CreateAnimationSourceRel().SetTargets([anim.GetPath()])
 
         for name, layer in m.layers.items():
-            prim = f"/Figure/Rig/{LAYER_PRIM[name]}"
+            prim = f"/Figure/Rig/{export_glb.LAYER_PRIM[name]}"
             mesh = UsdGeom.Mesh.Define(stage, prim)
             mesh.CreatePointsAttr(_vec3(layer.V))
             mesh.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(layer.F), 3, np.int32)))
@@ -186,7 +185,7 @@ def write(path, m, clips, info, rest_frame=True, animated=True):
                 binding.CreateBlendShapesAttr([morph.name for morph in layer.morphs])
                 binding.CreateBlendShapeTargetsRel().SetTargets([blend.GetPath() for blend in blends])
 
-            base = f"/Figure/Materials/{LAYER_PRIM[name]}"
+            base = f"/Figure/Materials/{export_glb.LAYER_PRIM[name]}"
             material = UsdShade.Material.Define(stage, base)
             surface = UsdShade.Shader.Define(stage, f"{base}/Surface")
             surface.CreateIdAttr("UsdPreviewSurface")
@@ -203,8 +202,8 @@ def write(path, m, clips, info, rest_frame=True, animated=True):
             surface.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(
                 texture.ConnectableAPI(), "rgb"
             )
-            surface.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.8)
-            surface.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
+            surface.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(export_glb.ROUGHNESS)
+            surface.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(export_glb.METALLIC)
             material.CreateSurfaceOutput().ConnectToSource(surface.ConnectableAPI(), "surface")
             UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(material)
 

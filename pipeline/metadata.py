@@ -6,7 +6,6 @@ import json
 import re
 
 import jsonschema
-import numpy as np
 
 from . import (
     anchors,
@@ -71,7 +70,7 @@ def _lite_variant(info, lite):
             {
                 "id": name,
                 "index": i,
-                "usdPrim": f"/Figure/Rig/{export_glb.LAYER_PRIM.get(name, name.capitalize())}",
+                "usdPrim": f"/Figure/Rig/{export_glb.LAYER_PRIM[name]}",
                 "triangles": len(layer.F),
             }
             for i, (name, layer) in enumerate(lite.layers.items())
@@ -193,7 +192,7 @@ def build(m, clips, starts, info, motion, attachments=None, lite=None, patches=(
     lite_instances = lite.instances if lite else []
     lite_triangles = {i.id: i.triangles for i in lite_instances}
     instances = own + [i for i in lite_instances if i.id not in full_ids]  # hands and feet: the lighter model's
-    surfaces = catalog.surfaces(list({i.structure.id: i.structure for i in instances}.values()))
+    surfaces = catalog.surfaces([i.structure for i in instances])
     for inst in instances:
         s = inst.structure
         if s.group not in known_groups:
@@ -406,9 +405,3 @@ def write(path, data):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
         f.write("\n")
-
-
-def default(value):
-    if isinstance(value, np.generic):
-        return value.item()
-    raise TypeError(type(value))

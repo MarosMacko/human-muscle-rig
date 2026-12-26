@@ -51,6 +51,7 @@ from .checks.colour import (  # noqa: F401
 from .checks.cover import check_cover, check_raised
 from .checks.files import (  # noqa: F401
     FILES,
+    VALIDATOR,
     _metadata,
     check_beside,
     check_blender_import,
@@ -92,9 +93,8 @@ from .checks.surface import (  # noqa: F401
     check_seen,
     closed_manifold,
 )
-from .paths import BUILD, DIST, NAME, ROOT
-
-VALIDATOR = ROOT / "tools" / "validate-gltf.mjs"
+from .fixtures import reference_path as _reference
+from .paths import BUILD, DIST, NAME
 
 
 def _nothing(source):
@@ -170,10 +170,6 @@ def _glb(variant):
 
 def _usdz(variant):
     return DIST / FILES[variant]["usdz"]
-
-
-def _reference(variant):
-    return BUILD / "verify" / ("reference.json" if variant == "full" else "reference-lite.json")
 
 
 def _beside(*kinds, of=(metadata.face_files, metadata.cover_files, metadata.complete_files)):
@@ -438,7 +434,7 @@ RUNTIME_CHECKS = tuple(c.name for c in RUN if isinstance(c, FileCheck) and c.run
 def _filter_terms(only):
     if not only:
         return []
-    return [t.strip().lower() for t in (only.split(",") if isinstance(only, str) else only) if t.strip()]
+    return [t.strip().lower() for t in only.split(",") if t.strip()]
 
 
 def _filter_checks(checks, only):

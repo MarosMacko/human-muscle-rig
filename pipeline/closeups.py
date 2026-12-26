@@ -19,14 +19,14 @@ import time
 import numpy as np
 from PIL import Image, ImageDraw
 
-from . import build, kept, metadata, parallel, placing, pose, runtime, stretch
+from . import build, kept, metadata, parallel, placing, pose, rays, runtime, stretch
 from .paths import BUILD, DIST, ROOT
 
 OUT = BUILD / "closeups"
 # the camera range an app is advised (docs/INTEGRATION.md "Camera"): metres of the body in the view's height at the
 # point the camera orbits, the closest about half the figure, the farthest the whole figure with its arms overhead
 CLOSE, FAR = 0.9, 2.4
-ELEVATION = (-15, 60)  # degrees, from below to above
+ELEVATION = rays.ELEVATION
 FOV = {"viewer": 35.0, "realitykit": 60.0}  # vertical field of view, degrees: the web viewer's, RealityKit's default
 AZIMUTHS = tuple(range(0, 360, 45))
 ELEVATIONS = (-15, 45)
@@ -145,7 +145,7 @@ def render(listed, log=print):
                 raise RuntimeError(f"rkcheck on the {variant} model: {result.stdout[-2000:]}{result.stderr[-2000:]}")
             list(parallel.imap(_jpeg, [folder / f"{s['name']}.png" for s in shots[variant]]))
 
-        given = (usdz, meta_path, binary, shots[variant], spec["size"], spec["roleColors"])
+        given = (usdz, meta_path, binary, shots[variant], looks)
         made = [folder / f"{s['name']}.jpg" for s in shots[variant]]
         kept.result(f"closeups/{variant}", draw, *given, made=made)
         seconds[variant] = time.time() - start if ran else 0.0

@@ -1026,7 +1026,7 @@ export class Figure {
   }
 
   /** The own pose, else what is shown, as an entry for rig/motion.yaml. */
-  poseText(name = "my_pose"): string {
+  poseText(): string {
     const { own } = this;
     const kept = own.angles &&
       own.holds?.length && {
@@ -1035,7 +1035,7 @@ export class Figure {
         props: this.props(),
         reach: own.reach,
       };
-    return poseSpec(name, own.angles ?? this.currentAngles(), kept || undefined);
+    return poseSpec("my_pose", own.angles ?? this.currentAngles(), kept || undefined);
   }
 
   // The surface points an anchor rests with (engine/holds.ts `Surface`), from the figure in the rest pose; read once.
@@ -1329,8 +1329,10 @@ export async function loadFigure(
     files[start] = glb;
   }
   const examples = async (): Promise<MotionFile> => {
-    const found = meta.files.motion && (await fetch(base + meta.files.motion));
-    return found && found.ok ? found.json() : {};
+    if (!meta.files.motion) return {};
+    const found = await fetch(base + meta.files.motion);
+    if (!found.ok) throw new Error(`motion file not found (${found.status})`);
+    return found.json();
   };
   const materials = new Materials(meta.finishes);
   const load = (v: Variant, hears?: (share: number) => void) =>

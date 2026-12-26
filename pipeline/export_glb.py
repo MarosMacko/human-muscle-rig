@@ -24,6 +24,7 @@ LAYER_PRIM = {"muscles": "Muscles", "bones": "Bones", "connective": "Connective"
 BOTH_SIDES = {"body", "hair"}
 NOTHING = np.zeros(0, np.uint32), np.zeros((0, 3)), np.zeros((0, 3))  # what a morph does to a part without morphs
 SHORT_INDICES = 65_536  # a primitive with fewer vertices takes 16-bit indices (65,535 itself is primitive restart)
+ROUGHNESS, METALLIC = 0.8, 0.0  # of the body's materials, in every format
 
 
 class _Buffer:
@@ -45,7 +46,7 @@ class _Buffer:
         self.views.append(view)
         return len(self.views) - 1
 
-    def accessor(self, array, component, kind, target=None, bounds=False, normalized=False):
+    def accessor(self, array, component, kind, target=None, bounds=False):
         array = np.ascontiguousarray(array)
         accessor = {
             "bufferView": self.view(array.tobytes(), target),
@@ -53,8 +54,6 @@ class _Buffer:
             "count": len(array),
             "type": kind,
         }
-        if normalized:
-            accessor["normalized"] = True
         if bounds:
             flat = array.reshape(len(array), -1)
             accessor["min"] = [float(v) for v in flat.min(0)]
@@ -142,6 +141,15 @@ def palette_png(image):
     return out.getvalue()
 
 
+def _asset(info):
+    return {
+        "version": "2.0",
+        "generator": f"{info['name']} pipeline",
+        "copyright": info["copyright"],
+        "extras": {"license": info["license"], "attribution": info["attribution"], "version": info["version"]},
+    }
+
+
 def write(path, m, clips, info):
     """Write the GLB.
 
@@ -196,8 +204,8 @@ def write(path, m, clips, info):
                 "name": name,
                 "pbrMetallicRoughness": {
                     "baseColorTexture": {"index": 0},
-                    "metallicFactor": 0.0,
-                    "roughnessFactor": 0.8,
+                    "metallicFactor": METALLIC,
+                    "roughnessFactor": ROUGHNESS,
                 },
                 **({"doubleSided": True} if name in BOTH_SIDES else {}),
             }
@@ -219,12 +227,7 @@ def write(path, m, clips, info):
 
     image_view = buf.view(palette_png(model_module.palette_image()))
     gltf = {
-        "asset": {
-            "version": "2.0",
-            "generator": f"{info['name']} pipeline",
-            "copyright": info["copyright"],
-            "extras": {"license": info["license"], "attribution": info["attribution"], "version": info["version"]},
-        },
+        "asset": _asset(info),
         "scene": 0,
         "scenes": [{"name": info["name"], "nodes": [0, mesh_node]}],
         "nodes": nodes,
@@ -302,12 +305,7 @@ def write_static(path, name, meshes, materials, info):
     for mesh in meshes:
         add(mesh, 0)
     gltf = {
-        "asset": {
-            "version": "2.0",
-            "generator": f"{info['name']} pipeline",
-            "copyright": info["copyright"],
-            "extras": {"license": info["license"], "attribution": info["attribution"], "version": info["version"]},
-        },
+        "asset": _asset(info),
         "scene": 0,
         "scenes": [{"name": name, "nodes": [0]}],
         "nodes": nodes,

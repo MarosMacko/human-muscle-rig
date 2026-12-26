@@ -40,7 +40,7 @@ def check_highlights():
     """A shot that highlights something must show it, in every renderer and every mode, on both models."""
     spec = json.load(open(BUILD / "verify" / "shots.json"))
     seen, missing = 0, []
-    for sources, shots in ((contact.SOURCES, spec["shots"]), (contact.LITE_SOURCES, spec.get("lite", ()))):
+    for sources, shots in ((contact.SOURCES, spec["shots"]), (contact.LITE_SOURCES, spec["lite"])):
         for (title, folder), shot in ((source, shot) for source in sources for shot in shots):
             path = folder / f"{shot['name']}.png"
             if not shot["highlightCells"] or not path.exists():
@@ -128,7 +128,7 @@ def check_roles(release, motion, patches):
     spec = json.load(open(BUILD / "verify" / "shots.json"))
     instances = release.rigged.instances + release.lite.instances
     cell_of = {i.id: i.cell for i in instances}
-    surfaces = catalog.surfaces(list({i.structure.id: i.structure for i in instances}.values()))
+    surfaces = catalog.surfaces([i.structure for i in instances])
     # each role's ramp one constant colour, its index: role_paint then tells which role a cell shows
     index = {role: {"light": (k,) * 3, "full": (k,) * 3} for k, role in enumerate(fixtures.ROLES)}
     width, height = spec["size"]
@@ -186,7 +186,7 @@ def clean_colourings(release, motion, log=print):
     names = {i.id for i in release.rigged.instances}
     instances = release.rigged.instances + [i for i in release.lite.instances if i.id not in names]  # hands and feet
     cell_of = {i.id: i.cell for i in instances}
-    surfaces = catalog.surfaces(list({i.structure.id: i.structure for i in instances}.values()))
+    surfaces = catalog.surfaces([i.structure for i in instances])
     listed, ramps = meta.get("patches", ()), spec["roleColors"]
     plain = np.full((catalog.PALETTE_CELLS, 3), 200.0)
     for layer in meta["layers"]:

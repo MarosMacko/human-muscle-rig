@@ -1238,7 +1238,7 @@ export class Viewer {
         if (part === "cover" && this.#runs) void this.#prepareLayers(figure.models.full!);
       },
     });
-    maker = new ClipMaker(this, figure, { record: (kind) => this.#history.record(kind) });
+    maker = new ClipMaker(this, figure, { record: () => this.#history.record() });
     return { figure, maker, marks: [], left: null };
   }
 

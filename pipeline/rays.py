@@ -15,6 +15,9 @@ import numpy as np
 from . import kept, parallel
 
 STEP = 0.008  # metres between see-through rays
+# where more than this share meets a face from behind, and the metres between the rays that then say how many: by where
+# those of STEP happen to lie one figure reads from 0.11 to 0.18 %, by these from 0.141 to 0.152 % (ADR 36)
+DOUBT, FINE_STEP = 0.001, 0.002
 SEEN_STEP = 0.004  # and between the rays that find the faces seen at rest and in the shots
 FACES = 8_000  # faces that lines are laid through at once by a process that casts alone: they stay in its core's cache
 FEW = 100  # frames up to which starting processes to cast in takes longer than casting (`casting`)
@@ -26,7 +29,9 @@ DIRECTIONS = np.array(
 DIRECTIONS /= np.linalg.norm(DIRECTIONS, axis=1, keepdims=True)
 # rays travelling along d come from a camera at the elevation asin(-d.y): the level ones and those from 35 degrees
 # above are an app's views; from straight above or below and from 35 degrees below no app looks
-VIEWED = (np.degrees(np.arcsin(-DIRECTIONS[:, 1])) >= -15) & (np.degrees(np.arcsin(-DIRECTIONS[:, 1])) <= 60)
+ELEVATION = (-15, 60)  # degrees, from below to above
+_ELEVATIONS = np.degrees(np.arcsin(-DIRECTIONS[:, 1]))
+VIEWED = (_ELEVATIONS >= ELEVATION[0]) & (_ELEVATIONS <= ELEVATION[1])
 FIST = {"fingers_01": {"flexion": 90}, "fingers_02": {"flexion": 110}, "fingers_03": {"flexion": 80},
         "thumb_01": {"flexion": 50}, "thumb_02": {"flexion": 80}}  # fmt: skip
 # the combined sweeps of ADR 13.1, beside each single rotation at both ends of its range and halfway; an angle of the
@@ -196,20 +201,24 @@ def looking(view):
     return -np.array([np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)])
 
 
-def see_through(V, F, step=STEP, fronts=True):
+def see_through(V, F, fronts=True):
     """(rays whose first face is met from behind, rays that meet the figure, both over the directions an app views
     from (VIEWED), and faces met first from the front over all directions). Without `fronts` only the viewed
-    directions are cast and the faces are None."""
+    directions are cast and the faces are None. Where more than DOUBT are met from behind, near the limits, it is told
+    by rays FINE_STEP apart what share they are."""
     from . import gpu  # here, not above: the lighter model and the cover, made with first_hits, would be made anew
 
     back = hit = 0
     front = np.zeros(len(F), bool) if fronts else None
     cast = VIEWED | fronts
-    for viewed, (face, behind) in zip(VIEWED[cast], gpu.looks(V, F, DIRECTIONS[cast], step)):
+    for viewed, (face, behind) in zip(VIEWED[cast], gpu.looks(V, F, DIRECTIONS[cast], STEP)):
         if viewed:
             back, hit = back + int(behind.sum()), hit + len(behind)
         if fronts:
             front[face[~behind]] = True
+    if back > DOUBT * hit:
+        fine = [behind for _, behind in gpu.looks(V, F, DIRECTIONS[VIEWED], FINE_STEP)]
+        back = round(hit * np.concatenate(fine).mean())
     return back, hit, front
 
 

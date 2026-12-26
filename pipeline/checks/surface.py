@@ -12,9 +12,8 @@ from .body import _sampled, each_frame
 from .files import _metadata
 
 # share of the rays from outside that meet a face from behind first, in any authored pose or clip frame (ADR 13.7), from
-# the directions an app views from (rays.VIEWED, ADR 36). Full: a hang going over upside down looks right at 0.157 %
-# in one frame (its neighbours 0.07 to 0.11 %: a few rays along faces' edges), the shoulder blades turned up past their
-# combined limit look wrong at 0.185 %
+# the directions an app views from (rays.VIEWED, ADR 36). Full: a hang with hips and knees drawn up looks right at
+# 0.146 %, the shoulder blades turned up past their combined limit look wrong at 0.556 %
 SEE_THROUGH = {"full": 0.0016, "lite": 0.004}
 # the lighter surface follows the full one: in any pose or clip frame at most FOLLOW_SHARE of its vertices move
 # more than FOLLOW metres towards or away from the full model's nearest vertex, against the rest pose
@@ -96,19 +95,23 @@ def check_see_through(counts, kinds, variant, place=None, values=None):
     limit, problems, parts = SEE_THROUGH[variant], [], []
     for kind, names in kinds.items():
         share = {name: counts[name][0] / max(counts[name][1], 1) for name in names}
+        frames = {}  # each pose and clip: its worst frame
         for name in names if kind != "range sweep" else ():
             example = name if kind == "pose" else f"clip {name.rsplit(' frame ', 1)[0]}"
             keep_worst(values, example, variant, "see_through", share[name])
+            if example not in frames or share[name] > share[frames[example]]:
+                frames[example] = name
         worst = max(share, key=share.get)
         total = sum(counts[name][0] for name in names) / max(sum(counts[name][1] for name in names), 1)
-        if kind != "range sweep" and share[worst] > limit:
-            at = f", most on {place(worst)}" if place else ""
-            problems.append(f"{worst}: {share[worst]:.3%} of the rays (limit {limit:.2%}){at}")
+        for name in sorted(frames.values(), key=share.get, reverse=True):
+            if share[name] > limit:
+                at = f", most on {place(name)}" if place else ""
+                problems.append(f"{name}: {share[name]:.3%} of the rays (limit {limit:.2%}){at}")
         parts.append(f"{len(names)} {kind}s at most {share[worst]:.3%} ({worst}), {total:.3%} of all rays")
     return not problems, "; ".join(problems + parts) + " (sweeps not limited)"
 
 
-def check_seen(release, variant, motion, lattice, moving=None):
+def check_seen(release, variant, motion, lattice, moving):
     """Every cell of the lighter model and every listed patch of the variant has faces seen: met first from the
     front by rays from 14 directions at rest, or along the view of a shot in its pose (all shots, both models'),
     on a grid of rays.SEEN_STEP; or among `moving`, the faces the see-through rays met from the front in the
@@ -123,7 +126,7 @@ def check_seen(release, variant, motion, lattice, moving=None):
     F.flags.writeable = False  # the same in every shot (gpu.py)
     cell = np.concatenate([layer.cell[layer.F[:, 0]] for layer in m.layers.values()]).astype(int)
     seen = rays.seen(V, F)
-    shown = shots["shots"] + shots.get("lite", [])
+    shown = shots["shots"] + shots["lite"]
     shot_tasks = []
     for shot in shown:
         q, root = fixtures.shot_pose(release.rigged, release.clips, motion, shot)
@@ -141,8 +144,7 @@ def check_seen(release, variant, motion, lattice, moving=None):
     wanted = set(listed) | (set(np.unique(cell).tolist()) if variant == "lite" else set())
     name = {s["cell"]: s["id"] for s in meta["structures"]} | listed
     shot_seen = set(np.unique(cell[seen]).tolist())
-    if moving is not None:
-        seen |= moving
+    seen |= moving
     unseen = [name.get(c, f"cell {c}") for c in sorted(wanted - set(np.unique(cell[seen]).tolist()))]
     later = len(wanted - shot_seen) - len(unseen)
     found = patches.unlisted(m, variant, lattice=lattice)
