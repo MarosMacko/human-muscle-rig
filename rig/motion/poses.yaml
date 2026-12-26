@@ -244,6 +244,37 @@ poses:
     base: bar_grip
     setup: pole
     hold: {palm_r: {prop: pole, at: 0.48}, palm_l: pole}
+    # the fingers fitted to the pole, which lies across each hand another way
+    index_01_r: {flexion: 81}
+    index_02_r: {flexion: 54}
+    index_03_r: {flexion: 48}
+    middle_01_r: {flexion: 70}
+    middle_02_r: {flexion: 79}
+    middle_03_r: {flexion: 44}
+    ring_01_r: {flexion: 58}
+    ring_02_r: {flexion: 61}
+    ring_03_r: {flexion: 52}
+    little_01_r: {flexion: 39}
+    little_02_r: {flexion: 32}
+    little_03_r: {flexion: 60}
+    thumb_01_r: {flexion: -18, abduction: 33, rotation: -5}
+    thumb_02_r: {flexion: 38}
+    thumb_03_r: {flexion: 44}
+    index_01_l: {flexion: 52}
+    index_02_l: {flexion: 72}
+    index_03_l: {flexion: 23}
+    middle_01_l: {flexion: 69}
+    middle_02_l: {flexion: 78}
+    middle_03_l: {flexion: 26}
+    ring_01_l: {flexion: 74}
+    ring_02_l: {flexion: 56}
+    ring_03_l: {flexion: 36}
+    little_01_l: {flexion: 74}
+    little_02_l: {flexion: 28}
+    little_03_l: {flexion: 59}
+    thumb_01_l: {flexion: -20, abduction: 27, rotation: 2}
+    thumb_02_l: {flexion: 32}
+    thumb_03_l: {flexion: 50}
     root: {side_bend: 90}
     shoulder: {elevation: 7}
     scapula_r: {elevation: -4.4, protraction: -2.1}

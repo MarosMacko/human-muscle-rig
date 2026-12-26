@@ -10,6 +10,22 @@ poses:
     base: bar_grip
     setup: rings
     hold: {palm_r: {prop: ring_r, swing: [0.05, 0]}, palm_l: {prop: ring_l, swing: [-0.05, 0]}}
+    # the fingers fitted to the ring
+    index_01: {flexion: 55}
+    index_02: {flexion: 61}
+    index_03: {flexion: 43}
+    middle_01: {flexion: 70}
+    middle_02: {flexion: 80}
+    middle_03: {flexion: 36}
+    ring_01: {flexion: 68}
+    ring_02: {flexion: 66}
+    ring_03: {flexion: 48}
+    little_01: {flexion: 46}
+    little_02: {flexion: 51}
+    little_03: {flexion: 60}
+    thumb_01: {flexion: -19, abduction: 29, rotation: 4}
+    thumb_02: {flexion: 35}
+    thumb_03: {flexion: 52}
     root: {flexion: -1.1}
     spine: {flexion: [1, 1, 1, 0, 0]}
     neck: {flexion: -3.8}
@@ -29,6 +45,22 @@ poses:
     base: bar_grip
     setup: rings
     hold: {palm_r: {prop: ring_r, swing: [0.04, 0], tilt: 20}, palm_l: {prop: ring_l, swing: [-0.04, 0], tilt: 20}}
+    # the fingers fitted to the ring
+    index_01: {flexion: 70}
+    index_02: {flexion: 58}
+    index_03: {flexion: 44}
+    middle_01: {flexion: 70}
+    middle_02: {flexion: 80}
+    middle_03: {flexion: 35}
+    ring_01: {flexion: 74}
+    ring_02: {flexion: 63}
+    ring_03: {flexion: 37}
+    little_01: {flexion: 78}
+    little_02: {flexion: 39}
+    little_03: {flexion: 60}
+    thumb_01: {flexion: 1, abduction: 29, rotation: -5}
+    thumb_02: {flexion: 26}
+    thumb_03: {flexion: 45}
     root: {flexion: -1.2}
     spine: {flexion: 1.6}
     neck: {flexion: -1}
