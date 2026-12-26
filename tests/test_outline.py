@@ -11,8 +11,10 @@ from scipy.spatial import cKDTree
 from pipeline import cover_skin, meshops, outline, rig, subcutis, voxel
 from pipeline.paths import BODIES, build_of
 
-from .shapes import box
+from .shapes import box, needs_cover
 from .test_shade import _fine
+
+pytestmark = needs_cover
 
 THICK, RADIUS = 0.006, 0.03
 

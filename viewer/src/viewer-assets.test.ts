@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,9 +6,10 @@ import { afterAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
 // What the shot tool removes from the folder it renders into, and the library a viewer takes along
 // (tools/viewer-assets.mjs, used by tools/viewer-shots.mjs and `pnpm viewer:build`).
-const { bakedBeside, libraryFolders, pruneShots, servedFiles } = await import(
+const { bakedBeside, flatOf, libraryFolders, pruneShots, servedFiles } = await import(
   new URL("../../tools/viewer-assets.mjs", import.meta.url).href
 );
+const { BODIES, filesOf } = await import(new URL("../../tools/body.mjs", import.meta.url).href);
 const dir = mkdtempSync(join(tmpdir(), "shots-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -48,6 +49,46 @@ describe("what the viewer loads of a body", () => {
   });
 });
 
+describe("what the page asks for before its script", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const script = [...html.matchAll(/<script>([^]*?)<\/script>/g)].map(([, code]) => code).join("\n");
+  // the page's own scripts run as at a visit, with what the last one stored and the page's query
+  const asked = (stored: Record<string, string> = {}, search = "") => {
+    const window: { ahead?: Record<string, Promise<string>> } = {};
+    const document = { documentElement: { dataset: {}, classList: { add() {} } } };
+    const localStorage = { getItem: (key: string) => stored[key] ?? null };
+    const fetch = async (url: string) => url;
+    const [matchMedia, setTimeout] = [() => ({}), () => 0];
+    const page = { window, document, localStorage, fetch, location: { search }, matchMedia, setTimeout };
+    new Function(...Object.keys(page), script)(...Object.values(page));
+    return Object.keys(window.ahead!).map((url) => url.replace("./model/", ""));
+  };
+
+  it("is the list of the bodies, the metadata, the model and the face of the one it starts on", () => {
+    const [his, hers] = ["human-muscle-rig", "human-muscle-rig.female"];
+    const files = (name: string) => ["bodies.json", `${name}.json`, `${name}.meshopt.glb`, `${name}.face.meshopt.glb`];
+    expect(asked()).toEqual(files(his));
+    expect(asked({ "hmr.body": "female" })).toEqual(files(hers));
+    expect(asked({ "hmr.body": "female" }, "?body=male")).toEqual(asked());
+    const own = files(hers).filter((file) => file !== `${hers}.meshopt.glb`);
+    expect(asked({}, "?body=female&glb=human-muscle-rig.female.glb")).toEqual(own);
+    expect(asked({ "hmr.head": "cropped" })).toEqual(files(his));
+    expect(asked({ "hmr.head": "plain" })).toEqual(files(his).slice(0, -1));
+  });
+
+  const built = (id: string) => new URL(`../../${filesOf(id).dist}/${filesOf(id).name}.json`, import.meta.url);
+  it.each((BODIES as string[]).filter((id) => existsSync(built(id))))(
+    "is served under those names for the %s body",
+    (id) => {
+      const meta = JSON.parse(readFileSync(built(id), "utf8"));
+      const names = [`${filesOf(id).name}.json`, meta.files.glbMeshopt];
+      if (meta.face) names.push(meta.face.files.glbMeshopt); // not of a model built with `--no-cover`
+      expect(asked({ "hmr.body": id }).slice(1)).toEqual(expect.arrayContaining(names));
+      expect(servedFiles(meta, filesOf(id).name, { publish: true })).toEqual(expect.arrayContaining(names));
+    },
+  );
+});
+
 describe("the library of a viewer to put online", () => {
   afterAll(() => vi.unstubAllEnvs());
 
@@ -59,6 +100,13 @@ describe("the library of a viewer to put online", () => {
     expect(libraryFolders({ publish: true })).toEqual([resolve("/moves")]);
     vi.stubEnv("VIEWER_LIBRARY", "");
     expect(libraryFolders({ publish: true })).toEqual([]);
+  });
+
+  it("is one list with the examples where it is the repository's, and a row for each file where it is another", () => {
+    vi.stubEnv("VIEWER_LIBRARY", undefined);
+    expect(flatOf(libraryFolders({ publish: true }))).toBe(true);
+    vi.stubEnv("VIEWER_LIBRARY", "/moves");
+    expect(flatOf(libraryFolders())).toBe(false);
   });
 
   it("takes the baked frames beside a file that were baked on the skeleton shown", () => {

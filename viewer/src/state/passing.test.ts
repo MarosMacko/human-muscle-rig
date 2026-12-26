@@ -117,17 +117,15 @@ describe.skipIf(!meta)("a pose or clip chosen while frames are drawn", () => {
     expect([v.figure.time, v.figure.arrived]).toEqual([1.5, 1]);
   });
 
-  it("keeps the whole figure in the picture on the way there", () => {
+  // hundreds of frames, each looked at all over the skin: under load these take seconds
+  it("keeps the whole figure in the picture on the way there", { timeout: 60000 }, () => {
     const { v, view, frame } = made();
     for (const pose of ["handstand", "supine_rest", "plank", "human_flag", "side_split", "chin_up_hang"]) {
       v.selectPose(pose);
       while (v.figure.arrived < 1 || view.shown !== view.sight) {
         frame(16);
-        const at = view.project(v.figure.skinDrawn());
-        for (const [x, y] of at) {
-          expect(Math.min(x, 800 - x), pose).toBeGreaterThan(-8);
-          expect(Math.min(y, 600 - y), pose).toBeGreaterThan(-8);
-        }
+        const inside = view.project(v.figure.skinDrawn()).map(([x, y]) => Math.min(x, 800 - x, y, 600 - y));
+        expect(Math.min(...inside), pose).toBeGreaterThan(-8);
       }
       expect(spanFor(v.figure.extent(), view.sight, view.lens())).toBeLessThan(view.sight.span);
     }
@@ -209,7 +207,7 @@ describe.skipIf(!meta)("a pose or clip chosen while frames are drawn", () => {
     );
     v.selectPose("squat_bottom");
     frame(20, 8);
-    click(m.structures[0].cell, 0, true);
+    for (const twice of [false, true]) click(m.structures[0].cell, 0, twice);
     let last = view.shown.target.clone();
     for (let i = 0; i < 100; i++) {
       frame();

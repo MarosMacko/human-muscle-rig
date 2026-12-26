@@ -1,5 +1,6 @@
 """Assemble the model: both body sides, four layers, skin weights, palette coordinates."""
 
+import functools
 import pickle
 from dataclasses import dataclass, field
 from typing import NamedTuple
@@ -7,7 +8,7 @@ from typing import NamedTuple
 import numpy as np
 from scipy.spatial import cKDTree
 
-from . import catalog, drape, geometry, kept, laid, lattice, meshops, rig, shade, skin, strung
+from . import catalog, drape, geometry, kept, laid, lattice, meshops, parallel, rig, shade, skin, strung
 from .paths import BODY, BUILD, build_of
 
 LAYER_ORDER = ("muscles", "bones", "connective", "shell")
@@ -143,43 +144,106 @@ def _split(parts, W):
 
 
 class Piece(NamedTuple):
-    """One mesh of the model on one side of the body, before the meshes of a layer are joined."""
+    """A mesh of the full model on one side of the body, as one of its layers holds it."""
 
-    layer: str
-    part: tuple  # (structure id, part key)
-    cell: int
+    structure: catalog.Structure
+    key: str
+    instance: Instance
     V: np.ndarray
     N: np.ndarray
     F: np.ndarray
-    joints: np.ndarray
-    weights: np.ndarray
-    ao: np.ndarray  # how open it lies
-    line: np.ndarray  # how near a border between two structures
+
+    def full(self, value):
+        """`value` for each of its vertices."""
+        return np.full(len(self.V), value)
+
+    @property
+    def part(self):
+        return self.structure.id, self.key
+
+    @property
+    def fine(self):
+        """Whether the lattice is too coarse for it: a sheet, or a small part that keeps the source's surface."""
+        return self.structure.own_mesh or self.structure.generate in geometry.MADE
 
 
-def _shade_fine(pieces, fine, log):
+def _pieces(structures, meshes):
+    """The instances of the full model, and their meshes layer by layer as it holds them, those of the face last in
+    each: the points that come before are the main files' own (pack.py, ports.py). A left one is the exact mirror image
+    of the right one."""
+    instances, out, face = [], [], catalog.of_a_face()
+    for s in structures:
+        for name, cell, side in s.instances if s.id in meshes else ():
+            instances.append(instance := Instance(name, s, cell, side))
+            for key, V, F in meshes[s.id]:
+                V, F = meshops.mirror_x(V, F) if side == "l" else (V, F)
+                instance.triangles += len(F)
+                out.append(Piece(s, key, instance, V, meshops.vertex_normals(V, F), F))
+    return instances, sorted(out, key=lambda p: (LAYER_ORDER.index(p.structure.layer), p.structure.id in face))
+
+
+def _shaded(log):
+    """What `_shade` finds, kept by itself (kept.apart): it asks nothing of the weights and is made beside them."""
+    stored = BUILD / "shade.npz"
+    kept.apart("shade", "model._store_shade", [stored], log, tight=True)
+    with np.load(stored) as data:
+        return data["ao"], data["line"]
+
+
+def _store_shade():
+    ao, line = _shade(_pieces(catalog.load(), lattice.load_meshes())[1], print)
+    lattice.savez(BUILD / "shade.npz", {"ao": ao, "line": line})
+
+
+def _shade(pieces, log):
+    """How open each vertex lies at rest, 0 to 1, and how much a border between two structures darkens it."""
+    V, N = (np.concatenate([getattr(piece, a) for piece in pieces]).astype(np.float64) for a in ("V", "N"))
+    F = meshops.merge([(piece.V, piece.F) for piece in pieces])[1].astype(np.int64)
+    bones = np.concatenate([piece.full(piece.structure.layer == "bones") for piece in pieces])
+    fine = np.concatenate([piece.full(piece.fine) for piece in pieces])
+    ao, line = np.zeros((2, len(V)))
+    body = lattice.load()  # one lattice after the other: each takes 0.4 GB
+    grid, label, bone, solid = body.grid, body.label, body.part > 0, body.label > 0
+    del body
+    ao[bones] = shade.occlusion(V[bones], N[bones], shade.density(bone), grid)
+    label[bone] = 0  # borders between soft-tissue structures only
+    line[~bones] = shade.borders(V[~bones], shade.border_field(label), grid)
+    del label, bone
+    solid = shade.density(solid)
+    ao[~bones] = shade.occlusion(V[~bones], N[~bones], solid, grid)
+    ao **= AO_GAMMA
+    _shade_fine(pieces, ao, line, log)
+    # the lines between structures, on the outside only near another structure's outside (ADR 23)
+    code = {sid: k for k, sid in enumerate(dict.fromkeys(piece.structure.id for piece in pieces))}
+    code = np.concatenate([piece.full(code[piece.structure.id]) for piece in pieces])
+    return ao, shade.seen_lines(V, N, F, code, line, ~bones, solid, grid, fine)
+
+
+def _shade_fine(pieces, ao, line, log):
     """The occlusion of the sheets and small parts, in place: by rays against every mesh round them, as the lattice is
     too coarse for them, and lines wherever another structure's outside lies close by (shade.NEAR_FINE)."""
-    own = [p for p in pieces if p.part[0] in fine]
+    ends = np.cumsum([len(piece.V) for piece in pieces])[:-1]
+    own = [item for item in zip(pieces, np.split(ao, ends), np.split(line, ends)) if item[0].fine]
     if not own:
         return
-    lo, hi = (f(np.stack([f(p.V, axis=0) for p in own]), axis=0) for f in (np.min, np.max))
+    lo, hi = (f(np.stack([f(piece.V, axis=0) for piece, *_ in own]), axis=0) for f in (np.min, np.max))
     reach = shade.DISTANCES[-1]
     beside = [p for p in pieces if (p.V.max(axis=0) > lo - reach).all() and (p.V.min(axis=0) < hi + reach).all()]
-    tree, right = meshops.triangle_tree(*meshops.merge([(p.V, p.F) for p in beside])), {}
-    for p in own:
-        side = p.V[:, 0] <= 1e-9
-        if p.part in right:  # the left twin, vertex by vertex the mirror image
-            p.ao[:] = right[p.part]
+    tree, right = meshops.triangle_tree(*meshops.merge([(piece.V, piece.F) for piece in beside])), {}
+    for piece, ao, line in own:  # parts of the arrays given
+        side = piece.V[:, 0] <= 1e-9
+        if piece.part in right:  # the left twin, vertex by vertex the mirror image
+            ao[:] = right[piece.part]
         else:
-            p.ao[side] = shade.among(p.V[side], p.N[side], tree) ** AO_GAMMA
+            ao[side] = shade.among(piece.V[side], piece.N[side], tree) ** AO_GAMMA
             if side.all():
-                right[p.part] = p.ao.copy()
+                right[piece.part] = ao.copy()
             else:  # on the midline: the left half takes the right one's
-                nearest = cKDTree(p.V[side]).query(p.V[~side] * [-1.0, 1.0, 1.0])[1]
-                p.ao[~side] = p.ao[side][nearest]
-        p.line[:] = 1.0
-    log(f"shaded by rays: {sum(len(p.V) for p in own)} vertices of {len(fine)} thin or small structures")
+                nearest = cKDTree(piece.V[side]).query(piece.V[~side] * [-1.0, 1.0, 1.0])[1]
+                ao[~side] = ao[side][nearest]
+        line[:] = 1.0
+    fine = {piece.structure.id for piece, *_ in own}
+    log(f"shaded by rays: {sum(len(piece.V) for piece, *_ in own)} vertices of {len(fine)} thin or small structures")
 
 
 def _bound(skeleton, structures):
@@ -198,15 +262,17 @@ def _bound(skeleton, structures):
     return strings, outward, {sid: (joint(spec), *spec["span"]) for sid, spec in cuts.items()}
 
 
-def _weights(structures, meshes, skeleton, field_, bone_weights, number, log):
-    """{(structure id, part key): (joints, weights)} of every mesh, a right side each. `number`: the lattice label of
-    each structure.
+def _weights(structures, meshes, skeleton, log):
+    """The weights of every mesh, a right side each, {(structure id, part key): (joints, weights)}, and the limb of each
+    structure by its lattice label.
 
     The weights of all soft tissue come first, evened out together so that neighbours agree where they touch. Hinges
     (elbow, knee) hand their tissue to the in-between joints after that: evened out in stages, a vertex at the elbow
     would follow upper arm, in-between joint and forearm at once and be drawn towards the axis in a deep bend. Other
     joints before it, where the mixed stages distort less.
     """
+    bone_weights, field_ = rig.bone_weights(skeleton, meshes), skin.body_field(log)
+    number = {sid: i for i, sid in enumerate(lattice.load_ids(), start=1)}  # lattice label of every structure
     binding, hinges = skeleton.config["binding"], skeleton.hinges
     others = [j for j in skeleton.eases if j not in hinges]
     holding = set(binding.get("hold", ()))  # bones that hold the tissue lying on them
@@ -249,13 +315,18 @@ def _weights(structures, meshes, skeleton, field_, bone_weights, number, log):
         """Weights of the points of a part as they are by now, a bone's or a soft structure's."""
         return np.tile(bone_weights[part], (len(V), 1)) if part in bone_weights else evened[part]
 
+    limbs, field_ = field_.structure_limb, None  # lets 0.7 GB go: the search takes a minute
     for name, spec in flat.get("sheets", {}).items():
         parts = [((sid, key), V, F) for sid in spec.get("muscles", [name]) for key, V, F in meshes[sid]]
         of = lambda ids: [(V, F, carried_by((sid, key), V)) for sid in ids for key, V, F in meshes[sid]]  # noqa: E731
         under, beside = of(spec["under"]), of(spec.get("beside", ()))
         W = np.concatenate([evened[part] for part, *_ in parts])
         matrices = np.array([drape.matrices(skeleton, at) for at in ({}, *spec.get("poses", flat["poses"]))])
-        W = laid.weights(skeleton, spec, [(V, F) for _, V, F in parts], W, under, meshes, matrices, beside)
+        bones_of = [*spec.get("begins", {}).get("from", ()), *(sid for end in spec["ends"] for sid in end["bones"])]
+        ends = {sid: meshes[sid] for sid in bones_of}
+        found = spec, [(V, F) for _, V, F in parts], W, under, ends, matrices, beside
+        search = functools.partial(laid.weights, skeleton, *found)
+        W = kept.result(f"laid/{name}", search, *found, skeleton.names, skeleton.chains)  # all it asks the skeleton
         evened |= _split(parts, W)
         log(f"laid over what is beneath: {name}, {len(W)} points in {len(matrices)} poses")
 
@@ -270,78 +341,46 @@ def _weights(structures, meshes, skeleton, field_, bone_weights, number, log):
                 if s.joints and s.id not in strings:  # the neighbours it was evened out with may follow others
                     W = skin.restrict(W, skin.allowed(skeleton, s), V)
             out[part] = skin.top_influences(W, skeleton.parents)
-    return out
+    return out, limbs
 
 
 def _assemble(log):
-    structures = catalog.load()
-    meshes = lattice.load_meshes()
-    skeleton = rig.build()
-    bone_weights = rig.bone_weights(skeleton, meshes)
-    field_ = skin.body_field(log)
-    body = lattice.load()
-    grid, solid = body.grid, {name: shade.density(a > 0) for name, a in (("all", body.label), ("bones", body.part))}
-    border = shade.border_field(np.where(body.part > 0, 0, body.label))  # between soft-tissue structures only
-    given = _weights(structures, meshes, skeleton, field_, bone_weights, body.index, log)
-
-    model, pieces = Model(skeleton, structure_limb=field_.structure_limb), []
-    for s in structures:
-        if s.id not in meshes:
-            continue
-        for instance_id, cell, side in s.instances:
-            instance = Instance(instance_id, s, cell, side)
-            for key, V, F in meshes[s.id]:
-                joints, weights = given[(s.id, key)]
-                if side == "l":  # the exact mirror image of the right side, weights included
-                    V, F = meshops.mirror_x(V, F)
-                    joints = np.where(weights > 0, skeleton.mirror[joints], 0).astype(np.uint16)
-                pieces.append(Piece(s.layer, (s.id, key), cell, V, meshops.vertex_normals(V, F), F, joints, weights,
-                                    *np.zeros((2, len(V)))))  # fmt: skip
-                instance.triangles += len(F)
-            model.instances.append(instance)
-    # those of the face last in each layer: the points that come before are the main files' own (pack.py, ports.py)
-    pieces.sort(key=lambda p: (LAYER_ORDER.index(p.layer), p.part[0] in catalog.of_a_face()))
-    for name, density in solid.items():
-        own = [p for p in pieces if (p.layer == "bones") == (name == "bones")]
-        V, N = (np.concatenate([np.zeros((0, 3)), *(getattr(p, a) for p in own)]) for a in ("V", "N"))
-        ao = shade.occlusion(V, N, density, grid) ** AO_GAMMA
-        line = np.zeros(len(V)) if name == "bones" else shade.borders(V, border, grid)
-        ends = np.cumsum([len(p.V) for p in own])[:-1]
-        for p, *shades in zip(own, np.split(ao, ends), np.split(line, ends)):
-            p.ao[:], p.line[:] = shades
-    fine = {s.id for s in structures if s.own_mesh or s.generate in geometry.MADE}
-    _shade_fine(pieces, fine, log)
+    structures, meshes, skeleton = catalog.load(), lattice.load_meshes(), rig.build()
+    with parallel.threads(1) as pool:
+        shaded = pool.submit(_shaded, log)
+        weights, limbs = _weights(structures, meshes, skeleton, log)
+        ao, line = shaded.result()
+    instances, pieces = _pieces(structures, meshes)
+    moving = []
+    for piece in pieces:
+        joints, own = weights[piece.part]
+        if piece.instance.side == "l":
+            joints = np.where(own > 0, skeleton.mirror[joints], 0).astype(np.uint16)
+        moving.append((piece.V, piece.N, piece.F, joints, own))
     # what a raised arm or a bent hip opens is no darker than it is there
     opened = [drape.matrices(skeleton, spec) for spec in drape.load()["open"]]
-    for p, more in zip(pieces, shade.freed([(p.V, p.N, p.F, p.joints, p.weights) for p in pieces], opened)):
-        np.minimum(p.ao + more, 1, out=p.ao)
+    ao = np.minimum(ao + np.concatenate(shade.freed(moving, opened)), 1) * (1 - BORDER_STRENGTH * line)
 
-    start = np.cumsum([0] + [len(p.V) for p in pieces])
-    V, N, joints, weights, ao, line = (
-        np.concatenate([getattr(p, name) for p in pieces]) for name in ("V", "N", "joints", "weights", "ao", "line")
-    )
-    F = np.concatenate([p.F + first for p, first in zip(pieces, start)]).astype(np.int64)
-
-    def each(value):
-        """`value` of the piece that every vertex belongs to."""
-        return np.repeat([value(p) for p in pieces], np.diff(start))
-
-    # the lines between structures, on the outside only near another structure's outside (ADR 23)
-    code = {sid: k for k, sid in enumerate(dict.fromkeys(p.part[0] for p in pieces))}
-    line = shade.seen_lines(
-        V.astype(np.float64), N.astype(np.float64), F, each(lambda p: code[p.part[0]]), line,
-        each(lambda p: p.layer != "bones"), solid["all"], grid, each(lambda p: p.part[0] in fine),
-    )  # fmt: skip
-    ao = (ao * (1 - BORDER_STRENGTH * line)).astype(np.float32)
-    cell, layer = each(lambda p: p.cell).astype(np.uint16), each(lambda p: LAYER_ORDER.index(p.layer))
-    for k, name in enumerate(LAYER_ORDER):
-        own = np.flatnonzero(layer == k)
-        if not len(own):
+    model = Model(skeleton, instances=instances, structure_limb=limbs)
+    ao = np.split(ao, np.cumsum([len(piece.V) for piece in pieces])[:-1])
+    for name in LAYER_ORDER:
+        own = [k for k, piece in enumerate(pieces) if piece.structure.layer == name]
+        if not own:
             continue
-        mine = slice(own[0], own[-1] + 1)
+        V, F = meshops.merge([(pieces[k].V, pieces[k].F) for k in own])
+        N, joints, weights = (np.concatenate([moving[k][i] for k in own]) for i in (1, 3, 4))
+        cell = np.concatenate([pieces[k].full(pieces[k].instance.cell) for k in own]).astype(np.uint16)
+        shown = np.concatenate([ao[k] for k in own]).astype(np.float32)
         model.layers[name] = Layer(
-            name, V[mine].astype(np.float32), N[mine].astype(np.float32), uv_for(cell[mine], ao[mine]), joints[mine],
-            weights[mine], (F[layer[F[:, 0]] == k] - own[0]).astype(np.uint32), cell[mine], ao[mine],
-        )  # fmt: skip
+            name,
+            V.astype(np.float32),
+            N.astype(np.float32),
+            uv_for(cell, shown),
+            joints,
+            weights,
+            F.astype(np.uint32),
+            cell,
+            shown,
+        )
         log(f"layer {name:11s} {len(model.layers[name].V):6d} verts {len(model.layers[name].F):6d} tris")
     return model

@@ -4,13 +4,15 @@ import { Glide } from "./glide";
 import type { Vec3, ViewSpec } from "./meta";
 import { FARTHEST, NEAREST } from "./navigate";
 import type { Pane } from "./panes";
-import { createRoom } from "./props";
+import { createRoom, prepareRoom } from "./props";
 import { createScreen } from "./screen";
 import { type Shade, createShade } from "./shade";
 import { type Lens, type Side, type Sight, axesOf, distanceOf } from "./sight";
 
 const DISTANCE = 6; // metres; orthographic framing does not depend on it
 const FRAME = 1 / 60; // seconds a glide is under way in the first frame that shows it
+// three.js's types leave out that a program tells whether it is made
+type Program = NonNullable<THREE.WebGLRenderer["info"]["programs"]>[number] & { isReady(): boolean };
 /** The side the viewer starts from: the front left, a little from above. */
 export const HOME: Side = { azimuth: Math.atan2(1, 3.5), elevation: Math.atan2(0.37, Math.hypot(1, 3.5)) };
 
@@ -24,6 +26,11 @@ export interface CameraState {
 }
 
 export interface View {
+  /**
+   * Have the graphics card make the programs an object is drawn with, while the page goes on: one that is made as it is
+   * first drawn with stops the page for a tenth of a second or more at a first visit.
+   */
+  prepare(object: THREE.Object3D): Promise<unknown>;
   /** Draw a frame; with two panes (`split`) `each` is told which one is drawn next, to show its figure. */
   render(each?: (pane: number) => void): void;
   /** One pane, or two halves that draw the same camera (the comparison). */
@@ -65,6 +72,8 @@ export interface View {
   pixel(clientX: number, clientY: number, pane?: number): { x: number; y: number; width: number; height: number };
   /** The camera of the sight the view goes to. */
   camera(): CameraState;
+  /** A camera of its own for another sight, seen through the same lens. */
+  cameraOf(sight: Sight): THREE.Camera;
   /** The camera of a state, at once. */
   setCamera(state: CameraState): void;
   /** Theme, floor and background of the picture. */
@@ -73,12 +82,15 @@ export interface View {
   stand(x: number, z: number): void;
   /** What the metal of the equipment reflects, made when first asked for. */
   room(): THREE.Texture;
+  /** The same made ahead, while the page goes on. */
+  expectRoom(): Promise<void>;
   /** Called when the GPU was taken away and is back: the `room` is another one then. */
   setRestored(restored: () => void): void;
   /** Lets the GPU go: the drawing ends with it. */
   dispose(): void;
   /** The sight the view goes to, as the camera of a verification shot (orthographic, by azimuth and elevation). */
   shotView(): ViewSpec;
+  /** `dirty`: set by whatever changes what stands on the stage, whose shadow is then drawn anew with it. */
   state: { camera: THREE.PerspectiveCamera | THREE.OrthographicCamera; dirty: boolean };
   renderer: THREE.WebGLRenderer;
 }
@@ -104,13 +116,27 @@ export function createView(
   key.target.position.set(0, 0, -1);
   scene.add(key);
 
-  const state: View["state"] = { camera: persp, dirty: true };
+  let dirty = true;
+  let shaded = false; // the shadow on the floor is that of what stands there now
+  const state: View["state"] = {
+    camera: persp,
+    get dirty() {
+      return dirty;
+    },
+    set dirty(on) {
+      dirty = on;
+      if (on) shaded = false; // the view's own moves set `dirty` past this: they leave the shadow as it is
+    },
+  };
   let stands: [x: number, z: number] = [0, 0]; // the figure, on the floor
-  let shade: Shade | null = null; // made once a floor shows it
+  let shade: Shade | null = createShade(renderer);
   function shadow() {
     if (!backdrop.shaded || state.camera.position.y < 0) return; // seen from below the floor is not there
+    const alone = panes().length === 1; // each of two panes has a figure of its own
+    if (shaded && alone) return;
     shade ??= createShade(renderer);
     backdrop.setShadow(shade.texture, shade.draw(scene, ...stands));
+    shaded = alone;
   }
   const screen = createScreen(canvas, renderer, scene, () => state.camera, shadow);
   const { panes } = screen;
@@ -139,12 +165,28 @@ export function createView(
   function put() {
     const camera = state.camera;
     const span = Math.max(shown.span, least);
-    const away = camera === persp ? distanceOf({ span }, lens()) : DISTANCE;
-    camera.position.copy(shown.target).addScaledVector(axesOf(shown).out, away);
-    camera.rotation.set(-shown.elevation, shown.azimuth, 0, "YXZ");
+    place(camera, { ...shown, span });
     fit(span);
     camera.updateMatrixWorld();
-    state.dirty = true;
+    dirty = true;
+  }
+
+  function place(camera: View["state"]["camera"], sight: Sight) {
+    const away = state.camera === persp ? distanceOf(sight, lens()) : DISTANCE;
+    camera.position.copy(sight.target).addScaledVector(axesOf(sight).out, away);
+    camera.rotation.set(-sight.elevation, sight.azimuth, 0, "YXZ");
+  }
+
+  function cameraOf(sight: Sight) {
+    const deep = state.camera === persp;
+    const camera = deep // without the light that goes along with it
+      ? new THREE.PerspectiveCamera().copy(persp, false)
+      : new THREE.OrthographicCamera().copy(ortho, false);
+    place(camera, sight);
+    if (!deep) camera.zoom = (2 * ortho.top) / sight.span;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    return camera;
   }
 
   // The cameras' pictures in the shape of a pane.
@@ -221,7 +263,7 @@ export function createView(
 
   function render(each?: (pane: number) => void) {
     screen.render(each);
-    state.dirty = false;
+    dirty = false;
   }
 
   function camera(): CameraState {
@@ -271,10 +313,17 @@ export function createView(
     restored?.();
     state.dirty = true;
   });
+  async function prepare(object: THREE.Object3D) {
+    await renderer.compileAsync(object, state.camera, scene);
+    // the first use of a program waits for the graphics card to tell its uniforms: asked for ahead too
+    for (const program of renderer.info.programs as Program[]) if (program.isReady()) program.getUniforms();
+  }
+  void prepare(scene); // the backdrop
   const sized = new ResizeObserver(() => resize());
   sized.observe(canvas);
   resize(true);
   return {
+    prepare,
     render,
     split,
     panes,
@@ -298,10 +347,17 @@ export function createView(
     ray: screen.ray,
     pixel: screen.pixel,
     camera,
+    cameraOf,
     setCamera,
     setLook,
     stand,
     room: () => (room ??= createRoom(renderer)),
+    async expectRoom() {
+      if (room) return;
+      const letGo = await prepareRoom(renderer);
+      room ??= createRoom(renderer);
+      letGo();
+    },
     setRestored: (r) => (restored = r),
     shotView,
     state,

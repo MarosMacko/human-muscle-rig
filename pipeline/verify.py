@@ -177,8 +177,9 @@ def _reference(variant):
 
 
 def _beside(*kinds, of=(metadata.face_files, metadata.cover_files, metadata.complete_files)):
-    """The files of these kinds (glb, usdz) that lie beside the figure's: face, cover and complete."""
-    return [DIST / files(NAME)[kind] for files in of for kind in kinds]
+    """The files of these kinds (glb, usdz) that lie beside the figure's: face, cover and complete, as far as a build
+    has them."""
+    return [path for files in of for kind in kinds if (path := DIST / files(NAME)[kind]).exists()]
 
 
 def _files(check):
@@ -291,16 +292,20 @@ def _lite(check):
     return partial(check, variant="lite")
 
 
-def _outside(name, check, *reads):
+def _outside(name, check, *reads, cover=False):
     """A FileCheck of what the checks outside Python `reads` (runtime.py) wrote, judged only where they passed on these
-    files: else what lies there is an older build's, or a tool's that stopped."""
+    files: else what lies there is an older build's, or a tool's that stopped. `cover`: of files that only a build with
+    the skin and the fat has."""
+    without = lambda: cover and "cover" not in _metadata()  # noqa: E731
 
     def judged(source, values):
+        if without():
+            return None, "none: without the cover"
         if lacking := source.lacking(reads):
             return False if source.ran else None, f"not passed on these files: {', '.join(lacking)}"
         return check(source, values)
 
-    return FileCheck(name, judged, lambda source: (source.lacking(reads),), runtime=True)
+    return FileCheck(name, judged, lambda source: (source.lacking(reads), without()), runtime=True)
 
 
 RENDERERS = ("web-shots", "realitykit", "realitykit-lite")  # the checks outside Python that render the shots
@@ -412,15 +417,17 @@ def _table():
             "three.js skinning, cover meshopt",
             partial(three_js, report="web-skin-check-cover-meshopt.json"),
             "web-skin-cover",
+            cover=True,
         ),
         _outside(
             "three.js skinning, complete",
             partial(three_js, report="web-skin-check-complete.json"),
             "web-skin-complete",
+            cover=True,
         ),
         _outside("RealityKit", partial(realitykit, folder="realitykit"), "realitykit"),
         _outside("RealityKit, lite", partial(realitykit, folder="realitykit-lite"), "realitykit-lite"),
-        _outside("RealityKit, cover", partial(realitykit, folder="realitykit-cover"), "realitykit-cover"),
+        _outside("RealityKit, cover", partial(realitykit, folder="realitykit-cover"), "realitykit-cover", cover=True),
     )
 
 

@@ -322,11 +322,13 @@ def build(m, clips, starts, info, motion, attachments=None, lite=None, patches=(
     if lite:
         data["variants"] = {"lite": _lite_variant(info, lite)}
     if release:
-        name, over = info["name"], _layers(release.over)
+        name = info["name"]
+        data["face"] = {"files": face_files(name), "layers": _layers(release.face), "replaces": [i.id for i in smooth]}
+    if cover:
+        over = _layers(release.over)
         for layer in over:
             if layer["id"] == "head_skin":
                 layer["replaces"] = [i.id for i in cover.instances if i.structure.id in catalog.of_a_face()]
-        data["face"] = {"files": face_files(name), "layers": _layers(release.face), "replaces": [i.id for i in smooth]}
         data["cover"] = {
             "files": cover_files(name),
             "layers": over,

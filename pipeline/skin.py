@@ -28,7 +28,9 @@ MAX_INFLUENCES = 4
 
 
 def block_mean(a):
-    """The mean of an array over the lattice in every coarse cell."""
+    """The mean of an array over the lattice in every coarse cell; of a mask how much of the cell it fills."""
+    if a.dtype == bool:
+        return lattice.filled(a, FACTOR) / np.float32(FACTOR**3)
     return lattice.blocks(a, FACTOR)[0].mean(axis=(1, 3, 5))
 
 
@@ -40,7 +42,7 @@ def _of_bones(part, table, fraction):
     out = np.zeros((*fraction.shape, table.shape[1]), np.float32)
     for k, given in enumerate(table.T):
         rows = given[own].sum(axis=-1).reshape(len(own), -1)
-        out[(*at, k)] = rows.cumsum(axis=1)[:, -1] / FACTOR**3 / fraction[at]  # added up in `block_mean`'s order
+        out[(*at, k)] = rows.cumsum(axis=1)[:, -1] / FACTOR**3 / fraction[at]  # one by one: `sum` adds in pairs
     return out
 
 
@@ -170,7 +172,13 @@ class Field:
     one_piece: np.ndarray | None = None  # (nx, ny, nz) cells where trunk and limb are one piece of tissue
     bone: np.ndarray | None = None  # (nx, ny, nz) cells that count as bone
     owner: np.ndarray | None = None  # (nx, ny, nz) lattice label of the structure at the centre of every cell
+    # those with weights by their place in the flat lattice, a fifth of it: the rest of `values` is memory never touched
+    cells: np.ndarray | None = None
     _nearest: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        if self.cells is None:
+            self.cells = np.flatnonzero(self.values.any(axis=-1))
 
     def joined(self, points):
         """Whether points lie where the weights spread freely between trunk and limb (either body side)."""
@@ -186,7 +194,8 @@ class Field:
     def _cells(self, limb):
         """For every cell the nearest cell that belongs to `limb` or is bone."""
         if limb not in self._nearest:
-            usable = (self.limb == limb) | ((self.limb == -1) & (self.values.sum(-1) > 0.5))
+            usable, bone = self.limb == limb, self.cells[self.limb.reshape(-1)[self.cells] == -1]
+            usable.reshape(-1)[bone] = self.values.reshape(-1, self.values.shape[-1])[bone].sum(-1) > 0.5
             self._nearest[limb] = ndimage.distance_transform_edt(
                 ~usable, return_distances=False, return_indices=True
             ).astype(np.int32)
@@ -219,10 +228,10 @@ class Field:
 
     def save(self, path):
         """Write the field to a file, of its weights those of the cells and the joints that have any."""
-        cells = np.flatnonzero(self.values.any(axis=-1))
-        weights = self.values.reshape(-1, self.values.shape[-1])[cells]
+        weights = self.values.reshape(-1, self.values.shape[-1])[self.cells]
         joints = np.flatnonzero(weights.any(axis=0))
-        found = {"shape": np.array(self.values.shape), "cells": cells, "joints": joints, "weights": weights[:, joints]}
+        weights = weights[:, joints]
+        found = {"shape": np.array(self.values.shape), "cells": self.cells, "joints": joints, "weights": weights}
         rest = ("origin", "spacing", "limb", "structure_limb", "one_piece", "bone", "owner")
         lattice.savez(path, found | {name: np.asarray(getattr(self, name)) for name in rest})
 
@@ -230,60 +239,76 @@ class Field:
     def load(cls, path):
         """The field that `save` wrote."""
         with np.load(path) as data:
-            values = np.zeros(data["shape"], np.float32)
-            values.reshape(-1, values.shape[-1])[np.ix_(data["cells"], data["joints"])] = data["weights"]
+            values, cells = np.zeros(data["shape"], np.float32), data["cells"]
+            values.reshape(-1, values.shape[-1])[np.ix_(cells, data["joints"])] = data["weights"]
             rest = (data[name] for name in ("limb", "structure_limb", "one_piece", "bone", "owner"))
-            return cls(values, data["origin"], float(data["spacing"]), *rest)
+            return cls(values, data["origin"], float(data["spacing"]), *rest, cells)
 
 
 def body_field(log=print, body=BODY):
     """The weight field of a body, as build/ holds it: solved anew when something its solving used has changed
     (kept.apart). Both models of a body take their weights from it, and another body's tissue is carried by the male
     one's (shape.py)."""
+    rig.frame(log, body)
     stored = build_of(body) / "field.npz"
     kept.apart("field", "skin._store", [stored], log, body)
     return Field.load(stored)
 
 
 def _store():
-    skeleton = rig.build()
+    skeleton = rig.frame()
     solve_field(skeleton, rig.bone_weights(skeleton, lattice.load_meshes())).save(BUILD / "field.npz")
+
+
+def structure_limb(skeleton):
+    """The limb of every structure, by its lattice label, as the weight field has it but long before that is solved."""
+    return _coarse(skeleton, rig.bone_weights(skeleton, lattice.load_meshes()), lattice.load())[-1]
+
+
+def _coarse(skeleton, bone_weights, body):
+    """The coarse lattice before the solves: how the fine one (lattice.load) is padded for it, the cells with tissue,
+    those of bone, the structure at the centre of every cell, the joints that bones hang on, the weights bone cells have
+    of them, and the limb of every cell and of every structure."""
+    part, parts = body.part, body.parts
+    f = FACTOR
+    # the cells end at the midline, the mirror plane, and cover the whole grid
+    labels, pads = lattice.blocks(body.label, f)
+    table = np.zeros((len(parts) + 1, len(skeleton.names)), np.float32)
+    for i, key in enumerate(parts, start=1):
+        table[i] = bone_weights[key]
+    bone_fraction = block_mean(part > 0)
+    is_bone = bone_fraction >= 4 / 27
+    domain = (block_mean(body.inside) > 0.5) | is_bone
+    joints = [j for j in range(len(skeleton.names)) if table[:, j].any()]
+    dirichlet = _of_bones(part, table[:, joints], bone_fraction)
+    free = domain & ~is_bone
+    index = np.full(domain.shape, -1, np.int64)
+    index[free] = np.arange(free.sum())
+    owner = labels[:, f // 2, :, f // 2, :, f // 2]
+    limbs = _cell_limbs(skeleton, joints, domain, free, index, dirichlet, owner, len(body.index))
+    return pads, domain, is_bone, owner, joints, dirichlet, *limbs
 
 
 def solve_field(skeleton, bone_weights, log=print):
     """Solve the weight field of the right half-body on the coarse lattice."""
     body = lattice.load()
-    grid, label, inside, part, parts = body.grid, body.label, body.inside, body.part, body.parts
-    f = FACTOR
-    labels, pads = lattice.blocks(label, f)  # the cells end at the midline, the mirror plane, and cover the whole grid
-    table = np.zeros((len(parts) + 1, len(skeleton.names)), np.float32)
-    for i, key in enumerate(parts, start=1):
-        table[i] = bone_weights[key]
-    bone_fraction = block_mean((part > 0).astype(np.float32))
-    is_bone = bone_fraction >= 4 / 27
-    domain = (block_mean(inside.astype(np.float32)) > 0.5) | is_bone
-    shape = domain.shape
-    joints = [j for j in range(len(skeleton.names)) if table[:, j].any()]
-    dirichlet = _of_bones(part, table[:, joints], bone_fraction)
-    free = domain & ~is_bone
-    index = np.full(shape, -1, np.int64)
-    index[free] = np.arange(free.sum())
-
-    owner = labels[:, f // 2, :, f // 2, :, f // 2]  # the structure at the centre of each cell
-    limb, structure_limb = _cell_limbs(skeleton, joints, domain, free, index, dirichlet, owner, len(body.index))
+    pads, domain, is_bone, owner, joints, dirichlet, limb, structure_limb = _coarse(skeleton, bone_weights, body)
+    grid, part, parts = body.grid, body.part, body.parts
+    del body
+    f, shape, free = FACTOR, domain.shape, domain & ~is_bone
     for sid, metres in skeleton.config["binding"].get("reach", {}).items():
         # trunk tissue lying on this bone is fixed to it like the bone itself, unless another bone is nearer:
         # what lies on the ribs under the shoulder blade stays with the ribs
         own = np.isin(part, [i for i, key in enumerate(parts, start=1) if key[0] == sid])
-        bone = block_mean(own.astype(np.float32)) >= 4 / 27
+        bone = block_mean(own) >= 4 / 27
         distance, nearest = ndimage.distance_transform_edt(~bone, return_indices=True)
         others = ndimage.distance_transform_edt(~(is_bone & ~bone))
         grown = free & (limb == 0) & (distance * grid.h * f <= metres) & (distance < others)
         dirichlet[grown] = dirichlet[tuple(n[grown] for n in nearest)]
         free &= ~grown
-    index[:] = -1
-    index[free] = np.arange(free.sum())
     n = int(free.sum())
+    index = np.full(shape, -1, np.int64)
+    index[free] = np.arange(n)
     origin = (np.array(grid.lo) - [p[0] for p in pads]) * grid.h
     one_piece = _one_piece(skeleton, shape, origin, grid.h * f)
     rows, cols, diag, rhs = _assemble(domain, index, dirichlet, limb, one_piece)
@@ -297,22 +322,28 @@ def solve_field(skeleton, bone_weights, log=print):
     for k, j in enumerate(joints):
         tasks += [(system, k, j) for system in ((even,) if int(skeleton.mirror[j]) == j else (even, odd))]
     solved = iter(parallel.tmap(lambda task: _solve(task[0], rhs[:, task[1]], skeleton.names[task[2]]), tasks))
-    full = np.zeros(shape + (len(skeleton.names),), np.float32)
+    given = np.flatnonzero(free | dirichlet.any(axis=-1))  # the cells that get weights: no other is touched
+    unknown, fixed = free.reshape(-1)[given], dirichlet.reshape(-1, len(joints))[given]
+    own = np.zeros((len(given), len(skeleton.names)), np.float32)
     for k, j in enumerate(joints):
         twin = int(skeleton.mirror[j])
-        sum_field = dirichlet[..., k].copy()
-        sum_field[free] = next(solved)
+        sum_field = fixed[:, k].copy()
+        sum_field[unknown] = next(solved)
         if twin == j:
-            full[..., j] = sum_field
+            own[:, j] = sum_field
             continue
-        difference = dirichlet[..., k].copy()
-        difference[free] = next(solved)
-        full[..., j] = (sum_field + difference) / 2
-        full[..., twin] = (sum_field - difference) / 2
+        difference = fixed[:, k].copy()
+        difference[unknown] = next(solved)
+        own[:, j] = (sum_field + difference) / 2
+        own[:, twin] = (sum_field - difference) / 2
     log(f"weight field {shape}, {n / 1e3:.0f}k unknowns, {len(joints)} joints")
     # pockets cut off from every bone have no weights: they count as outside
-    limb = np.where(free & (full.sum(-1) > 0.5), limb, -1)
-    return Field(full, origin, grid.h * f, limb, structure_limb, one_piece, is_bone, owner)
+    held = np.zeros(shape, bool)
+    held.reshape(-1)[given] = unknown & (own.sum(-1) > 0.5)
+    full = np.zeros(shape + (len(skeleton.names),), np.float32)
+    full.reshape(-1, full.shape[-1])[given] = own
+    limb, cells = np.where(held, limb, -1), given[own.any(axis=-1)]
+    return Field(full, origin, grid.h * f, limb, structure_limb, one_piece, is_bone, owner, cells)
 
 
 def allowed(skeleton, structure):
@@ -337,6 +368,14 @@ def restrict(W, allowed, V):
         nearest = np.flatnonzero(valid)[cKDTree(V[valid]).query(V[~valid])[1]]
         kept[~valid], total[~valid] = kept[nearest], total[nearest]
     return kept / total[:, None]
+
+
+def apart(points, others, reach=np.inf):
+    """Metres from each of `points` to the nearest of `others`, infinite beyond `reach`. The tree of `others` is split
+    in the middle of its boxes: over the millions of points of the bones a balanced one takes four times as long to
+    build and is asked no faster."""
+    tree = cKDTree(others, balanced_tree=False, compact_nodes=False)
+    return tree.query(points, distance_upper_bound=reach, workers=parallel.cores())[0]
 
 
 def held(points, bones, mirror, full=0.002, reach=0.006):
@@ -373,7 +412,7 @@ def held(points, bones, mirror, full=0.002, reach=0.006):
     W[lying] = (pull[lying] @ np.array(vectors)) / pull[lying].sum(axis=1).A
     hold[lying] = np.clip((reach - nearest[lying]) / (reach - full), 0.0, 1.0)
     if samples[False]:
-        other = cKDTree(np.concatenate(samples[False])).query(points[lying], distance_upper_bound=4 * reach)[0]
+        other = apart(points[lying], np.concatenate(samples[False]), 4 * reach)
         hold[lying] /= 1 + (nearest[lying] / np.maximum(other, 1e-9)) ** 4
     return hold, W
 

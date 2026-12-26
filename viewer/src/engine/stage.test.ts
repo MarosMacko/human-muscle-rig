@@ -89,7 +89,7 @@ describe("the pointer on the stage", () => {
     expect(asked).toEqual([]);
     expect(acts).toHaveLength(5);
     const whole = acts.reduce((sum, a) => sum + (a.kind === "orbit" ? a.left : NaN), 0);
-    expect(whole).toBeCloseTo((2 * Math.PI * 50) / 600);
+    expect(whole).toBeCloseTo((2 * Math.PI * 50) / 800);
     pointer("pointerdown", 0, 0);
     pointer("pointermove", 20, 0);
     expect(canvas.dataset.drag).toBe("orbit");
@@ -165,6 +165,40 @@ describe("the pointer on the stage", () => {
   });
 });
 
+describe("a key on the stage", () => {
+  it("acts once however long it is held, where it does not move on", () => {
+    const { acts, canvas } = wired();
+    const press = (e: object) => canvas.send("keydown", { code: "KeyF", key: "f", ...e });
+    press({});
+    for (let i = 0; i < 5; i++) press({ repeat: true });
+    expect(acts).toEqual([{ kind: "frame", step: true }]);
+  });
+
+  it("turns the figure while an arrow is held, and moves the picture with Shift, whose end is that of the move", () => {
+    vi.stubGlobal("requestAnimationFrame", (run: () => void) => setTimeout(run, 16));
+    vi.stubGlobal("cancelAnimationFrame", clearTimeout);
+    const { acts, canvas } = wired();
+    const right = { code: "ArrowRight", key: "ArrowRight" };
+    const kinds = () => [...new Set(acts.splice(0).map((a) => a.kind))];
+    canvas.send("keydown", { ...right, shiftKey: true });
+    vi.advanceTimersByTime(500);
+    expect(kinds()).toEqual(["pan"]);
+    canvas.send("keyup", { code: "ShiftLeft", key: "Shift" });
+    canvas.send("keydown", { ...right, repeat: true });
+    vi.advanceTimersByTime(500);
+    expect(kinds()).toEqual([]);
+    canvas.send("keyup", right);
+    canvas.send("keydown", right);
+    canvas.send("keyup", { code: "AltLeft", key: "Alt" }); // of no use to it
+    acts.length = 0;
+    vi.advanceTimersByTime(500);
+    expect(kinds()).toEqual(["orbit"]);
+    canvas.send("keyup", right);
+    vi.advanceTimersByTime(500);
+    expect(kinds()).toEqual([]);
+  });
+});
+
 describe("the wheel on the stage", () => {
   it("makes a step of a mouse wheel's notch, which the view smooths, and none of a scroll", () => {
     const { acts, canvas } = wired();
@@ -173,6 +207,13 @@ describe("the wheel on the stage", () => {
     wheel(-100, 0);
     wheel(-3, 5000);
     expect(acts.map((a) => [a.kind, a.step])).toEqual([["zoom", true], ["orbit", false]]); // prettier-ignore
+  });
+
+  it("knows a notch on a screen that Windows draws at 150 %", () => {
+    vi.stubGlobal("window", Object.assign(target(), { devicePixelRatio: 1.5 }));
+    const { acts, canvas } = wired();
+    canvas.send("wheel", { deltaX: 0, deltaY: -66.66666793823242, deltaMode: 0 });
+    expect(acts).toMatchObject([{ kind: "zoom", factor: Math.exp(0.15), step: true }]);
   });
 });
 

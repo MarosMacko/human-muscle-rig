@@ -139,7 +139,7 @@ def check_gltf_validator(variant="full"):
 
 def _cell_ranges(meta):
     """{layer id: its ranges of palette cells} of the full model's layers and the cover's."""
-    layers = [*meta["layers"], *meta["cover"]["layers"]]
+    layers = [*meta["layers"], *meta.get("cover", {"layers": ()})["layers"]]
     return {layer["id"]: [layer["cells"], *layer.get("moreCells", ())] for layer in layers}
 
 
@@ -214,6 +214,8 @@ def check_budgets(variant="full"):
     values = _weighed(FILES[variant]) | {"joints": len(meta["joints"])}
     budget = BUDGET if variant == "full" else LITE_BUDGET
     for key, own in BESIDE.items() if variant == "full" else ():
+        if key not in meta:
+            continue
         values |= {f"{key} {k}": v for k, v in _weighed(meta[key]["files"]).items()}
         budget = budget | {f"{key} {k}": v for k, v in own.items()}
     over = [f"{k} {values[k]:.4g} > {budget[k]}" for k in budget if values[k] > budget[k]]
@@ -538,7 +540,7 @@ def check_beside():
     """The files beside the figure's, each `_beside`; no face of the surface lies twice in what is meant to be loaded
     together, and the complete model holds all of it but the smooth head."""
     meta, problems, held = _metadata(), [], {}
-    for key in BESIDE:
+    for key in (key for key in BESIDE if key in meta):
         held[key], found = _beside(meta, key)
         problems += [f"{key}: {problem}" for problem in found]
     if problems:
@@ -548,12 +550,16 @@ def check_beside():
         {"POSITION": accessor(p["attributes"]["POSITION"]), "F": accessor(p["indices"]).reshape(-1, 3)}
         for p in gltf["meshes"][0]["primitives"]
     ]
-    smooth = [figure[-1], *(held["cover"][layer["id"]] for layer in meta["cover"]["layers"] if "replaces" in layer)]
-    sets = [figure, *([*held[key].values()] for key in ("face", "cover")), smooth, [*held["complete"].values()]]
-    *apart, head, complete = map(np.unique, _triangles(*sets))
+    sets = [figure, *([*held[key].values()] for key in ("face", "cover") if key in held)]
+    whole = []
+    if "cover" in held:
+        smooth = (held["cover"][layer["id"]] for layer in meta["cover"]["layers"] if "replaces" in layer)
+        whole = [[figure[-1], *smooth], [*held["complete"].values()]]
+    found = [np.unique(own) for own in _triangles(*sets, *whole)]
+    apart = found[: len(sets)]
     if twice := sum(map(len, apart)) - len(np.unique(np.concatenate(apart))):
         problems.append(f"{twice} triangles lie in two of the files of figure, face and cover")
-    if not np.array_equal(complete, np.setdiff1d(np.concatenate(apart), head)):
+    if whole and not np.array_equal(found[-1], np.setdiff1d(np.concatenate(apart), found[-2])):
         problems.append("the complete model does not hold what the others do but for the smooth head")
     detail = ", ".join(f"{key} {sum(len(p['F']) for p in parts.values())}" for key, parts in held.items())
     return not problems, "; ".join(problems) or f"triangles: {detail}; none twice in figure, face and cover"
@@ -565,6 +571,8 @@ def check_smooth_head():
     from .. import meshops
 
     meta, problems = _metadata(), []
+    if "cover" not in meta:
+        return None, "none: without the cover"
     gltf, accessor = read_glb(DIST / meta["files"]["glb"])
     shell = next(p for p in gltf["meshes"][0]["primitives"] if p["extras"]["layer"] == "shell")
     if meshops.edge_stats(accessor(shell["indices"]).astype(np.int64).reshape(-1, 3)) != (0, 0):

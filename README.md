@@ -90,13 +90,14 @@ uv run pytest
 - Unchanged stages are reused; `--fresh` redoes everything (`all --fresh --body both`: for both bodies, hers from what his has just made). A stage runs again when code it ran, a file it read or what made a model it took changed: an edit of comments or formatting, or to a function that ran nowhere, leaves it (`build/kept/`, [ADR 4.5](docs/adr/04.5-pipeline.md)). With nothing changed, `all` takes its build, renders and checks as the last run left them and prints that run's results.
 - `status` (`--body female`, `--json`) reports which stages and kept results are fresh or stale without modifying files.
 - Fast iteration: `all --no-runtime` skips web/RealityKit checks; `verify --only <filters>` runs only matching checks (`--list` shows cached/stale status; `--no-record` skips `build/verify/values.json`).
+- `--no-cover` (with `build`, `all`, `render`, `verify` and `test`) leaves out the skin and the fat, for work on what lies beneath them: making them takes over two thirds of a build. What a release takes has them ([ADR 4.5](docs/adr/04.5-pipeline.md)).
 - Tests in parallel on any platform: `uv run python -m pipeline test` (every file, or those named, several at a time).
 - Blender's reference renders and its import check run only with `--blender`.
 - Single stages: `geometry`, `build`, `render`, `verify`. `preview --only <ids>` renders chosen structures on the bones.
 - `dist/` and `dist-female/` hold the last release, the files an app pins by their checksums: a build leaves them alone, and a release moves the files it verified from `unreleased/` there ([ADR 4.4](docs/adr/04.4-deliverables.md)).
 - `--body female` works on the female body on any stage ([ADR 43](docs/adr/43-female-body-derived-from-the-male.md)); `motion` carries a file to her first, and `carry` writes the carried file alone.
 - `--jobs N` sets the number of workers. A second run waits for the first.
-- On Windows the checks cast their rays on an NVIDIA card where there is one, with the same results; `PIPELINE_GPU=0` keeps them on the processor.
+- The longest steps of the checks and of the build run in C code that the machine's compiler (`cc`) makes once, or without one in NumPy and SciPy, which take two to four times as long, with the same results. On Windows an NVIDIA card casts the rays where there is one, on a Mac the graphics card draws Blender's renders and the viewer's pictures; `PIPELINE_GPU=0` leaves both to the processor.
 - A run ends with the wall time, CPU time and peak memory of its steps and checks (those of a second or more; all of them in `build/timing/<stage>.json`).
 - `record` makes the values of the last run the record, after a change that moves them on purpose ([ADR 36](docs/adr/36-limits-by-what-shows.md)).
 - Viewer: `pnpm check`, `pnpm test`; `pnpm viewer:build` builds it with the release in `dist/`, which `node tools/last-release.mjs` fetches; `pnpm viewer:publish` has GitHub put the viewer on `main` online with that release ([Hosting](docs/adr/viewer-hosting.md)). In the viewer, `?` on the figure lists what the mouse and every key do.
@@ -122,7 +123,7 @@ The right arm raised by 120°, the elbow bent by 20°. Write the file by hand or
 uv run python -m pipeline motion my-poses.json   # writes build/motion/my-poses/
 ```
 
-[`motion/`](motion/) has files to start from: 17 moves and 2 holds, a pull-up and a wall walk among them, which the viewer plays beside the examples. The baked poses and clips play in three.js and RealityKit as the examples do ([schema](schema/motion.schema.json); [Motion files](docs/integration/motion-files.md)).
+[`motion/`](motion/) has files to start from: 17 moves and 2 holds, a pull-up and a wall walk among them, which the viewer plays beside the examples, and better forms of most of these. The baked poses and clips play in three.js and RealityKit as the examples do ([schema](schema/motion.schema.json); [Motion files](docs/integration/motion-files.md)).
 
 ## Use the model
 

@@ -25,13 +25,13 @@
 <script lang="ts">
   import Search from "@lucide/svelte/icons/search";
   import X from "@lucide/svelte/icons/x";
-  import type { Snippet } from "svelte";
+  import { type Snippet, tick, untrack } from "svelte";
   import { t } from "../i18n";
   import type { Viewer } from "../state.svelte";
   import type { Origin } from "../state/files";
   import { shelved } from "./lists";
   import { phone } from "./phone.svelte";
-  import { filters, setFold } from "./shared.svelte";
+  import { filters, library as shelf, setFold } from "./shared.svelte";
   import Shelf from "./Shelf.svelte";
   import { tip } from "./tip";
   import { domId, focusTree, tree } from "./tree";
@@ -77,12 +77,35 @@
   } = $derived(shelved(origins, kind, filter, name));
   let list: HTMLElement | undefined = $state();
   let search: HTMLInputElement | undefined = $state();
+  $effect(() => {
+    const listed = setTimeout(() => void viewer.expectEquipment(), 50); // the list shows first
+    return () => clearTimeout(listed);
+  });
+  const library = $derived(viewer.figure.missing.library); // while it is on its way, or cannot come
+  // the whole list waits for it, so that no row moves from under the pointer
+  const waits = $derived(library && !library.problem && !shelf.left);
+  $effect(() => void untrack(() => viewer.figure.bring("library")).catch(() => {})); // tried again where it could not
+
+  // what a step on the stage shows is in the list's sight: the list alone scrolls, as the page may hold the figure
+  let last = untrack(() => shown);
+  $effect(() => {
+    if (shown === last) return;
+    last = shown;
+    void tick().then(() => {
+      const row = list?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+      const pane = list?.parentElement;
+      if (!row || !pane) return;
+      const { top, bottom } = pane.getBoundingClientRect();
+      pane.scrollTop += Math.min(0, row.top - top - 6) || Math.max(0, row.bottom - bottom + 6);
+    });
+  });
 
   const options = {
     onfocus: (id: string, row: HTMLElement) => row.dataset.kind === words.entry && onfocus?.(id),
     onactivate: (id: string, row: HTMLElement) => row.dataset.kind === words.entry && onactivate(id),
     onfold: (id: string, open: boolean) => setFold(id, open),
     onfilter: () => search?.focus(),
+    ondigit: (e: KeyboardEvent) => viewer.canvas.dispatchEvent(new KeyboardEvent("keydown", e)),
   };
 
   function filterKeys(e: KeyboardEvent) {
@@ -120,7 +143,7 @@
   {/if}
 {/snippet}
 
-{#if total > 10}
+{#if total > 10 && !waits}
   <div class="search filter">
     <Search size={15} strokeWidth={1.75} />
     <input
@@ -155,10 +178,12 @@
         {@render entries(file)}
       </div>
     {/if}
-    {#if shelves.length}
-      <div role="group" aria-label={t(lang, "library")}>
-        <div class="list-head" aria-hidden="true"><span>{t(lang, "library")}</span></div>
-        {#each shelves as shelf (shelf.id)}
+    {#if shelves.length || (library && !filter)}
+      <div role="group" aria-label={t(lang, "library")} aria-busy={library && !library.problem}>
+        {#if !waits}
+          <div class="list-head" aria-hidden="true"><span>{t(lang, "library")}</span></div>
+        {/if}
+        {#each waits ? [] : shelves as shelf (shelf.id)}
           {@const n = keysOf(shelf).length}
           <Shelf
             id="{words.word} {shelf.id}"
@@ -173,11 +198,16 @@
             {@render entries(shelf, 2)}
           </Shelf>
         {/each}
+        {#if library && !filter}
+          <p class="hint list-note">
+            {library.problem ? t(lang, "cannotShow", { reason: library.problem }) : t(lang, "placing")}
+          </p>
+        {/if}
       </div>
     {/if}
-    {#if examples}
+    {#if examples && !waits}
       <div role="group" aria-label={t(lang, "examples")}>
-        {#if file || shelves.length}
+        {#if file || shelves.length || library}
           <div class="list-head" aria-hidden="true"><span>{t(lang, "examples")}</span></div>
         {/if}
         {@render entries(examples)}

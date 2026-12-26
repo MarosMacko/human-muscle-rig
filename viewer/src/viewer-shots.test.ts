@@ -9,11 +9,10 @@ import { describe, expect, it, onTestFinished } from "vitest";
 // viewer was built with.
 const tools = fileURLToPath(new URL("../../tools", import.meta.url));
 const session = `
-import { writeFileSync } from "node:fs";
 export { root } from "./body.mjs";
 export const bundleKey = () => "viewer";
-const canvas = { screenshot: async ({ path }) => writeFileSync(path, JSON.stringify(process.env.VIEWER_LIBRARY)) };
-const page = { evaluate: async () => {}, locator: () => canvas, close: async () => {} };
+export const picture = async () => JSON.stringify(process.env.VIEWER_LIBRARY);
+const page = { evaluate: async () => {}, close: async () => {} };
 export const openBrowser = async () => ({ errors: [], newPage: async () => page, close: async () => {} });
 `;
 

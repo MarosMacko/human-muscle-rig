@@ -12,6 +12,7 @@
   import SexChoice from "./SexChoice.svelte";
   import { about } from "./shared.svelte";
   import { SHOWS } from "./shows";
+  import ViewSides from "./ViewSides.svelte";
   import ViewSteps from "./ViewSteps.svelte";
 
   // A phone's tools, in words: what the rail over the figure and the panel's head hold on a larger screen.
@@ -21,6 +22,7 @@
 
 <div class="scroll view-tab">
   <section class="mode"><ModeChoice {viewer} selects="tapSelects" /></section>
+  <section><ViewSides {viewer} /></section>
   <section>
     {#each SHOWS as show (show.id)}
       <label class="switch-row">
@@ -71,5 +73,6 @@
     </div>
   </section>
   <section><ViewSteps {viewer} /></section>
+  <section><p class="hint">{t(lang, "touchHint")}</p></section>
   <button class="link" aria-haspopup="dialog" onclick={() => (about.open = true)}>{t(lang, "creditShort")}</button>
 </div>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from "../i18n";
   import type { Viewer } from "../state.svelte";
+  import Absent from "./Absent.svelte";
   import Seg from "./Seg.svelte";
 
   // The full model's head with its face, its hair as it is or cropped, or the plain one; the lighter model's is always plain.
@@ -19,8 +20,9 @@
         { id: "cropped" as const, text: t(lang, "headCropped"), note: t(lang, "headCroppedNote"), off: lite },
         { id: "plain" as const, text: t(lang, "headPlain"), note: t(lang, "headPlainNote"), off: lite },
       ]}
-      value={lite ? "plain" : viewer.figure.head}
+      value={lite ? "plain" : viewer.head}
       onchoose={(head) => viewer.setHead(head)}
     />
   </div>
+  <Absent {viewer} part="face" />
 {/if}

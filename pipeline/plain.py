@@ -161,13 +161,11 @@ def _head_skin(body, lat, V, F, head, W, shading, morphed, skeleton, light):
     return P[own], N[own], faces.reshape(-1, 3), weights[own], shade_[own], [gain[own] for gain in gains]
 
 
-def build(body, lat, m, V, F, cell, W, shading, morphed, by_id, tools):
-    """The plain head as a model.Model with the layers LAYERS on the skeleton of `m`. `V, F, cell, W, shading`: the
-    skin as cover.py cuts it by colour, `morphed` what its morphs add (morphs.fitted); `by_id` its structures;
-    `tools` what cover.py gives its own layers: `layer` makes one, `beneath` weights from what lies under it,
-    `influences` keeps four of them, `light` shades."""
-    skeleton = m.skeleton
-    out = model.Model(skeleton)
+def smooth(body, m, tools):
+    """The layer `head` as a model.Model on the skeleton of `m`, which asks nothing of the cover. `tools`: what cover.py
+    gives its own layers: `layer` makes one, `beneath` weights from what lies under it, `influences` keeps four of them,
+    `light` shades."""
+    out = model.Model(m.skeleton)
     head = next(s for s in catalog.load() if s.id == "head")
     size = detail.spec()["plain"]
     Vh, Fh = _form(*body.solids["head"], size["triangles"])
@@ -180,6 +178,15 @@ def build(body, lat, m, V, F, cell, W, shading, morphed, by_id, tools):
     open_ = tools.light(Vh, Nh, np.concatenate([Vh, points]), np.concatenate([Fh, faces + len(Vh)]))
     out.layers["head"] = tools.layer("head", Vh, Nh, Fh, *tools.influences(Vh, weights),
                                      np.full(len(Vh), head.cell, np.uint16), open_.astype(np.float32))  # fmt: skip
+    out.instances = [model.Instance(head.id, head, head.cell, "m", len(Fh))]
+    return out
+
+
+def build(body, lat, m, V, F, cell, W, shading, morphed, by_id, tools):
+    """The plain head as a model.Model with the layers LAYERS on the skeleton of `m`. `V, F, cell, W, shading`: the
+    skin as cover.py cuts it by colour, `morphed` what its morphs add (morphs.fitted); `by_id` its structures;
+    `tools` as `smooth` takes them."""
+    skeleton, out = m.skeleton, smooth(body, m, tools)
     over = [s.cell for s in by_id.values() if s.layer == "skin" and s.id in catalog.of_a_face()]
     Vs, Ns, Fs, weights, open_, gains = _head_skin(
         body, lat, V, F, np.isin(cell, over), W, shading, morphed, skeleton, tools.light
@@ -188,6 +195,5 @@ def build(body, lat, m, V, F, cell, W, shading, morphed, by_id, tools):
     out.layers["head_skin"] = tools.layer("head_skin", Vs, Ns, Fs, *tools.influences(Vs, weights),
                                           np.full(len(Vs), skin.cell, np.uint16), open_.astype(np.float32))  # fmt: skip
     out.layers["head_skin"].morphs = morphs.of_layer(skeleton, *gains)
-    out.instances = [model.Instance(head.id, head, head.cell, "m", len(Fh)),
-                     model.Instance(skin.id, skin, skin.cell, "m", len(Fs))]  # fmt: skip
+    out.instances.append(model.Instance(skin.id, skin, skin.cell, "m", len(Fs)))
     return out

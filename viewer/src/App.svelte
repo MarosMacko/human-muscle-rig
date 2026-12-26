@@ -3,7 +3,7 @@
   import type { Viewer } from "./state.svelte";
   import About from "./ui/About.svelte";
   import KeysHelp from "./ui/KeysHelp.svelte";
-  import { type Step, listed, stepTo } from "./ui/lists";
+  import { listed, stepTo } from "./ui/lists";
   import Panel from "./ui/Panel.svelte";
   import { filters, help, say } from "./ui/shared.svelte";
   import { onMac, stageKey } from "./ui/stagekeys";
@@ -20,15 +20,21 @@
     const action = stageKey(e, viewer.tab !== "joints");
     if (!action || e.defaultPrevented || !viewer.uiVisible) return;
     e.preventDefault();
+    if (e.repeat && !("step" in action || "frame" in action)) return; // held, only what steps goes on
     const lang = viewer.lang;
     if ("help" in action) help.open = true;
+    else if ("search" in action) document.querySelector<HTMLElement>(".tab-pane:not([hidden]) .search input")?.focus();
     else if ("play" in action) viewer.togglePlay();
     else if ("frame" in action) viewer.stepFrame(action.frame);
-    else if ("hide" in action) {
+    else if ("hide" in action || "isolate" in action) {
+      const cells = viewer.solidOnly ? [] : viewer.chosen();
       if (viewer.solidOnly) say(t(lang, viewer.compare ? "notInCompare" : "notOnLite"));
-      else if (!viewer.highlight.size) say(t(lang, "sayHighlightNone"));
-      else viewer.hide([...viewer.highlight]);
-    } else if ("showAll" in action) viewer.showAgain();
+      else if ("isolate" in action && viewer.mode === "isolate") viewer.leaveIsolate();
+      else if (!cells.length) say(t(lang, "sayHighlightNone"));
+      else if ("hide" in action) viewer.hide(cells);
+      else viewer.isolate(cells);
+    } else if ("showAll" in action) viewer.showAll();
+    else if ("resetAll" in action) viewer.resetAll();
     else if ("otherSide" in action) {
       if (viewer.editing) say(t(lang, "notInJoints"));
       else viewer.setOtherSide(!viewer.otherSide);
@@ -41,15 +47,14 @@
           ? (viewer.figure.placing ?? (viewer.figure.clip ? null : viewer.figure.pose))
           : viewer.figure.clip;
       const to = stepTo(groups, at, action.step);
-      if (to === null) say(t(lang, back(action.step) ? "sayListStart" : "sayListEnd"));
+      if (to === null) say(t(lang, action.step < 0 ? "sayListStart" : "sayListEnd"));
       else if (list === "poses") viewer.pickPose(to);
       else void viewer.selectClip(to);
     }
   }
-  const back = (step: Step) => ("by" in step ? step.by < 0 : "group" in step ? step.group < 0 : step.to === "first");
 
-  // Cmd+Z (Ctrl+Z) undoes an edit of the own pose or the clip being made, or a structure hidden or shown again, Shift with
-  // it (or Ctrl+Y) redoes it; a text field keeps its own undo.
+  // Cmd+Z (Ctrl+Z) undoes an edit of the own pose or the clip being made, or a change of what is drawn (state/undo.ts),
+  // Shift with it (or Ctrl+Y) redoes it; a text field keeps its own undo.
   const mac = onMac();
   function undoKeys(e: KeyboardEvent) {
     if (!(mac ? e.metaKey : e.ctrlKey) || e.altKey || !viewer.uiVisible) return;

@@ -24,6 +24,7 @@ from . import (
     cover_steps,
     detail,
     hair,
+    kept,
     lite,
     meshops,
     model,
@@ -38,7 +39,7 @@ from .cover_fat import _cut_faces
 from .cover_light import FAR_SHADE, LIGHT
 from .cover_skin import _diffuse, _edges, _lattice, _right, _symmetric, _unit
 from .cover_weights import _beneath
-from .paths import BODY
+from .paths import BODY, BUILD, build_of
 
 FAIR = {"eyebrows": 20, "lips": 8}  # rounds of evening out a border's points along it, 6 for the others
 FADES = (0.0, 0.5, 1.0)  # shares of the way over which the hair thins out at which lines run round it
@@ -62,6 +63,19 @@ def head(log=print, body=BODY):
     """The head without a face of a body (plain.py), made and kept with the cover."""
     _, stored, _ = cover_steps.run(log, body)
     return pickle.loads(stored.read_bytes())
+
+
+def smooth_head(log=print, body=BODY):
+    """The part of `head` that the figure's main files hold, for a build without the cover, of which it asks nothing."""
+    stored = build_of(body) / "smooth.pkl"
+    kept.apart("smooth-head", "cover._store_smooth", [stored], log, body)
+    return pickle.loads(stored.read_bytes())
+
+
+def _store_smooth():
+    m = model.build(print)
+    made = plain.smooth(lite.Body(), m, _tools(m, print))
+    (BUILD / "smooth.pkl").write_bytes(pickle.dumps(made, protocol=pickle.HIGHEST_PROTOCOL))
 
 
 def _store():
@@ -157,6 +171,26 @@ def _faired(P, F, own, before, rounds):
     return diags(share) @ even + diags(1 - share)
 
 
+def _tools(m, log):
+    """What makes a layer over the model `m`, as plain.py takes it."""
+
+    def layer(name, V, N, F, joints, weights, cells, occlusion):
+        log(f"{name}: {len(F)} triangles, {len(V)} vertices")
+        return model.Layer(name, V.astype(np.float32), N.astype(np.float32), model.uv_for(cells, occlusion),
+                           joints, weights, F.astype(np.uint32), cells, occlusion)  # fmt: skip
+
+    def beneath(V, F, N):
+        return _beneath(V, F, N, closed.mirror_map(V), m, np.zeros(len(V), bool))
+
+    def light(P, n, V, F):
+        return LIGHT + (1 - LIGHT) * shade.among(P, n, meshops.triangle_tree(V, F), FAR_SHADE, 96)
+
+    def influences(V, W):
+        return _influences(V, W, m.skeleton)
+
+    return SimpleNamespace(layer=layer, beneath=beneath, influences=influences, light=light)
+
+
 def _assemble(done, shown, log):
     """The cover and the head without a face, from the finished skin and fat (cover_fat.py) and their light and morphs
     (cover_light.py)."""
@@ -165,11 +199,8 @@ def _assemble(done, shown, log):
     lit, shading, moves, light, inward = shown.lit, shown.shading, shown.moves, shown.light, shown.inward
     _, N = _symmetric(V, F)
     by_id = {s.id: s for s in catalog.load() if s.layer in catalog.COVER}
-
-    def layer(name, V, N, F, joints, weights, cells, occlusion):
-        log(f"{name}: {len(F)} triangles, {len(V)} vertices")
-        return model.Layer(name, V.astype(np.float32), N.astype(np.float32), model.uv_for(cells, occlusion),
-                           joints, weights, F.astype(np.uint32), cells, occlusion)  # fmt: skip
+    tools = _tools(m, log)
+    layer = tools.layer
 
     out = Cover(skeleton)
     turned = (lit != N).any(axis=1)
@@ -197,16 +228,6 @@ def _assemble(done, shown, log):
     if gland is not None:  # inside the breast: the chest's fat hides it
         out.covered["mammary_gland"] = ["subcutaneous_fat_chest"]
 
-    def beneath_(V, F, N):
-        return _beneath(V, F, N, closed.mirror_map(V), m, np.zeros(len(V), bool))
-
-    def light(P, n, V, F):
-        return LIGHT + (1 - LIGHT) * shade.among(P, n, meshops.triangle_tree(V, F), FAR_SHADE, 96)
-
-    def influences(V, W):
-        return _influences(V, W, skeleton)
-
-    tools = SimpleNamespace(layer=layer, beneath=beneath_, influences=influences, light=light)
     quiet = plain.build(body, _lattice(body), m, *cut, morphed, by_id, tools)
     out.layers["hair"] = _hair_layer(*cut[:4], quiet.layers["head_skin"], by_id, skeleton, layer)
     cells = np.concatenate([la.cell[la.F[:, 0]] for la in (out.layers["skin"], out.layers["hair"])])

@@ -9,6 +9,7 @@ import pytest
 from pipeline import anchors, pose, rig, verify
 from pipeline.paths import BODIES, DIST, PROJECT, RIG, dist_of
 from pipeline.rig import MIRROR_POINT
+from tests.shapes import needs_cover
 
 X = np.eye(3)[0]
 
@@ -149,6 +150,7 @@ def filled_body(spacing=0.008):
 
 
 @built
+@needs_cover  # a tenth of the weight, without which its centre lies 1 mm outside
 def test_the_handstand_push_up_keeps_the_palms_flat_and_the_weight_over_them(shipped):
     meta, sk = shipped
     rotations, root = verify.glb_clips(DIST / "human-muscle-rig.glb")["handstand_push_up"]
@@ -226,7 +228,9 @@ def chin_up(request):
     meta, sk = _skeleton_from(path)
     bar = next(p for p in meta["setups"]["pullup_bar"]["props"] if p["id"] == "bar")
     file = folder / meta["files"]["glb"]
-    meshes = {False: verify.read_glb(file), True: verify.read_glb(folder / meta["cover"]["files"]["glb"])}
+    meshes = {False: verify.read_glb(file)}
+    if "cover" in meta:
+        meshes[True] = verify.read_glb(folder / meta["cover"]["files"]["glb"])
     return sk, bar, meshes, verify.glb_clips(file)["chin_up"]
 
 
@@ -244,7 +248,7 @@ def skinned_vertices(meshes, skin):
     return np.concatenate(V), np.concatenate(J), np.concatenate(W)
 
 
-@pytest.mark.parametrize("skin", [False, True])
+@pytest.mark.parametrize("skin", [False, pytest.param(True, marks=needs_cover)])
 def test_through_the_chin_up_no_finger_or_thumb_is_pressed_into_the_bar(chin_up, skin):
     sk, bar, meshes, (rotations, roots) = chin_up
     V, J, W = skinned_vertices(meshes, skin)
@@ -262,7 +266,7 @@ def test_through_the_chin_up_no_finger_or_thumb_is_pressed_into_the_bar(chin_up,
                 assert depth[side * V[:, 0] > 0].max() > -0.0005  # still holding the bar
 
 
-@pytest.mark.parametrize("skin", [False, True])
+@pytest.mark.parametrize("skin", [False, pytest.param(True, marks=needs_cover)])
 def test_the_thumb_closes_beneath_the_bar_and_comes_up_its_far_side(chin_up, skin):
     # with one rotation at its base and the last two bones as one piece, the thumb ran up the far side beside
     # the index finger, its tip 11 mm above the top of the bar

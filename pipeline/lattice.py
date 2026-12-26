@@ -164,6 +164,11 @@ def load(folder=BUILD):
     return out
 
 
+def load_ids(folder=BUILD):
+    """The structures by their label on the saved lattice, from 1 on."""
+    return list(np.load(folder / "body.npz")["ids"])
+
+
 def load_meshes(folder=BUILD):
     data = np.load(folder / "meshes.npz")
     out = {}

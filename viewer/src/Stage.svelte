@@ -1,11 +1,12 @@
 <script lang="ts">
+  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import Info from "@lucide/svelte/icons/info";
-  import Maximize from "@lucide/svelte/icons/maximize";
-  import Minimize from "@lucide/svelte/icons/minimize";
-  import House from "@lucide/svelte/icons/house";
+  import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
   import { untrack } from "svelte";
   import { type Key, clipName, poseName, t } from "./i18n";
   import type { Viewer } from "./state.svelte";
+  import Away from "./ui/Away.svelte";
+  import { figureKeys } from "./ui/figurekeys";
   import { Fold } from "./ui/fold";
   import { FullScreen } from "./ui/fullscreen";
   import Highlighted from "./ui/Highlighted.svelte";
@@ -23,14 +24,16 @@
   import ViewBar from "./ui/ViewBar.svelte";
 
   // What is drawn over the figure, in the page's main landmark beside the canvas (index.html): the rail of tools at the
-  // top left, how it is looked at at the top right, the note that Isolate shows nothing yet, the foot, and the button for
-  // full screen in the bottom right corner, with the way to the model's credit above it in full screen, where the panel
-  // and its credit are gone. On a phone the model's name, which opens its credit, the way back to the starting view and
-  // the model's axes stand at the top instead, and what is highlighted at the foot. Beside the pointer the name of
-  // what is under it, and the menu asked for there. It also keeps the stage's name, its help and its live region current.
+  // top left, the model's axes at the top right, what is out of sight between them, the foot, and how the figure is
+  // looked at in the bottom right corner, with the way to the model's credit in the left one in full screen, where the
+  // panel and its credit are gone. On a phone the model's name, which opens its credit, the ways back to the view before
+  // and to the starting one and the model's axes stand at the top instead, and what is highlighted at the foot. Beside
+  // the pointer the name of what is under it, and the menu asked for there. It also keeps the stage's name, its help and
+  // its live region current.
   let { viewer }: { viewer: Viewer } = $props();
   const lang = $derived(viewer.lang);
   let rail = $state(0); // how wide the rail is
+  let note = $state(0); // and how high the line of what is out of sight
   let stage: HTMLElement | undefined = $state();
   // the rail: unfolded at the first visit and as the window left it, folded at each entry into full screen (ui/fold.ts)
   const fold = new Fold(railShown(), rememberRail);
@@ -55,7 +58,6 @@
       setTimeout(() => (status.textContent = t(viewer.lang, on ? "sayFullScreen" : "sayFullScreenLeft")), 100);
     },
   );
-  const fullLabel = $derived(t(lang, full ? "fullScreenExit" : "fullScreen"));
 
   // what the figure keeps clear of as it is framed: the rail and the player; on a phone the name at the top and what is
   // highlighted at the foot, which a stage over a sheet has no room for
@@ -69,6 +71,13 @@
     // over a sheet what is highlighted stands below the figure, not on its feet: always in Anatomy, so that picking
     // there does not move the figure
     classList.toggle("picks", phone.on && phone.open && (viewer.tab === "anatomy" || viewer.highlight.size > 0));
+  });
+
+  // The way back to the view before goes once there is none any more: focus in it moves to the button after it.
+  $effect.pre(() => {
+    const gone = !viewer.goesBack && document.activeElement?.closest(".previous");
+    const next = gone && gone.nextElementSibling;
+    if (next) (next.querySelector<HTMLElement>(".rail-button") ?? (next as HTMLElement)).focus();
   });
 
   // the stage's name says what it shows
@@ -109,13 +118,16 @@
     if (!node) return;
     const changed = () => screen.changed();
     const wake = () => (quiet = false);
-    // Escape leaves the window's full screen once no flyout or dialog takes it (the browser's own leaves its own)
+    // Escape goes one step back once nothing that is open takes it: out of the window's full screen (the browser's own
+    // leaves its own), then out of Isolate, and on the stage from what is highlighted
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.repeat) return;
       quiet = true;
-      if (e.defaultPrevented || screen.way !== "window") return;
-      if (document.querySelector("dialog[open]") || node.querySelector(".popover, .stage-menu")) return;
-      void screen.leave();
+      if (e.defaultPrevented || document.querySelector("dialog[open], .popover, .stage-menu")) return;
+      if (screen.way === "window") void screen.leave();
+      else if (viewer.mode === "isolate" || node.parentElement!.contains(e.target as Node)) {
+        if (viewer.stepBack()) e.preventDefault();
+      }
     };
     const listen: [EventTarget, string, EventListener][] = [
       [document, "fullscreenchange", changed],
@@ -131,13 +143,10 @@
 </script>
 
 {#if viewer.uiVisible}
-  <div class="stage" class:quiet bind:this={stage}>
+  <div class="stage" class:quiet bind:this={stage} use:figureKeys={viewer.canvas}>
     <h1 class="sr-only">{t(lang, "pageTitle", { name: viewer.figure.meta.name })}</h1>
-    <Overlay {viewer} clear={12 + rail} />
-    <!-- what the figure is doing, at the top in the middle, in sight with the rail folded too -->
-    {#if viewer.mode === "isolate" && !viewer.highlight.size}
-      <div class="stage-note"><p class="float">{t(lang, "isolateEmpty")}</p></div>
-    {/if}
+    <Overlay {viewer} clear={12 + rail} below={note} />
+    <Away {viewer} listed={viewer.tab === "anatomy" && !phone.on && !full} bind:height={note} />
     {#if phone.on}
       <button class="about-model" aria-haspopup="dialog" onclick={() => (about.open = true)}>
         <span class="product">
@@ -145,8 +154,17 @@
         </span>
         <Info size={16} strokeWidth={1.75} />
       </button>
-      <button class="home float" aria-label={t(lang, "resetView")} onclick={() => viewer.navigate({ kind: "reset" })}>
-        <House size={20} strokeWidth={1.75} />
+      {#if viewer.goesBack}
+        <button
+          class="previous float"
+          aria-label={t(lang, "previousView")}
+          onclick={() => viewer.navigate({ kind: "previous" })}
+        >
+          <ArrowLeft size={20} strokeWidth={1.75} />
+        </button>
+      {/if}
+      <button class="reset float" aria-label={t(lang, "resetView")} onclick={() => viewer.navigate({ kind: "reset" })}>
+        <RotateCcw size={20} strokeWidth={1.75} />
       </button>
       {#if !phone.open}<ViewAxes {viewer} />{/if}
     {:else}
@@ -159,7 +177,8 @@
         }}
         bind:width={rail}
       />
-      <ViewBar {viewer} />
+      <ViewAxes {viewer} />
+      <ViewBar {viewer} {full} onfull={() => screen.toggle()} />
     {/if}
     <div class="stage-foot">
       <KeysHint {viewer} />
@@ -172,31 +191,19 @@
         <Transport {viewer} />
       {/if}
     </div>
-    <div class="corner float">
-      {#if full}
-        <div class="rail-item">
-          <button
-            class="rail-button"
-            aria-label={t(lang, "about")}
-            aria-haspopup="dialog"
-            onclick={() => (about.open = true)}
-          >
-            <Info size={16} strokeWidth={1.75} />
-          </button>
-          <span class="rail-label" aria-hidden="true">{t(lang, "about")}</span>
-        </div>
-      {/if}
-      <div class="rail-item">
-        <button class="rail-button" aria-label={fullLabel} onclick={() => screen.toggle()}>
-          {#if full}
-            <Minimize size={16} strokeWidth={1.75} />
-          {:else}
-            <Maximize size={16} strokeWidth={1.75} />
-          {/if}
+    {#if full}
+      <div class="corner rail-item float">
+        <button
+          class="rail-button"
+          aria-label={t(lang, "about")}
+          aria-haspopup="dialog"
+          onclick={() => (about.open = true)}
+        >
+          <Info size={16} strokeWidth={1.75} />
         </button>
-        <span class="rail-label" aria-hidden="true">{fullLabel}</span>
+        <span class="rail-label" aria-hidden="true">{t(lang, "about")}</span>
       </div>
-    </div>
+    {/if}
     <Named {viewer} />
     <StageMenu {viewer} />
   </div>

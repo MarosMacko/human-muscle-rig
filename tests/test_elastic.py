@@ -5,6 +5,10 @@ from scipy.sparse.linalg import spsolve
 
 from pipeline import elastic
 
+from .shapes import needs_cover
+
+pytestmark = needs_cover
+
 
 def _flat(count=9, step=0.01):
     """A square of faces in the plane, and its points' places."""

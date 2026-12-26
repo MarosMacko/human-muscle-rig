@@ -45,6 +45,11 @@ def main():
         "--body",
         help="the body to work on: male (default) or female, each with folders of its own; all: also both, in turn",
     )
+    parser.add_argument(
+        "--no-cover",
+        action="store_true",
+        help="build, all, render, verify, test: without the skin and the fat, for work on what lies beneath them",
+    )
     parser.add_argument("--limb", action="append", choices=["arm", "leg", "trunk"], help="space: a limb (default all)")
     parser.add_argument("--level", choices=["easy", "limit"], help="space: one level of the limits (default both)")
     parser.add_argument("--samples", type=int, help="space: random poses inside each limb's box (default 256)")
@@ -66,6 +71,8 @@ def main():
         parser.error("--body both goes with the stage all")
     if args.body and args.body != "both":
         os.environ["PIPELINE_BODY"] = args.body  # before anything imports paths.py; the processes started inherit it
+    if args.no_cover:
+        os.environ["PIPELINE_COVER"] = "0"  # as the body is
     if args.jobs:
         os.environ["PIPELINE_JOBS"] = str(args.jobs)  # the workers read it too
     if args.fresh:
@@ -212,33 +219,37 @@ def _all(args, used):
         print(*kept.value("verify"), sep="\n")  # nothing any check used has changed
         print("renders and checks unchanged: their results above are those of build/verify/report.json")
         return
-    # the checks outside Python read only dist/ and build/verify/: they run beside the checks in Python, which wait
-    # for them before the first check that reads what they wrote
-    lines = []
+    # the renders and the checks outside Python read only what the build left: they run beside the checks in Python,
+    # which wait for them before the first check that reads what they wrote, and are no part of what those used
+    lines, beside = [], []
 
-    def outside_python():  # no part of what the renders and checks used: they read what it writes
+    def outside_python():
         with trace.aside():
             timing.timed("runtime: three.js", runtime.web, lines.append)
             timing.timed("runtime: RealityKit", runtime.realitykit, lines.append)
 
-    if need_runtime and not outside_stands and args.blender:
-        # before the other thread starts processes: Blender's libraries take Python's lock while they load, and a
+    def drawing():
+        with trace.aside():
+            timing.timed("render", stages.render)
+
+    if args.blender and (redraw or need_runtime and not outside_stands):
+        # before the other threads start processes: Blender's libraries take Python's lock while they load, and a
         # process that starts then holds it and waits for the loader, so that neither goes on
         import bpy  # noqa: F401
 
-    with ThreadPoolExecutor(1) as pool:
+    with ThreadPoolExecutor(2) as pool:
         if need_runtime:
-            outside = pool.submit(outside_python)
-        else:
-            if args.no_runtime:
-                print("runtime checks skipped (--no-runtime)")
-            outside = pool.submit(lambda: None)
+            beside.append(pool.submit(outside_python))
+        elif args.no_runtime:
+            print("runtime checks skipped (--no-runtime)")
         if not redraw:
             print("renders unchanged: reusing build/renders/blender/")
-        else:  # Blender checks only now and then, and before work is done
+        elif args.blender:  # Blender checks only now and then, and before work is done
+            beside.append(pool.submit(drawing))
+        else:
             print(f"render: running it ({redraw})")
-            timing.timed("render", render.run, release=models(), draw=args.blender)
-            stages.keep("render", used, args.blender)
+            timing.timed("render", render.run, release=models(), draw=False)
+            stages.keep("render", used, False)
         from . import contact, verify  # not before: what the renders used holds all that was imported by then
 
         logged = []
@@ -248,7 +259,9 @@ def _all(args, used):
             print(line)
 
         def rendered():
-            timing.timed("wait for the runtime checks", outside.result)
+            with timing.step("wait for the renders and the runtime checks"):
+                for work in beside:
+                    work.result()
             for line in lines:
                 log(line)
             if need_runtime:
@@ -265,6 +278,8 @@ def _all(args, used):
             measure_record=not args.no_record,
             include_runtime=not args.no_runtime,
         )
+        for work in beside:
+            work.result()
         if not fast_mode:
             stages.keep("verify", used, args.blender, logged)  # only a full run whose checks all passed is kept
 

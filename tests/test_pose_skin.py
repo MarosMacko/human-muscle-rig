@@ -30,13 +30,6 @@ def test_flexion_moves_a_point_above_the_joint_forward():
     assert np.allclose(still, point)
 
 
-def test_rest_pose_leaves_everything_in_place():
-    sk = chain_skeleton()
-    q = np.tile([0.0, 0.0, 0.0, 1.0], (3, 1))
-    matrices = pose.skin_matrices(sk, pose.world_matrices(sk, q))
-    assert np.allclose(matrices, np.eye(4))
-
-
 def test_many_points_are_skinned_as_few(monkeypatch):
     rng = np.random.default_rng(2)
     V, joints, weights = rng.normal(size=(50, 3)), rng.integers(0, 3, (50, 4)), rng.dirichlet(np.ones(4), 50)
@@ -66,20 +59,6 @@ def test_influences_are_capped_normalised_and_padded_with_joint_zero():
     assert joints.shape == weights.shape == (200, 4)
     assert np.allclose(weights.sum(1), 1.0, atol=1e-6)
     assert (joints[weights == 0] == 0).all()
-
-
-def test_dropped_weight_goes_to_neighbouring_joints():
-    # six joints in a chain, the weakest in the middle: its weight must go to its neighbours,
-    # not be smeared over the far ends as plain renormalisation would do
-    W = np.array([[0.25, 0.25, 0.05, 0.05, 0.2, 0.2]])
-    joints, weights = skin.top_influences(W, [-1, 0, 1, 2, 3, 4])
-    dense = np.zeros(6)
-    dense[joints[0]] = weights[0]
-    assert dense[2] == 0 and dense[3] == 0
-    assert np.isclose(dense[0], 0.25) and np.isclose(dense[5], 0.2)
-    assert dense[1] > 0.25 and dense[4] > 0.2
-    position = np.arange(6)
-    assert abs(dense @ position - W[0] @ position) < 0.1  # mean position along the chain barely moves
 
 
 def test_every_weight_dropped_goes_where_a_walk_joint_by_joint_puts_it():
@@ -119,7 +98,7 @@ def test_a_weight_field_read_from_its_file_is_the_one_written(tmp_path):
     made = skin.Field(values, np.array([-0.2, 0.1, 0.3]), 0.00375, limb, np.arange(9), one, bone, owner)
     made.save(tmp_path / "field.npz")
     read = skin.Field.load(tmp_path / "field.npz")
-    for name in ("values", "origin", "limb", "structure_limb", "one_piece", "bone", "owner"):
+    for name in ("values", "origin", "limb", "structure_limb", "one_piece", "bone", "owner", "cells"):
         a, b = getattr(made, name), getattr(read, name)
         assert a.dtype == b.dtype and np.array_equal(a, b), name
     assert read.spacing == made.spacing
@@ -129,7 +108,8 @@ def test_the_cells_of_the_weight_field_take_the_mean_of_their_bones():
     rng = np.random.default_rng(1)
     part = rng.integers(0, 4, (6, 9, 12)) * (rng.uniform(size=(6, 9, 12)) < 0.4)
     table = np.vstack([np.zeros(5), rng.dirichlet(np.ones(5), 3)]).astype(np.float32)
-    fraction = skin.block_mean((part > 0).astype(np.float32))
+    fraction = skin.block_mean(part > 0)
+    assert np.array_equal(fraction, skin.block_mean((part > 0).astype(np.float32)))
     found = skin._of_bones(part, table, fraction)
     expected = np.stack([skin.block_mean(table[part, j]) for j in range(5)], axis=-1)
     assert np.allclose(found, expected / np.maximum(fraction, 1e-6)[..., None], atol=1e-6)

@@ -4,7 +4,9 @@ import numpy as np
 
 from pipeline import relief, voxel
 
-from .shapes import box
+from .shapes import box, needs_cover
+
+pytestmark = needs_cover
 
 HIGH = 0.0008  # metres of the ridges below
 

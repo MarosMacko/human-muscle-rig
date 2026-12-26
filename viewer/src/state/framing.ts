@@ -5,15 +5,18 @@ import {
   type Lens,
   type Side,
   type Sight,
+  alike,
   axesOf,
   centred,
   deepened,
+  filled,
   fitted,
   halfAt,
   moved,
   seen,
   spanFor,
   turned,
+  turnedInPlace,
   zoomed,
 } from "../engine/sight";
 import { HOME, type View } from "../engine/view";
@@ -53,11 +56,23 @@ export interface Subject {
   readonly clip: string | null;
 }
 
+/** A view as it was left by hand: its sight, what it kept in the picture, and what else the framing knew of it. */
+interface Left {
+  sight: Sight;
+  keeps: "whole" | Spot;
+  framed: { turning: boolean } | null;
+  chosen: boolean;
+  aimed: boolean;
+}
+
 const { clamp, degToRad } = THREE.MathUtils;
 const WHOLE: Fill = { x: 1.03, y: 1.03 }; // a figure cut by no more than this counts as whole
 const SNUG: Fill = { x: 0.97, y: 0.97 }; // what keeps it whole while it is turned round
 const PART: Fill = { x: 0.62, y: 0.62 }; // how much of a pane a part looked at fills
 const CLOSE = 0.32; // metres a part is shown in at least, so that what is round it can be told
+const HARDLY = 0.55; // a side that shows less of a part than this share of what the best one round the figure does is left
+const ENOUGH = 0.7; // for the nearest one that shows this share of it
+const LEVEL = degToRad(30); // the sides round the figure are looked from no higher and no lower than this
 const LONG = 0.8; // how long a figure has to look from a side, of the most it does from any, for that side to show it
 const HIDDEN = 0.1; // how much of a figure its equipment may hide from the side that shows it
 const BESIDE = 1.25; // times the span its figure takes, up to which the equipment is in the picture too
@@ -76,6 +91,8 @@ const STEP = 0.2;
 const NOTCH = 0.16;
 /** Seconds the view takes to where it holds a figure whole that was posed out of it. */
 const HOLD = 0.35;
+const STILL = 0.4; // seconds a view stands still before a move by hand is a new one, and leaves it to be gone back to
+const VIEWS = 20; // so many are kept
 
 /**
  * What the view keeps in the picture (docs/adr/viewer-camera.md). A view that shows the whole figure goes on showing it
@@ -96,6 +113,8 @@ export class Framing {
   #chosen = false; // the side was chosen by hand, and stays from one pose to the next
   #aimed = false; // the target is as deep in the picture as the body there
   #passing = false; // the figure was on its way to its pose in the last frame
+  #views: Left[] = []; // the views left by hand, the last one last
+  #still = 0; // seconds the view has stood where it was moved to by hand
 
   constructor(view: View, subject: () => Subject, flows: () => boolean) {
     this.#view = view;
@@ -112,9 +131,21 @@ export class Framing {
 
   /** The starting view of the whole figure, or its mirror image. */
   reset(mirrored = false) {
-    this.#home = { ...HOME, azimuth: mirrored ? -HOME.azimuth : HOME.azimuth };
-    this.#chosen = false;
-    this.#frame(true, this.#telling(this.#subject().extent()), HOMEWARD);
+    this.#byHand(() => {
+      this.#home = { ...HOME, azimuth: mirrored ? -HOME.azimuth : HOME.azimuth };
+      this.#chosen = false;
+      this.#frame(true, this.#telling(this.#subject().extent()), HOMEWARD);
+    });
+  }
+
+  /** Whether there is a view to go back to ("previous"). */
+  get goesBack(): boolean {
+    return this.#views.length > 0;
+  }
+
+  /** No view to go back to from here on; the one there is now will be one, also where it is left at once. */
+  forget() {
+    [this.#views, this.#still] = [[], STILL];
   }
 
   /**
@@ -135,13 +166,10 @@ export class Framing {
     const { fill, lens } = this.#room();
     const points = this.#subject().extent();
     const side = this.#chosen ? sight : this.#telling(points);
-    const next = this.#fitted(side, true);
-    const aside = Math.hypot(next.target.x - sight.target.x, next.target.z - sight.target.z);
     const stays =
       Math.abs(side.azimuth - sight.azimuth) < 1e-3 &&
       spanFor(points, sight, lens, fill) <= sight.span &&
-      next.span > SMALL * sight.span &&
-      aside < ASIDE * sight.span;
+      this.#well(this.#fitted(side, true));
     if (stays) this.#look({}, 0, "whole");
     else this.#frame(true, side, seconds);
   }
@@ -168,30 +196,53 @@ export class Framing {
     if (own) this.#mine = this.#view.sight;
     this.#home = { ...this.#home, azimuth: -this.#home.azimuth };
     if (this.#keeps !== "whole") this.#keeps = null; // a place on one side is another one on the other
+    this.forget();
+  }
+
+  /** Whether the whole figure is in the picture already, about as "frame" would show it. */
+  get fits(): boolean {
+    return this.#keeping === "whole" && this.#well(this.#fitted(this.#view.sight, false));
   }
 
   /**
-   * Move the view as asked, gliding there where it is a `step` and not a share of a movement. `part`: the points of what
-   * "frame" fits; without any it fits the figure.
+   * Close to a part of the figure, by points round it as the figure stands. The side stays, unless `seen` tells how much
+   * is seen of the part from each of some sights: then the view turns where this side hardly shows it.
    */
-  navigate(action: CameraAction, step: boolean, part: THREE.Vector3[] = []) {
+  comeTo(part: THREE.Vector3[], seen?: (from: Sight[]) => number[]) {
     const { lens, fill } = this.#room();
+    const close = (side: Side): Sight => {
+      const next = fitted(part, side, lens, { x: PART.x * fill.x, y: PART.y * fill.y });
+      return { ...next, span: Math.max(next.span, CLOSE) };
+    };
+    const next = seen ? this.#showing(close, seen) : close(this.#view.sight);
+    // the part is where the figure stands, which may still be on its way there: the view goes to it, and along with it
+    const spot = this.#subject().spotAt(next.target, false);
+    this.#byHand(() => {
+      this.#chosen ||= next.azimuth !== this.#view.sight.azimuth;
+      this.#moved({ ...next, target: this.#subject().whereIs(spot, true) }, TURN);
+      [this.#keeps, this.#aimed] = [spot, true];
+    });
+  }
+
+  /** Move the view as asked, gliding there where it is a `step` and not a share of a movement. */
+  navigate(action: CameraAction, step: boolean) {
+    if (action.kind === "previous") this.#goBack();
+    else this.#byHand(() => this.#go(action, step));
+  }
+
+  #go(action: CameraAction, step: boolean) {
     const view = this.#view;
     switch (action.kind) {
       case "orbit": {
         this.#chosen = true;
         const seconds = step ? STEP : 0;
-        if (this.#keeping !== "whole") {
-          this.#aim();
-          return this.#look(turned(view.sight, action.left, action.up), seconds);
-        }
-        const next = turned(view.sight, action.left, action.up);
-        const span = Math.max(next.span, spanFor(this.#subject().extent(), next, lens, SNUG));
-        return this.#look({ ...next, span }, seconds, "whole");
+        if (this.#keeping === "whole") return this.#look(this.#turnedInPlace(action), seconds, "whole");
+        this.#aim();
+        return this.#look(turned(view.sight, action.left, action.up), seconds);
       }
       case "pan": {
         // a key's step: a share of the figure, at most of the height in view, so that a close-up keeps its place
-        const tall = fitted(this.#subject().extent(), view.sight, lens).span;
+        const tall = fitted(this.#subject().extent(), view.sight, view.lens()).span;
         const { height } = view.panes()[0];
         const by = action.unit === "pixel" ? view.sight.span / height : PAN_STEP * Math.min(tall, view.sight.span);
         return this.#moved(this.#near(moved(view.sight, action.right * by, action.up * by)), step ? STEP : 0);
@@ -202,25 +253,47 @@ export class Framing {
         return this.#from(PRESETS[action.preset]);
       case "side":
         return this.#from(action);
-      case "frame": {
-        if (!part.length) return this.#frame(false, view.sight, TURN);
-        // the part is where the figure stands, which may still be on its way there: the view goes to it, and along with it
-        const next = fitted(part, view.sight, lens, { x: PART.x * fill.x, y: PART.y * fill.y });
-        const spot = this.#subject().spotAt(next.target, false);
-        const target = this.#subject().whereIs(spot, true);
-        this.#moved({ ...next, target, span: Math.max(next.span, CLOSE) }, TURN);
-        [this.#keeps, this.#aimed] = [spot, true];
-        return;
-      }
+      case "frame":
+        return this.#frame(false, view.sight, TURN);
       case "reset":
         return; // the viewer's (`reset`), which knows the side shown
     }
+  }
+
+  // A move by hand. The view it leaves is kept where it stood still, so that one drag, one turn of the wheel or one key
+  // held is one step back; a move that changes nothing leaves nothing.
+  #byHand(move: () => void) {
+    const { sight } = this.#view;
+    const left: Left | null =
+      this.#still < STILL
+        ? null
+        : { sight, keeps: this.#keeping, framed: this.#framed, chosen: this.#chosen, aimed: this.#aimed };
+    move();
+    if (alike(sight, this.#view.sight)) return;
+    if (left) this.#views = [...this.#views, left].slice(-VIEWS);
+    this.#still = 0;
+  }
+
+  // The view left last, by what it looks at: where the figure has another pose since, or the stage another shape, the same
+  // place on the body, or all of it, from the same side.
+  #goBack() {
+    const left = this.#views.pop();
+    if (!left) return;
+    const { sight, keeps, framed, aimed } = left;
+    if (keeps === "whole" && !this.#isWhole(this.#view.lens(), sight)) this.#frame(true, sight, TURN);
+    else {
+      const target = keeps === "whole" ? sight.target : this.#subject().whereIs(keeps, true);
+      this.#look({ ...sight, target }, TURN, keeps);
+      [this.#framed, this.#aimed] = [framed, aimed];
+    }
+    [this.#chosen, this.#still] = [left.chosen, 0];
   }
 
   /** A frame of a figure that moves, `seconds` after the last one. */
   tick(seconds: number) {
     const subject = this.#subject();
     const view = this.#view;
+    this.#still = view.shown === view.sight ? this.#still + seconds : 0;
     const keeps = this.#own ? this.#keeping : null;
     const { arrived } = subject;
     if (keeps === "whole" || !keeps) {
@@ -268,8 +341,14 @@ export class Framing {
     return this.#keeps;
   }
 
-  #isWhole(lens = this.#view.lens()): boolean {
-    const { sight } = this.#view;
+  // Whether the figure is about as large in the picture as `next` would show it, and about where.
+  #well(next: Sight): boolean {
+    const { target, span } = this.#view.sight;
+    const aside = Math.hypot(next.target.x - target.x, next.target.z - target.z);
+    return next.span > SMALL * span && aside < ASIDE * span;
+  }
+
+  #isWhole(lens = this.#view.lens(), sight = this.#view.sight): boolean {
     return spanFor(this.#subject().extent(), sight, lens, WHOLE) <= sight.span;
   }
 
@@ -301,6 +380,16 @@ export class Framing {
     return both.span <= BESIDE * alone.span ? both : alone;
   }
 
+  // The whole figure turned about its own middle. One that is nearer to an edge than a turn lets it comes no nearer, or it
+  // would shrink as the turn begins.
+  #turnedInPlace({ left, up }: { left: number; up: number }): Sight {
+    const { sight } = this.#view;
+    const lens = this.#view.lens();
+    const points = this.#subject().extent();
+    const share = clamp(filled(points, sight, lens), SNUG.x, WHOLE.x);
+    return turnedInPlace(points, sight, lens, [left, up], { x: share, y: share }, 2 * FARTHEST * lens.tan);
+  }
+
   #frame(turning: boolean, side: Side, seconds = 0) {
     this.#look(this.#fitted(side, turning), seconds, "whole");
     [this.#framed, this.#aimed] = [{ turning }, true];
@@ -328,6 +417,25 @@ export class Framing {
     return telling.find((side) => this.#subject().hiddenFrom(axesOf(side).out) < HIDDEN) ?? telling[0];
   }
 
+  // Of a part's sights from eight sides round the figure the one from the nearest that shows it, by how much is `seen` of
+  // it from each; the one from the side there is, unless that shows much less.
+  #showing(close: (side: Side) => Sight, seen: (from: Sight[]) => number[]): Sight {
+    const { azimuth, elevation } = this.#view.sight;
+    const level = clamp(elevation, -LEVEL, LEVEL);
+    const turns = [0, 1, -1, 2, -2, 3, -3, 4].map((turn) => ({
+      turn: Math.abs(turn),
+      sight: close({ azimuth: azimuth + (turn * Math.PI) / 4, elevation: level }),
+    }));
+    if (level === elevation) turns.shift(); // the side there is, but from high above or below
+    const sides = [{ turn: 0, sight: close(this.#view.sight) }, ...turns];
+    const counts = seen(sides.map((side) => side.sight));
+    const shown = sides.map((side, i) => ({ ...side, area: counts[i] * side.sight.span ** 2 })); // each as close as it goes
+    const best = Math.max(...shown.map((side) => side.area));
+    if (shown[0].area >= HARDLY * best) return shown[0].sight;
+    const enough = shown.filter((side) => side.area >= ENOUGH * best);
+    return enough.sort((a, b) => a.turn - b.turn || b.area - a.area)[0].sight;
+  }
+
   #widen() {
     const { sight } = this.#view;
     const span = spanFor(this.#subject().extent(), sight, this.#view.lens(), SNUG);
@@ -348,7 +456,10 @@ export class Framing {
   #aim() {
     if (this.#aimed) return;
     const depth = this.#depthAt([0, 0]);
-    if (depth !== null) this.#look(deepened(this.#view.sight, this.#view.lens(), depth));
+    if (depth !== null) {
+      const next = deepened(this.#view.sight, this.#view.lens(), depth);
+      this.#look(next, 0, this.#subject().spotAt(next.target)); // the place it looks at from here on
+    }
     this.#aimed = true;
   }
 

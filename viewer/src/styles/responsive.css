@@ -94,13 +94,13 @@ main:fullscreen {
   .choice[aria-pressed="true"] .meta {
     color: HighlightText;
   }
-  .seg button:disabled,
+  .seg button:is(:disabled, [aria-disabled="true"]),
   .stage-menu button[aria-disabled="true"],
   .rail-button[aria-disabled="true"] {
     color: GrayText;
   }
   .tabs button[aria-selected="true"]::after,
-  .loadbar .load-fill,
+  .load-fill,
   .tab-icon .badge {
     forced-color-adjust: none;
     background: Highlight;

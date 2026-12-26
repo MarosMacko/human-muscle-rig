@@ -11,7 +11,10 @@ import sys
 import pytest
 
 from pipeline import cover_steps, form
+from tests.shapes import needs_cover
 from tests.test_trace import REAL, edit, repo  # noqa: F401
+
+pytestmark = needs_cover
 
 BEFORE = {"skin": "1", "weights": 'taken("skin")', "fat": 'taken("skin") + taken("weights")', "light": 'taken("fat")'}
 STEP = """

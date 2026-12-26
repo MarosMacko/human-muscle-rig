@@ -7,6 +7,7 @@ import { type Meta, type MotionFile, type Variant, layersOf } from "../engine/me
 import type { Model } from "../engine/model";
 import { createPaletteTexture } from "../engine/palette";
 import type { Picker } from "../engine/pick";
+import type { Materials } from "../engine/props";
 import { spanFor } from "../engine/sight";
 import { type View, createView } from "../engine/view";
 import type { Body, BodyId } from "../bodies";
@@ -19,14 +20,24 @@ import type { Shelved } from "./files";
 export { examples, meta };
 // what the figure rests with, for the motion files and the holds of the own pose
 export const surfaces = restedSurfaces();
+/** Whether that model has the skin and the fat, which the pipeline leaves out with `--no-cover`. */
+export const covered = !!meta?.cover;
 
 class NoObserver {
   observe() {}
   disconnect() {}
 }
 
-/** A canvas of a size, and a renderer that draws nothing on it but tells `drawn` of each picture asked of it. */
-export function blankCanvas(width: number, height: number, drawn: (camera: THREE.Camera) => void = () => {}) {
+/**
+ * A canvas of a size, and a renderer that draws nothing on it but tells `drawn` of each picture asked of it, and `cast` of
+ * each shadow.
+ */
+export function blankCanvas(
+  width: number,
+  height: number,
+  drawn: (camera: THREE.Camera) => void = () => {},
+  cast: () => void = () => {},
+) {
   const listens = { addEventListener() {}, removeEventListener() {} };
   const canvas = {
     ...{ clientWidth: width, clientHeight: height, width, height, style: {}, dataset: {}, ...listens },
@@ -42,12 +53,18 @@ export function blankCanvas(width: number, height: number, drawn: (camera: THREE
       setScissorTest() {},
       dispose() {},
       forceContextLoss() {},
+      compile() {},
+      compileAsync: async () => {},
+      info: { programs: [] },
     },
     setSize: (w: number, h: number) => size.set(w, h),
     getSize: (to: THREE.Vector2) => to.copy(size),
     ...{ getClearAlpha: () => 1, getClearColor() {}, setClearColor() {} },
     setRenderTarget: (to: unknown) => (target = to),
-    render: (_: THREE.Scene, camera: THREE.Camera) => !target && drawn(camera),
+    render(scene: THREE.Scene, camera: THREE.Camera) {
+      if (!target) drawn(camera);
+      else if (scene.overrideMaterial) cast(); // engine/shade.ts, before it blurs what it cast
+    },
   };
   return {
     canvas: canvas as unknown as HTMLCanvasElement & { clientWidth: number; clientHeight: number },
@@ -86,6 +103,7 @@ function figure(meta: Meta, layers: { id: string; with?: string }[]): Model {
     skeleton: { bones, update() {} },
     geometry: {
       userData: {},
+      morphAttributes: {},
       index: new THREE.Uint16BufferAttribute([], 1), // no faces
       setIndex() {},
       attributes: {
@@ -118,7 +136,8 @@ function figure(meta: Meta, layers: { id: string; with?: string }[]): Model {
 
 /**
  * A figure's parts with figures without meshes and pickers that only keep count: the figure's second adapter, beside
- * the GLBs. `hits`: what each model's picker finds; `picks`: which models were drawn at each pick.
+ * the GLBs. `hits`: what each model's picker finds; `picks`: which models were drawn at each pick. A lighter model that
+ * joins later (`more.later`) is not among the parts.
  */
 export function figureParts(
   meta: Meta,
@@ -134,15 +153,18 @@ export function figureParts(
   const hits: Record<Variant, number | null> = { full: null, lite: null };
   const picks: Variant[][] = [];
   const picker = (v: Variant): Picker => ({
+    prepare: async () => {},
     sync: vi.fn(),
     cell: () => (picks.push(on()), hits[v]),
     cellSoon: async () => (picks.push(on()), hits[v]),
+    count: (_, cameras) => cameras.map(() => 1), // as much from every side
   });
   const pickers = { full: picker("full"), lite: picker("lite") };
+  const there = more.later?.lite ? { full: figures.full } : figures;
   const palette = createPaletteTexture(meta.palette);
   const veilPalette = createPaletteTexture(meta.palette);
   const files = { full: "full.glb", lite: "lite.glb" };
-  const parts: FigureParts = { meta, files, figures, setups, palette, veilPalette, pickers, start, ...more };
+  const parts: FigureParts = { meta, files, figures: there, setups, palette, veilPalette, pickers, start, ...more };
   return { parts, figures, on, hits, picks, pickers, palette, veilPalette };
 }
 
@@ -156,6 +178,8 @@ export function viewer(
     body?: Body;
     bodies?: Body[];
     openOther?: (body: BodyId) => Promise<FigureParts>;
+    materials?: Materials;
+    later?: FigureParts["later"];
     motion?: MotionFile;
     surface?: Surface;
     library?: Shelved[];
@@ -165,16 +189,19 @@ export function viewer(
   const { bodies, openOther, size = [800, 600], ...own } = more;
   const { parts, figures, on, hits, picks, pickers, palette, veilPalette } = figureParts(meta, start, setups, own);
   let others = (): Variant[] => [];
-  const touched = { pane: 0, rays: [] as (number | undefined)[], picks, drawn: [] as Drawn[] };
+  const touched = { pane: 0, rays: [] as (number | undefined)[], picks, drawn: [] as Drawn[], shadows: 0 };
   let drawing = 0; // the pane drawn
-  const { canvas, renderer } = blankCanvas(...size, (camera) =>
-    touched.drawn.push({
-      ...{ pane: drawing, camera, position: camera.position.toArray() },
-      ...{ figures: on(), others: others() },
-    }),
+  const { canvas, renderer } = blankCanvas(
+    ...size,
+    (camera) =>
+      touched.drawn.push({
+        ...{ pane: drawing, camera, position: camera.position.toArray() },
+        ...{ figures: on(), others: others() },
+      }),
+    () => touched.shadows++,
   );
   const scene = new THREE.Scene();
-  scene.add(figures.full.scene, figures.lite.scene, ...setups.values());
+  scene.add(...Object.values(parts.figures).map((f) => f!.scene), ...setups.values());
   const real = createView(canvas, scene, 1, renderer);
   const view: View = Object.assign(Object.create(real) as View, {
     render(each?: (pane: number) => void) {
@@ -193,6 +220,7 @@ export function viewer(
     view,
     canvas,
     figures,
+    on, // which models are drawn
     hits, // what each model's picker finds
     pickers,
     palette,

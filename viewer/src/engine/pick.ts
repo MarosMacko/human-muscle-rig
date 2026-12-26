@@ -1,9 +1,12 @@
-// What lies under the pointer: the palette cell (GPU, one pixel) and, for debug marks, the surface point.
+// What lies under the pointer: the palette cell (GPU, one pixel) and, for debug marks, the surface point. And how much is
+// seen of some cells from one side or another, in small pictures.
 import * as THREE from "three";
 import type { Meta, Vec3 } from "./meta";
-import type { Model } from "./model";
+import { type Model, layersIn } from "./model";
 
 export interface Picker {
+  /** Have the graphics card make its programs (`View.prepare`). */
+  prepare(): Promise<unknown>;
   /** Copy the cut-out (alpha) of the display palette, so hidden cells cannot be picked. */
   sync(palette: THREE.DataTexture): void;
   /**
@@ -13,9 +16,13 @@ export interface Picker {
   cell(...at: Asked): number | null;
   /** The same as soon as the graphics card has it, while the page goes on: for what is asked again and again. */
   cellSoon(...at: Asked): Promise<number | null>;
+  /** How much is seen of some cells through each of some cameras, in pixels of a small picture. */
+  count(cells: ReadonlySet<number>, cameras: THREE.Camera[]): number[];
 }
 
 type Asked = [camera: THREE.Camera, x: number, y: number, width: number, height: number, throughCutouts?: boolean];
+
+const SMALL = 256; // pixels a side of a small picture: what fills a thousandth of it still has some sixty
 
 export function createPicker(renderer: THREE.WebGLRenderer, scene: THREE.Scene, model: Model, meta: Meta): Picker {
   const { width, height, cells, cellPixels } = meta.palette;
@@ -32,11 +39,12 @@ export function createPicker(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
   ids.needsUpdate = true;
   const material = new THREE.MeshBasicMaterial({ map: ids, alphaTest: 0.5 });
   const everything = new THREE.MeshBasicMaterial({ map: ids }); // no cut-out: the hit is in the blue channel
+  const nothing = new THREE.MeshBasicMaterial({ color: 0x000000 }); // the equipment: it hides what is behind it
   const target = new THREE.WebGLRenderTarget(1, 1);
   const clear = new THREE.Color();
 
-  // the scene at one pixel, each cell in a colour that tells it
-  function draw(...[camera, x, y, w, h, throughCutouts = false]: Asked) {
+  // what `draw` draws into a target, each cell in a colour that tells it
+  function inCells(into: THREE.WebGLRenderTarget, throughCutouts: boolean, draw: () => void) {
     const layers = Object.values(model.layers);
     const saved = layers.map((l) => [l.mesh.material, l.prepassMesh.visible, l.veilMesh.visible] as const);
     const background = scene.background;
@@ -46,30 +54,49 @@ export function createPicker(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
       l.mesh.material = throughCutouts ? everything : material;
       l.prepassMesh.visible = l.veilMesh.visible = false;
     }
+    const props: [THREE.Mesh, THREE.Mesh["material"]][] = [];
+    scene.traverseVisible((o) => {
+      if (o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh)) props.push([o, o.material]);
+    });
+    for (const [mesh] of props) mesh.material = nothing;
     scene.background = null;
-    const cam = camera as THREE.PerspectiveCamera | THREE.OrthographicCamera;
-    cam.setViewOffset(w, h, Math.floor(x), Math.floor(y), 1, 1);
     try {
-      renderer.setRenderTarget(target);
+      renderer.setRenderTarget(into);
       renderer.setClearColor(0x000000, 0);
       renderer.clear();
-      renderer.render(scene, cam);
+      draw();
     } finally {
       renderer.setRenderTarget(null);
       renderer.setClearColor(clear, clearAlpha);
-      cam.clearViewOffset();
       scene.background = background;
       layers.forEach((l, i) => {
         [l.mesh.material, l.prepassMesh.visible, l.veilMesh.visible] = saved[i];
       });
+      for (const [mesh, own] of props) mesh.material = own;
     }
   }
-  function told(pixel: Uint8Array): number | null {
-    const cell = pixel[0] + (pixel[1] << 8);
-    return pixel[2] === 255 && cell < cells ? cell : null; // the equipment's metal shines as bright as the mark
+  // the scene at one pixel
+  function draw(...[camera, x, y, w, h, throughCutouts = false]: Asked) {
+    const cam = camera as THREE.PerspectiveCamera | THREE.OrthographicCamera;
+    cam.setViewOffset(w, h, Math.floor(x), Math.floor(y), 1, 1);
+    try {
+      inCells(target, throughCutouts, () => renderer.render(scene, cam));
+    } finally {
+      cam.clearViewOffset();
+    }
   }
+  const told = (pixels: Uint8Array, i = 0) => (pixels[i + 2] === 255 ? pixels[i] + (pixels[i + 1] << 8) : null);
 
   return {
+    prepare() {
+      const figure = [material, everything].map((m) => layersIn(model, () => m));
+      renderer.setRenderTarget(target); // a program is made for what it draws into
+      const made = [...figure, new THREE.Mesh(new THREE.BoxGeometry(), nothing)].map((drawn) =>
+        renderer.compileAsync(drawn, new THREE.Camera(), scene),
+      );
+      renderer.setRenderTarget(null);
+      return Promise.all(made);
+    },
     sync(palette) {
       const alpha = palette.image.data as Uint8Array;
       for (let i = 3; i < data.length; i += 4) data[i] = alpha[i];
@@ -86,6 +113,28 @@ export function createPicker(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
       const pixel = new Uint8Array(4);
       await renderer.readRenderTargetPixelsAsync(target, 0, 0, 1, 1, pixel);
       return told(pixel);
+    },
+    count(of, cameras) {
+      // the pictures one above the other, read at once
+      const into = new THREE.WebGLRenderTarget(SMALL, SMALL * cameras.length);
+      into.scissorTest = true;
+      inCells(into, false, () => {
+        for (const [i, camera] of cameras.entries()) {
+          for (const area of [into.viewport, into.scissor]) area.set(0, i * SMALL, SMALL, SMALL);
+          renderer.setRenderTarget(into);
+          renderer.render(scene, camera);
+        }
+      });
+      const size = 4 * SMALL * SMALL;
+      const pixels = new Uint8Array(size * cameras.length);
+      renderer.readRenderTargetPixels(into, 0, 0, SMALL, SMALL * cameras.length, pixels);
+      into.dispose();
+      const counts = cameras.map(() => 0);
+      for (let i = 0; i < pixels.length; i += 4) {
+        const cell = told(pixels, i);
+        if (cell !== null && of.has(cell)) counts[Math.floor(i / size)]++;
+      }
+      return counts;
     },
   };
 }

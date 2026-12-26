@@ -6,7 +6,7 @@ import itertools
 
 import numpy as np
 
-from .. import catalog, parallel, pose, rays
+from .. import catalog, native, parallel, pose, rays
 from . import TIE, keep_worst
 
 STRETCH_LIMIT = (0.35, 2.8)  # a triangle whose area changes beyond this range counts as distorted
@@ -448,6 +448,7 @@ class Limbs:
         which = np.unique(surface.cell, return_inverse=True)[1]
         of_trunk = (np.bincount(which, in_limbs > 0.5) / np.bincount(which) < 0.5)[which]
         self.trunk = near = np.flatnonzero(trunk & of_trunk)[::step]  # enough to find the nearest and how it moved
+        self.order = native.beside(V[near])
         self.points, part = np.concatenate(points), np.concatenate(part)
         self.parts = {name: part == name for name in LIMB_LIMITS}
         own = np.concatenate([near, self.points])  # the trunk's vertices, then the limbs'
@@ -474,21 +475,16 @@ class Limbs:
         return M, np.einsum("nij,nj->ni", M[:, :3, :3], self.surface.V[vertices]) + M[:, :3, 3]
 
     def _depth(self, P, matrices):
-        from scipy.spatial import cKDTree
-
         at, P = np.ascontiguousarray(P[: len(self.trunk)]), P[len(self.trunk) :]
         out = np.zeros(len(P))
-        low, high = at.min(axis=0) - self.reach, at.max(axis=0) + self.reach
-        close = np.flatnonzero(np.all((P > low) & (P < high), axis=1))
-        # a tree split in the middle of its boxes: built and asked sooner than a balanced one
-        tree = cKDTree(at, leafsize=32, balanced_tree=False, compact_nodes=False)
-        distance, nearest = tree.query(P[close], distance_upper_bound=self.reach)
-        near = np.isfinite(distance)
-        close, nearest, distance = close[near], nearest[near], distance[near]
+        nearest = native.nearest(at, self.order, P, self.reach)
+        close = np.flatnonzero(nearest >= 0)
+        nearest = nearest[close]
         # back into the rest pose by the skinning of the trunk's vertex, whose own place it keeps
         turn = (self.carries @ matrices[:, :3, :3].reshape(len(matrices), 9))[nearest].T.reshape(3, 3, -1)
         x, y, z = turn[:, 0], turn[:, 1], turn[:, 2]
         off = (P[close] - at[nearest]).T
+        distance = np.sqrt((off * off).sum(axis=0))
         across = _cross(y, z), _cross(z, x), _cross(x, y)
         back = np.stack([_dot(row, off) for row in across], axis=1) / _dot(x, across[0])[:, None]
         turned = np.abs(np.linalg.norm(back, axis=1) - distance) < TURNED * distance + TIE

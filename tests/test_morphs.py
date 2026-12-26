@@ -11,7 +11,9 @@ from scipy.spatial import cKDTree
 from pipeline import drape, export_glb, export_usd, meshops, model, morphs, pose, verify
 from pipeline.checks import files as release_files
 from pipeline.paths import BODIES, build_of
-from tests.shapes import INFO, chain_skeleton, tiny_clip, tiny_model
+from tests.shapes import INFO, chain_skeleton, needs_cover, tiny_clip, tiny_model
+
+pytestmark = needs_cover
 
 
 def bent(degrees):

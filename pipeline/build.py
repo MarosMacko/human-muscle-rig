@@ -1,6 +1,5 @@
 """Build the release files into unreleased/dist/ (paths.DIST), apart from the last release in dist/."""
 
-import copy
 import functools
 import hashlib
 import json
@@ -89,8 +88,9 @@ def source_state(root=ROOT):
 
 def write_record(path, meta, data, now=None):
     """The build record (`files.build`): the commit the files were built from, whether the tree had changes, when, and
-    what the build is (version, hashes of the metadata and of the skeleton). The one file that differs between two
-    builds of the same sources; no other file refers to it, and it is written last, so the sums list it."""
+    what the build is (version, hashes of the metadata and of the skeleton, and that it lacks the cover, `--no-cover`,
+    as no release may). The one file that differs between two builds of the same sources; no other file refers to it,
+    and it is written last, so the sums list it."""
     commit, modified = source_state()
     record = {
         "name": meta["name"],
@@ -100,6 +100,7 @@ def write_record(path, meta, data, now=None):
         "builtAt": (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "metadataSha256": hashlib.sha256((path.parent / f"{NAME}.json").read_bytes()).hexdigest(),
         "skeletonSha256": data["compatibility"]["skeletonSha256"],
+        **({} if "cover" in data else {"cover": False}),
     }
     path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8", newline="\n")
     return record
@@ -280,7 +281,7 @@ class Release:
     clips: list  # sample_clips on the rigged model
     patches: dict  # per variant: [{cell, covering, deep, variants, faces}] as patches.apply returns them
     cover: model.Model | None = None  # the skin and the fat beneath it (cover.Cover), which an app can lay over it
-    head: model.Model | None = None  # the head without a face (plain.py)
+    head: model.Model | None = None  # the head without a face (plain.py), without the cover as muscle alone
 
     def model(self, variant):
         return {"full": self.full, "lite": self.lite}[variant]
@@ -310,15 +311,16 @@ class Release:
 
 def _store_patched():
     """Cut the patches into both models and keep them alongside the list of patches found."""
-    rigged = model.build(print)
-    full, light = copy.deepcopy(rigged), lite.build(print)
-    with timing.step("patches"):
-        entries, lattice = patches.load(), patches.Lattice.load()
-        source = (model.build(print, BODIES[0]), patches.Lattice.load(build_of(BODIES[0]))) if CARRIED else None
-        found = {
-            "full": patches.apply(full, "full", entries, lattice, like=source),
-            "lite": patches.apply(light, "lite", entries, lattice),
-        }
+    # beside the full model: the lighter one, of which most is its surface, and the space round the lattice
+    with parallel.threads(2) as pool:
+        light, around, full = pool.submit(lite.build, print), pool.submit(patches.exterior, print), model.build(print)
+        with timing.step("patches"):
+            around.result()
+            entries, lattice = patches.load(), patches.Lattice.load()
+            source = (model.build(print, BODIES[0]), patches.Lattice.load(BODIES[0])) if CARRIED else None
+            found = {"full": patches.apply(full, "full", entries, lattice, like=source)}
+            light = light.result()
+            found["lite"] = patches.apply(light, "lite", entries, lattice)
     (BUILD / "patched.pkl").write_bytes(pickle.dumps((full, light, found), protocol=pickle.HIGHEST_PROTOCOL))
 
 
@@ -330,24 +332,26 @@ def patched(log=print, body=BODY):
     return pickle.loads(stored.read_bytes())
 
 
-def models(log=print, *, rigged=None):
+def models(log=print):
     """Both models with their patches cut in, and the clips, without writing files."""
-    if rigged is None:
+    from . import stages  # it needs this module
+
+    # the copies at patch borders would join the every-third-vertex sample of the floor rule and the structures'
+    # contacts with the bones, so placement and stretch paths stay on the rigged model
+    with parallel.threads(2) as pool:  # each beside what it does not need: made anew they take minutes
+        both = pool.submit(timing.timed, "patches", patched, log)  # which begins with the two models
         rigged = timing.timed("model", model.build, log)
         if CARRIED:
             from . import carry  # it needs this module
 
             carry.run(log)  # the examples on another body than the one they are written on
-    # the copies at patch borders would join the every-third-vertex sample of the floor rule and the structures'
-    # contacts with the bones, so placement and stretch paths stay on the rigged model
-    with parallel.threads(1) as pool:  # beside the other models, which take minutes where they are made anew
         clips = pool.submit(timing.timed, "clips", example_clips, log)
-        full, light, found = timing.timed("patches", patched, log)
-        over = timing.timed("cover", cover.build, log)
+        full, light, found = both.result()
+        over = timing.timed("cover", cover.build, log) if stages.COVERED else None
         clips = clips.result()
     for variant, listed in found.items():
         log(f"patches on the {variant} model: {len(listed)} cells, {sum(p['faces'] for p in listed)} faces")
-    return Release(rigged, full, light, clips, found, over, cover.head(log))
+    return Release(rigged, full, light, clips, found, over, cover.head(log) if over else cover.smooth_head(log))
 
 
 def listed_patches(found):
@@ -393,21 +397,16 @@ def release_notice(text):
 def run(log=print):
     from . import bake  # it imports this module
 
-    rigged = timing.timed("model", model.build, log)
-    if CARRIED:
-        from . import carry  # it needs this module
-
-        carry.run(log)  # the examples on another body than the one they are written on
-    motion = timing.timed("build: motion load", pose.Motion.of, rigged)
-    release = timing.timed("build: models", models, log, rigged=rigged)
+    release = timing.timed("build: models", models, log)
     m, light, clips = release.rigged, release.lite, release.clips
+    motion = timing.timed("build: motion load", pose.Motion.of, m)
     meta = info()
     lighter = metadata.lite_files(NAME)
     packed = [  # (files, what they hold, whether the examples play on them)
         (meta["files"], release.figure, True),
         (metadata.face_files(NAME), release.face, False),
-        (metadata.cover_files(NAME), release.over, False),
-        (metadata.complete_files(NAME), release.complete, True),
+        *([(metadata.cover_files(NAME), release.over, False)] if release.cover else []),
+        *([(metadata.complete_files(NAME), release.complete, True)] if release.cover else []),
         (lighter, light, True),
     ]
     DIST.mkdir(parents=True, exist_ok=True)

@@ -86,8 +86,13 @@ export function ensureBuilt() {
   return true;
 }
 
-// WebGL in headless Chromium needs the software (SwiftShader) rasteriser on machines without a usable GPU.
-const CHROMIUM_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+// On a Mac the graphics card draws, elsewhere (a machine at GitHub has none) and with PIPELINE_GPU=0 the software
+// rasteriser. The two smooth edges differently: compare only pictures drawn by the same one. With partial raster the
+// edges of an icon would depend on what was drawn there before.
+const CHROMIUM_ARGS =
+  process.platform === "darwin" && process.env.PIPELINE_GPU !== "0"
+    ? ["--use-angle=metal", "--ignore-gpu-blocklist", "--disable-partial-raster"]
+    : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 
 // Opens a browser + local server ready to open one or more viewer pages in parallel. `touch`: as a phone or tablet does;
 // `motion`: the figure and the view go from one place to the next as for a visitor, else they are there at once.
@@ -132,6 +137,21 @@ export async function openBrowser({
 // Resolves once the page shows what changed last: the viewer draws it in the next frame, its overlay follows that.
 export const drawn = (page) =>
   page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+const devtools = new WeakMap();
+
+// The page as a PNG, to the pixel that of page.screenshot() in a quarter of its time: Playwright cannot tell Chromium
+// to pack it quickly, which makes the file two thirds larger.
+export async function picture(page) {
+  if (!devtools.has(page)) devtools.set(page, await page.context().newCDPSession(page));
+  const emulated = await page.evaluate(() => {
+    document.activeElement?.style.setProperty("caret-color", "transparent", "important"); // a cursor in a field blinks
+    return document.fonts.ready.then(() => devicePixelRatio !== 1 || !!document.fullscreenElement);
+  });
+  if (emulated) return page.screenshot(); // its session alone knows the density, and the viewport in full screen
+  const { data } = await devtools.get(page).send("Page.captureScreenshot", { format: "png", optimizeForSpeed: true });
+  return Buffer.from(data, "base64");
+}
 
 // Where the knob of the model's axes that is named after a side is on the page.
 export async function knobAt(page, side) {

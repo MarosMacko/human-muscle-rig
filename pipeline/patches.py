@@ -17,10 +17,10 @@ from scipy import ndimage, sparse
 from scipy.sparse import csgraph
 from scipy.spatial import cKDTree
 
-from . import catalog, meshops, model, parallel, tables, voxel
+from . import catalog, kept, meshops, model, parallel, tables, voxel
 from .lattice import load as load_body
-from .lattice import on_right
-from .paths import BUILD, CATALOG
+from .lattice import on_right, savez
+from .paths import BODY, BUILD, CATALOG, build_of
 
 VARIANTS = ("full", "lite")
 START = 0.002  # first sample below the face
@@ -124,12 +124,13 @@ class Lattice:
     label: np.ndarray
     inside: np.ndarray  # within the skin
     ids: list
+    body: str = ""  # whose saved lattice it is
     cache: dict = field(default_factory=dict)
 
     @classmethod
-    def load(cls, folder=BUILD):
-        body = load_body(folder)
-        return cls(body.grid, body.label, body.inside, [*body.index])
+    def load(cls, body=BODY):
+        found = load_body(build_of(body))
+        return cls(found.grid, found.label, found.inside, [*found.index], body)
 
     def at(self, points, volume=None):
         """`volume` (default: label) at world points, the left side mirrored onto the right half; 0 off the lattice."""
@@ -139,11 +140,14 @@ class Lattice:
         """Free space around the body's solid, body cavities closed. The midline face of the half lattice is a
         mirror, not an opening."""
         if "exterior" not in self.cache:
-            solid = (self.label > 0) | _upsample(self.cavities(), self.label.shape)
-            free = np.pad(~solid, ((1, 0), (1, 1), (1, 1)), constant_values=True)
-            parts, _ = ndimage.label(free)
-            self.cache["exterior"] = (parts == parts[0, 0, 0])[1:, 1:-1, 1:-1]
+            self.cache["exterior"] = exterior(lambda *_: None, self.body) if self.body else self._around()
         return self.cache["exterior"]
+
+    def _around(self):
+        solid = (self.label > 0) | _upsample(self.cavities(), self.label.shape)
+        free = np.pad(~solid, ((1, 0), (1, 1), (1, 1)), constant_values=True)
+        parts, _ = ndimage.label(free)
+        return (parts == parts[0, 0, 0])[1:, 1:-1, 1:-1]
 
     def cavities(self):
         """Body cavities, on a lattice twice as coarse: skin interior deeper than CAVITY that has no skin in sight,
@@ -172,6 +176,20 @@ class Lattice:
         out = np.zeros(inside.shape, bool)
         out[tuple(start[blocked].T)] = True
         return out
+
+
+def exterior(log=print, body=BODY):
+    """`Lattice.exterior` of a body's saved lattice, kept by itself (kept.apart): only the geometry changes it."""
+    stored = build_of(body) / "exterior.npz"
+    kept.apart("exterior", "patches._store_exterior", [stored], log, body, tight=True)
+    data = np.load(stored)
+    return np.unpackbits(data["free"], axis=-1, count=int(data["deep"])).view(bool)
+
+
+def _store_exterior():
+    free = Lattice.load()._around()
+    packed = {"free": np.packbits(free, axis=-1), "deep": np.array(free.shape[-1])}
+    savez(BUILD / "exterior.npz", packed, compressed=True)
 
 
 def _sight(state, axis, sign):

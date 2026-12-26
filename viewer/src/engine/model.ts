@@ -67,6 +67,7 @@ function layerOf(
   cover: boolean,
   morphs: MorphRule[] = [],
 ): ModelLayer {
+  mesh.boundingSphere = sphereAtRest(mesh);
   mesh.frustumCulled = false;
   mesh.name = id;
   mesh.layers.enable(SHADE_LAYER);
@@ -84,26 +85,30 @@ function layerOf(
   };
 }
 
-// The bytes of a GLB. `progress` hears the share that is there (0 to 1), of the length the file itself gives in its
-// header: a server that packs it on its way tells the packed one.
-async function fetchGlb(url: string, progress?: (share: number) => void): Promise<ArrayBuffer> {
-  const answer = await fetch(url);
+// The bytes of a GLB that was `asked` for. `progress` hears the share that is there (0 to 1), a hundredth at a time, of the
+// length the file itself gives in its header: a server that packs it on its way tells the packed one.
+async function bytesOf(url: string, asked: Promise<Response>, progress?: (share: number) => void) {
+  const answer = await asked;
   if (!answer.ok) throw new Error(`${url} not found (${answer.status})`);
   if (!progress) return answer.arrayBuffer();
   const parts: Uint8Array<ArrayBuffer>[] = [];
   let there = 0;
   let length = 0;
+  let told = 0;
   for (const reader = answer.body!.getReader(); ;) {
     const { done, value } = await reader.read();
     if (done) return new Blob(parts).arrayBuffer();
     if (!parts.length && value.length >= 12) length = new DataView(value.buffer, value.byteOffset).getUint32(8, true);
     parts.push(value);
     there += value.length;
-    if (length) progress(Math.min(1, there / length));
+    if (!length || there < (told + 0.01) * length) continue;
+    told = Math.min(1, there / length);
+    progress(told);
   }
 }
 
-// Load the GLB of a variant and give every layer its own materials, all sharing the palette texture.
+// Load the GLB of a variant and give every layer its own materials, all sharing the palette texture. `asked`: the answer
+// to it, where that is on its way already.
 export async function loadModel(
   url: string,
   meta: Meta,
@@ -111,8 +116,10 @@ export async function loadModel(
   veilPalette: THREE.Texture,
   variant: Variant = "full",
   progress?: (share: number) => void,
+  asked = fetch(url),
 ): Promise<Model> {
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await fetchGlb(url, progress), "");
+  const bytes = await bytesOf(url, asked, progress);
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, "");
   const skinned = skinnedOf(gltf.scene);
   const lite = variant === "lite" ? meta.variants?.lite : undefined;
   if (variant === "lite" && !lite) throw new Error("the metadata describes no lighter model");
@@ -122,6 +129,7 @@ export async function loadModel(
   }
 
   const layers: Record<string, ModelLayer> = {};
+  gltf.scene.updateMatrixWorld(true);
   skinned.forEach((mesh, i) => {
     layers[byIndex[i].id] = layerOf(byIndex[i], mesh, makeMaterials(palette, veilPalette, lite?.doubleSided), false);
   });
@@ -137,66 +145,66 @@ export async function loadModel(
   return { scene: gltf.scene, layers, bones, rest, boneByName, root, mixer, clips };
 }
 
-/**
- * Work out ahead what the renderer else does in the first frame that draws a model, for one that comes on while another
- * moves: a layer at a time, the page drawn between. The cover's are left to it, as they are off at first.
- */
-export async function readyToDraw(model: Model) {
-  for (const { mesh, cover } of Object.values(model.layers)) {
-    if (cover) continue;
-    mesh.computeBoundingSphere();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  }
+/** Where the vertices of a skinned mesh are in the world with its bones at rest: every bone takes one to the same place. */
+export function placeAtRest({ skeleton: { bones, boneInverses }, bindMatrix }: THREE.SkinnedMesh): THREE.Matrix4 {
+  return bones[0].matrixWorld.clone().multiply(boneInverses[0]).multiply(bindMatrix);
 }
 
-/** A file that lies beside the figure's, and the layers that its parts are. */
+// The sphere the renderer sorts a mesh by, from the bounds in the file: without one it would pose every vertex to find it.
+const sphereAtRest = (mesh: THREE.SkinnedMesh) => mesh.geometry.boundingSphere!.clone().applyMatrix4(placeAtRest(mesh));
+
+/** A file that lies beside the figure's, and the layers that its parts are: the face, or what covers both. */
 export interface Beside {
+  part: "face" | "cover";
   file: string;
   layers: { id: string; index: number; with?: string; doubleSided?: boolean }[];
   morphs?: MorphRule[];
 }
 
-/** What lies beside the figure in files of its own: its face, and what covers both. */
-export const besides = ({ face, cover }: Meta): Beside[] =>
-  [face, cover].flatMap((entry) => (entry ? [{ ...entry, file: entry.files.glbMeshopt }] : []));
-
-/** The parts of such files. */
-export function loadBeside(base: string, files: Beside[]): Promise<THREE.SkinnedMesh[][]> {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  return Promise.all(
-    files.map(async ({ file, layers }) => {
-      const parts = skinnedOf((await loader.loadAsync(base + file)).scene);
-      if (parts.length !== layers.length) throw new Error(`${file} has ${parts.length} parts, not ${layers.length}`);
-      return parts;
-    }),
-  );
+/** What lies beside the figure in files of its own. */
+export function besides({ face, cover }: Meta): Beside[] {
+  const found: Beside[] = [];
+  if (face) found.push({ part: "face", file: face.files.glbMeshopt, layers: face.layers });
+  if (cover) found.push({ part: "cover", file: cover.files.glbMeshopt, layers: cover.layers, morphs: cover.morphs });
+  return found;
 }
 
-/** The `parts` of `files` beside the figure's as more layers of it, on its bones and hidden until they are asked for. */
+/** The parts of such a file. */
+export async function loadBeside(
+  base: string,
+  { file, layers }: Beside,
+  progress?: (share: number) => void,
+  asked = fetch(base + file),
+): Promise<THREE.SkinnedMesh[]> {
+  const bytes = await bytesOf(base + file, asked, progress);
+  const parts = skinnedOf((await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, "")).scene);
+  if (parts.length !== layers.length) throw new Error(`${file} has ${parts.length} parts, not ${layers.length}`);
+  return parts;
+}
+
+/** The `parts` of a file beside the figure's as more layers of the full model, on its bones and hidden until asked for. */
 export function addBeside(
   model: Model,
-  files: Beside[],
-  parts: THREE.SkinnedMesh[][],
+  meta: Meta,
+  { layers, morphs }: Beside,
+  parts: THREE.SkinnedMesh[],
   palette: THREE.Texture,
   veilPalette: THREE.Texture,
 ) {
   const beside = Object.values(model.layers)[0].mesh.parent!;
-  for (const [i, { layers, morphs }] of files.entries()) {
-    for (const layer of layers) {
-      const mesh = parts[i][layer.index];
-      const bones = mesh.skeleton.bones.map((b) => model.boneByName.get(b.name)!);
-      const skeleton = new THREE.Skeleton(bones, mesh.skeleton.boneInverses); // a compressed file has its scale in its own
-      beside.add(mesh);
-      mesh.bind(skeleton, mesh.bindMatrix);
-      model.layers[layer.id] = layerOf(
-        layer,
-        mesh,
-        makeMaterials(palette, veilPalette, layer.doubleSided),
-        true,
-        morphs,
-      );
-    }
+  for (const layer of layers) {
+    const mesh = parts[layer.index];
+    const bones = mesh.skeleton.bones.map((b) => model.boneByName.get(b.name)!);
+    const skeleton = new THREE.Skeleton(bones, mesh.skeleton.boneInverses); // a compressed file has its scale in its own
+    beside.add(mesh);
+    mesh.bind(skeleton, mesh.bindMatrix);
+    const materials = makeMaterials(palette, veilPalette, layer.doubleSided);
+    model.layers[layer.id] = layerOf(layer, mesh, materials, true, morphs);
   }
+  // in one order, whichever file was there first: the veils are drawn by it
+  const own = [...meta.layers].sort((a, b) => a.index - b.index);
+  const order = [...own, ...besides(meta).flatMap((b) => b.layers)].map((l) => l.id);
+  model.layers = Object.fromEntries(order.filter((id) => model.layers[id]).map((id) => [id, model.layers[id]]));
   applyVisibility(model);
   takeMorphs(model);
 }
@@ -225,19 +233,30 @@ export function leaveOut(model: Model, meta: Meta, head: Head, hidden: ReadonlyS
   for (const { mesh } of Object.values(model.layers)) {
     const now = [...cells].sort((a, b) => a - b).join();
     const { geometry } = mesh;
-    const kept = geometry.userData as { whole?: THREE.BufferAttribute; without?: string };
+    const kept = geometry.userData as { whole?: THREE.BufferAttribute; without?: string; cells?: Uint16Array };
     const whole = (kept.whole ??= geometry.index!);
     if ((kept.without ??= "") === now) continue;
     kept.without = now;
-    const uv = geometry.attributes.uv;
-    const index: number[] = [];
-    for (let i = 0; i < whole.count; i += 3) {
-      const cell = Math.floor(uv.getX(whole.getX(i)) * meta.palette.cells);
-      if (!cells.has(cell)) index.push(whole.getX(i), whole.getX(i + 1), whole.getX(i + 2));
+    const cellOf = (kept.cells ??= faceCells(geometry, meta.palette.cells));
+    const stays = Uint8Array.from({ length: meta.palette.cells }, (_, cell) => +!cells.has(cell));
+    const all = whole.array;
+    const index = all.slice();
+    let count = 0;
+    for (let i = 0; i < all.length; i += 3) {
+      if (!stays[cellOf[i / 3]]) continue;
+      index[count++] = all[i];
+      index[count++] = all[i + 1];
+      index[count++] = all[i + 2];
     }
-    const Indices = whole.array.constructor as Uint32ArrayConstructor;
-    geometry.setIndex(index.length < whole.count ? new THREE.BufferAttribute(new Indices(index), 1) : whole);
+    geometry.setIndex(count < all.length ? new THREE.BufferAttribute(index.slice(0, count), 1) : whole);
   }
+}
+
+// The cell of each face, by its first corner.
+function faceCells({ index, attributes: { uv } }: THREE.BufferGeometry, cells: number): Uint16Array {
+  const of = new Uint16Array(index!.count / 3);
+  for (let face = 0; face < of.length; face++) of[face] = Math.floor(uv.getX(index!.getX(3 * face)) * cells);
+  return of;
 }
 
 /**
@@ -291,6 +310,24 @@ function makeMaterials(map: THREE.Texture, veilMap: THREE.Texture, doubleSided =
   return { opaque, cutout, veil, depthOnly };
 }
 
+/**
+ * A mesh without a face, skinned as the layers are and drawn with `material`: three.js tells programs apart by the kind of
+ * mesh, by which attributes it has and by its material, so that one made for this is the layers' too (`View.prepare`).
+ */
+export function sample(material: THREE.Material): THREE.SkinnedMesh {
+  const none = new THREE.BufferGeometry();
+  for (const name of ["position", "normal"]) none.setAttribute(name, new THREE.Float32BufferAttribute([], 3));
+  return new THREE.SkinnedMesh(none, material);
+}
+
+/** One for the layers of a model that is still on its way, as they are drawn at the start. */
+export const sampleLayer = (doubleSided = false) =>
+  sample(makeMaterials(new THREE.Texture(), new THREE.Texture(), doubleSided).opaque);
+
+/** The layers of a model as they are drawn with a material, for the programs to be made that this takes. */
+export const layersIn = ({ layers }: Model, material: (layer: ModelLayer) => THREE.Material): THREE.Group =>
+  new THREE.Group().add(...Object.values(layers).map((l) => new THREE.SkinnedMesh(l.mesh.geometry, material(l))));
+
 // Same geometry, skeleton and morphs as `mesh`, drawn with another material.
 function twin(mesh: THREE.SkinnedMesh, material: THREE.Material): THREE.SkinnedMesh {
   const copy = new THREE.SkinnedMesh(mesh.geometry, material);
@@ -302,6 +339,7 @@ function twin(mesh: THREE.SkinnedMesh, material: THREE.Material): THREE.SkinnedM
   copy.visible = false;
   mesh.parent!.add(copy);
   copy.bind(mesh.skeleton, mesh.bindMatrix);
+  copy.boundingSphere = mesh.boundingSphere;
   return copy;
 }
 

@@ -35,8 +35,8 @@ export interface StageInput {
   hover(at: Place | null): void;
 }
 
-// The modifier an arrow moves the camera with (Shift orbits, Option or Alt pans); zoom keys need none.
-const modifierOf = (e: KeyboardEvent) => (!e.key.startsWith("Arrow") ? null : e.shiftKey ? "Shift" : "Alt");
+// The modifier a camera key moves on with: Shift, by which an arrow moves the picture instead of turning the figure.
+const modifierOf = (e: KeyboardEvent) => (e.key.startsWith("Arrow") && e.shiftKey ? "Shift" : null);
 
 // Safari's pinch: non-standard gesture events with a scale since the gesture began.
 interface GestureLike extends UIEvent {
@@ -163,7 +163,7 @@ export function wireStage(canvas: HTMLCanvasElement, input: StageInput) {
     }
     if (!action) return;
     e.preventDefault();
-    input.act(action, true, true);
+    if (!e.repeat) input.act(action, true, true); // held, "F" would lead out and back in again and again
   });
   canvas.addEventListener("keyup", (e) => held.up(e.code, e.key));
   const letGo = () => held.clear();
@@ -178,7 +178,12 @@ export function wireStage(canvas: HTMLCanvasElement, input: StageInput) {
     (e) => {
       e.preventDefault();
       if (!input.free() || (pinching && e.ctrlKey)) return;
-      const action = wheelAction(e, input.scrollUse(), notch(e, e.timeStamp), canvas.clientHeight || 1);
+      const action = wheelAction(
+        e,
+        input.scrollUse(),
+        notch(e, e.timeStamp, window.devicePixelRatio),
+        canvas.clientHeight || 1,
+      );
       if (action) input.act(action, false, action.kind === "zoom" && !!action.notch);
     },
     { passive: false },

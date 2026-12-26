@@ -3,7 +3,7 @@
 .stage {
   position: fixed;
   inset: 0 var(--panel) 0 0;
-  container-type: size;
+  container: stage / size;
   pointer-events: none;
 }
 .float {
@@ -211,14 +211,9 @@
   margin: 0;
 }
 /* a flyout beside the rail (ui/beside.ts places it): the menus' look */
-.rail .popover {
+:is(.rail, .view-tools) .popover {
   top: -4px;
   left: calc(var(--edge, 100%) + 8px);
-}
-.view-tools .popover {
-  top: -4px;
-  left: auto;
-  right: calc(100% + 12px);
 }
 :is(.rail, .view-tools) .popover .seg {
   padding: 2px;
@@ -230,8 +225,15 @@
   padding: 0 10px;
   border-radius: var(--radius);
 }
+/* as wide as its words wherever it goes, over the panel too, and no higher than the page */
 .rail-item.view-menu .popover {
+  width: max-content;
+  max-height: calc(100vh - 24px);
   padding: 0;
+  overflow-y: auto;
+}
+.stage:has(.view-menu > .popover) {
+  z-index: 1;
 }
 /* the view mode: the three, why some are not offered, and the options of X-ray */
 .rail .mode .popover {
@@ -282,8 +284,8 @@
   gap: 6px;
   padding: 0 11px 0 9px;
 }
-/* the note that Isolate shows nothing yet: at the top in the middle, clear of the rail and its flyouts' first lines, and
-   of the axes */
+/* what is out of sight (ui/Away.svelte): at the top in the middle, clear of the rail and its flyouts' first lines, and of
+   the axes */
 .stage-note {
   position: absolute;
   top: 12px;
@@ -293,12 +295,30 @@
   justify-content: center;
 }
 .stage-note p {
-  max-width: 420px;
-  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  max-width: 600px;
+  padding: 6px 12px;
   color: var(--ink-2);
   font-size: var(--text-2);
   line-height: 1.45;
   text-wrap: pretty;
+}
+.stage-note .link {
+  flex: none;
+  min-height: 24px;
+}
+/* in two lines it still ends above the figure's head */
+@container stage (max-width: 480px) {
+  .stage-note {
+    left: 102px;
+    right: 112px;
+  }
+  .stage-note p {
+    padding-block: 3px;
+  }
 }
 /* as many columns as keep the rail clear of the player at the stage's foot */
 @container (max-height: 556px) {
@@ -319,25 +339,25 @@
     right: 138px;
   }
 }
-/* the button for full screen, in the bottom right corner; its label to its left */
+/* the way to the credit in full screen, in the bottom left corner */
 .corner {
   position: absolute;
-  right: 12px;
+  left: 12px;
   bottom: 10px;
-  display: grid;
-  gap: 2px;
   padding: 4px;
 }
-:is(.corner, .view-tools) .rail-label {
-  right: calc(100% + 12px);
+/* the labels of the view's buttons, to their left */
+.view-tools .rail-label {
+  right: calc(var(--edge, 100%) + 12px);
   left: auto;
 }
-:is(.corner, .view-tools) .rail-label::before {
+.view-tools .rail-label::before {
   right: auto;
   left: 100%;
 }
 
 .stage-foot {
+  container: foot / inline-size; /* what lies in it asks for the stage's width by name */
   position: absolute;
   left: 12px;
   right: 12px;

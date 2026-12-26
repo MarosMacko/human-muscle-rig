@@ -16,7 +16,8 @@ export type ScrollUse = "turn" | "zoom";
  * A move of the camera. Directions are the camera's: orbit `left` takes it round the figure to its left (the figure
  * seems to turn right), `up` higher; pan moves it in its picture plane. Zoom `factor` above 1 comes closer, towards
  * the client point `at` when given; `notch`: by a mouse wheel, whose steps the view smooths. `side` looks from a side
- * by azimuth and elevation in degrees, as `setView` has them; `preset` from one that has a name.
+ * by azimuth and elevation in degrees, as `setView` has them; `preset` from one that has a name. `previous`: back to the
+ * view before the last move by hand.
  */
 export type CameraAction =
   | { kind: "orbit"; left: number; up: number }
@@ -25,7 +26,8 @@ export type CameraAction =
   | { kind: "preset"; preset: Preset }
   | { kind: "side"; azimuth: number; elevation: number }
   | { kind: "reset" }
-  | { kind: "frame" };
+  | { kind: "frame" }
+  | { kind: "previous" };
 
 /** Where a preset looks from: the camera's direction from the figure (azimuth 0 = its front on +Z, 90 = its left). */
 export const PRESETS: Record<Preset, { azimuth: number; elevation: number }> = {
@@ -55,14 +57,14 @@ const preset = (p: Preset): CameraAction => ({ kind: "preset", preset: p });
 
 /** The stage's camera keys, for the View menu and the help dialog. They act only while the stage has focus. */
 export const CAMERA_KEYS: readonly CameraKey[] = [
-  { id: "orbit-left", label: "orbitLeft", keys: ["Shift+ArrowLeft"], action: orbit(1, 0) },
-  { id: "orbit-right", label: "orbitRight", keys: ["Shift+ArrowRight"], action: orbit(-1, 0) },
-  { id: "orbit-up", label: "orbitUp", keys: ["Shift+ArrowUp"], action: orbit(0, 1) },
-  { id: "orbit-down", label: "orbitDown", keys: ["Shift+ArrowDown"], action: orbit(0, -1) },
-  { id: "pan-left", label: "panLeft", keys: ["Alt+ArrowLeft"], action: pan(-1, 0) },
-  { id: "pan-right", label: "panRight", keys: ["Alt+ArrowRight"], action: pan(1, 0) },
-  { id: "pan-up", label: "panUp", keys: ["Alt+ArrowUp"], action: pan(0, 1) },
-  { id: "pan-down", label: "panDown", keys: ["Alt+ArrowDown"], action: pan(0, -1) },
+  { id: "orbit-left", label: "orbitLeft", keys: ["ArrowLeft"], action: orbit(1, 0) },
+  { id: "orbit-right", label: "orbitRight", keys: ["ArrowRight"], action: orbit(-1, 0) },
+  { id: "orbit-up", label: "orbitUp", keys: ["ArrowUp"], action: orbit(0, 1) },
+  { id: "orbit-down", label: "orbitDown", keys: ["ArrowDown"], action: orbit(0, -1) },
+  { id: "pan-left", label: "panLeft", keys: ["Shift+ArrowLeft"], action: pan(-1, 0) },
+  { id: "pan-right", label: "panRight", keys: ["Shift+ArrowRight"], action: pan(1, 0) },
+  { id: "pan-up", label: "panUp", keys: ["Shift+ArrowUp"], action: pan(0, 1) },
+  { id: "pan-down", label: "panDown", keys: ["Shift+ArrowDown"], action: pan(0, -1) },
   { id: "zoom-in", label: "zoomIn", keys: ["+", "="], action: { kind: "zoom", factor: ZOOM_STEP } },
   { id: "zoom-out", label: "zoomOut", keys: ["-"], action: { kind: "zoom", factor: 1 / ZOOM_STEP } },
   { id: "front", label: "viewFront", keys: ["1"], action: preset("front") },
@@ -72,7 +74,8 @@ export const CAMERA_KEYS: readonly CameraKey[] = [
   { id: "top", label: "viewTop", keys: ["5"], action: preset("top") },
   { id: "bottom", label: "viewBottom", keys: ["6"], action: preset("bottom") },
   { id: "reset", label: "resetView", keys: ["0"], action: { kind: "reset" } },
-  { id: "frame", label: "frameView", keys: ["F"], action: { kind: "frame" } },
+  { id: "frame", label: "fit", keys: ["F"], action: { kind: "frame" } },
+  { id: "previous", label: "previousView", keys: ["Shift+Z"], action: { kind: "previous" } },
 ];
 
 const SYMBOLS: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", "-": "−" };
@@ -82,7 +85,6 @@ export function keyText(combo: string, mac: boolean): string {
   const parts = combo === "+" ? ["+"] : combo.split("+");
   const shown = parts.map((p) => {
     if (p === "Shift") return mac ? "⇧" : "Shift";
-    if (p === "Alt") return mac ? "⌥" : "Alt";
     return SYMBOLS[p] ?? p;
   });
   return shown.join(mac ? "" : "+");
@@ -104,16 +106,13 @@ export interface KeyLike {
 const BY_KEY = new Map(CAMERA_KEYS.flatMap(({ keys, action }) => keys.map((combo) => [combo, action] as const)));
 
 /**
- * The camera's move for a key on the stage, or null for a key it leaves to others: plain arrows and every key with
- * Ctrl or Cmd (Spaces, browser history and page zoom stay the system's).
+ * The camera's move for a key on the stage, or null for a key it leaves to others: every one with Ctrl, Cmd or Option
+ * (Spaces, browser history and page zoom stay the system's, and Option with a letter or digit types another character).
  */
 export function keyAction(e: KeyLike): CameraAction | null {
-  if (e.ctrlKey || e.metaKey) return null;
-  const arrow = e.key.startsWith("Arrow");
-  // plain arrows step poses and both modifiers mean nothing; Option with a letter or digit types another character
-  if (arrow ? e.shiftKey === e.altKey : e.altKey) return null;
-  const combo = arrow ? (e.shiftKey ? "Shift+" : "Alt+") + e.key : e.key.toUpperCase();
-  return BY_KEY.get(combo) ?? null;
+  if (e.ctrlKey || e.metaKey || e.altKey) return null;
+  const key = e.key.length > 1 ? e.key : e.key.toUpperCase();
+  return (e.shiftKey && BY_KEY.get(`Shift+${key}`)) || (BY_KEY.get(key) ?? null); // "+" takes Shift on many keyboards
 }
 
 export interface WheelLike {
@@ -142,6 +141,7 @@ export function dragOf(button: number, { shiftKey, ctrlKey, metaKey }: Omit<KeyL
 }
 
 const DRAG_ZOOM = 0.006; // a drag up or down by 115 px doubles or halves
+const TURN_HEIGHT = 800; // pixels: on a lower canvas, as over a phone's sheet, a swipe turns as far as on one this high
 
 /**
  * The camera's move for a drag by `x` and `y` pixels on a canvas `height` pixels high: a turn round the figure over the
@@ -156,7 +156,7 @@ export function dragAction(
 ): CameraAction {
   if (drag === "pan") return { kind: "pan", right: -x, up: y, unit: "pixel" };
   if (drag === "zoom") return { kind: "zoom", factor: Math.exp(-y * DRAG_ZOOM), at: from };
-  const k = (2 * Math.PI) / Math.max(height, 1);
+  const k = (2 * Math.PI) / Math.max(height, TURN_HEIGHT);
   return { kind: "orbit", left: x * k, up: y * k };
 }
 
@@ -174,8 +174,9 @@ export function pinchActions(was: { x: number; y: number }[], now: { x: number; 
 const LINE = 16; // pixels a line of wheel delta counts for, as three.js has it
 const PINCH = 0.01; // a pinch's delta is about -100 ln(scale): this follows the fingers
 const PINCH_MOST = 10; // per event, so that Ctrl and a mouse wheel's big notches do not jump
-const SCROLL_ZOOM = 0.003; // two-finger scroll set to zoom: 50 px, or a mouse wheel's notch, by a sixth
-const SCROLL_MOST = 50;
+const SCROLL_ZOOM = 0.003; // two-finger scroll set to zoom, and a mouse wheel's lines: 50 px by a sixth
+const NOTCH_ZOOM = 0.0125; // a wheel's pixels: a slow notch on a Mac, which is 4 of them, by a twentieth
+const ZOOM_MOST = 0.15; // an event, by a sixth: a fast notch, or a whole one on Windows
 const TURN = Math.PI; // radians a scroll over the canvas's height turns: a full turn over two heights
 const TURN_MOST = 100;
 
@@ -187,9 +188,24 @@ function wheelPixels(e: WheelLike, pageHeight: number): { x: number; y: number }
   return { x: e.deltaX * unit, y: e.deltaY * unit };
 }
 
-/** Whether a wheel event looks like a mouse wheel's notch: lines or pages, or a large whole step straight down or up. */
-export function looksLikeNotch(e: WheelLike): boolean {
-  return e.deltaMode !== 0 || (e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50);
+// Pixels of the screen that browsers make of the least notch on a Mac, and of a line of one on Windows (3 a notch).
+const MAC_NOTCH = 4.000244140625;
+const WINDOWS_LINE = 100 / 3;
+
+/**
+ * Whether a wheel event looks like a mouse wheel's notch: straight down or up, in lines or pages, a large whole step, or
+ * one that on the screen, which has `ratio` pixels to each of the page's, is a whole number of a Mac's least notches or
+ * of Windows' lines. A trackpad's steps are none of these: a whole 4 px is off a Mac's notch by more than is let pass.
+ */
+export function looksLikeNotch(e: WheelLike, ratio = 1): boolean {
+  const lines = e.deltaMode !== 0; // asked first, or Firefox gives pixels
+  const step = Math.abs(e.deltaY);
+  if (e.deltaX || !step) return false;
+  const whole = (unit: number) => {
+    const count = (step * ratio) / unit;
+    return Math.abs(count / Math.round(count) - 1) < 1e-5;
+  };
+  return lines || (Number.isInteger(step) && step >= 50) || whole(MAC_NOTCH) || whole(WINDOWS_LINE);
 }
 
 /**
@@ -199,8 +215,8 @@ export function looksLikeNotch(e: WheelLike): boolean {
 export function wheelSense(quiet = 250) {
   let last = -Infinity;
   let notch = false;
-  return (e: WheelLike, now: number): boolean => {
-    if (now - last > quiet) notch = looksLikeNotch(e);
+  return (e: WheelLike, now: number, ratio?: number): boolean => {
+    if (now - last > quiet) notch = looksLikeNotch(e, ratio);
     last = now;
     return notch;
   };
@@ -218,12 +234,11 @@ export function wheelAction(e: WheelLike, use: ScrollUse, notch: boolean, height
   if (e.ctrlKey || e.metaKey) return y ? { kind: "zoom", factor: Math.exp(-clamp(y, PINCH_MOST) * PINCH), at } : null;
   if (e.shiftKey) return x || y ? { kind: "pan", right: x, up: -y, unit: "pixel" } : null;
   if (notch || use === "zoom") {
-    return y
-      ? { kind: "zoom", factor: Math.exp(-clamp(y, SCROLL_MOST) * SCROLL_ZOOM), at, ...(notch && { notch }) }
-      : null;
+    const by = clamp(y * (notch && !e.deltaMode ? NOTCH_ZOOM : SCROLL_ZOOM), ZOOM_MOST);
+    return y ? { kind: "zoom", factor: Math.exp(-by), at, ...(notch && { notch }) } : null;
   }
   if (!x && !y) return null;
-  const k = TURN / Math.max(height, 1);
+  const k = TURN / Math.max(height, TURN_HEIGHT);
   return { kind: "orbit", left: -clamp(x, TURN_MOST) * k, up: -clamp(y, TURN_MOST) * k };
 }
 
@@ -259,6 +274,7 @@ export function noteOf(action: CameraAction, view: { azimuth: number; elevation:
     case "preset":
     case "side":
     case "orbit":
+    case "previous":
       return sideOf(view.azimuth, view.elevation);
     case "zoom":
       return { text: action.factor > 1 ? "zoomedIn" : "zoomedOut" };

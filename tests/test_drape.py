@@ -8,7 +8,9 @@ import pytest
 from pipeline import closed, drape, limits, meshops, morphs
 from pipeline.paths import build_of
 
-from .shapes import sphere
+from .shapes import needs_cover, sphere
+
+pytestmark = needs_cover
 
 
 def test_the_nearest_weights_are_not_negative_and_sum_to_one():

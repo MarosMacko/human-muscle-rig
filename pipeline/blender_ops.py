@@ -1,6 +1,8 @@
 """The parts of the pipeline that use Blender: mesh simplification and reference renders."""
 
 import math
+import os
+import sys
 
 import bpy
 import numpy as np
@@ -93,14 +95,39 @@ def reset_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+def _empty_scene():
+    """The scene of the picture before without what it showed, else a new one: as long as it stays, Cycles keeps its
+    session, whose denoiser takes longer to start than a picture to draw."""
+    scene = bpy.context.scene
+    if not scene.render.use_persistent_data:  # no picture yet, or none since `reset_scene`
+        reset_scene()
+        scene = bpy.context.scene
+        scene.render.engine = "CYCLES"  # here alone: set again, even to the same, it ends the session
+        scene.render.use_persistent_data = True
+    shown = (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.lights, bpy.data.cameras, bpy.data.worlds)
+    bpy.data.batch_remove([thing for kind in shown for thing in kind])
+    return scene
+
+
+def _on_card():
+    """Has Cycles draw on a Mac's graphics card and says whether it does; `PIPELINE_GPU=0` keeps it off."""
+    if sys.platform != "darwin" or os.environ.get("PIPELINE_GPU") == "0":
+        return False
+    cycles = bpy.context.preferences.addons["cycles"].preferences
+    cycles.compute_device_type = "METAL"
+    cycles.get_devices()
+    for device in cycles.devices:
+        device.use = device.type == "METAL"
+    return any(device.use for device in cycles.devices)
+
+
 def render(layers, path, azimuth, elevation, center, height, resolution, samples=24, background=(0.949, 0.949, 0.957)):
     """Cycles reference render of one orthographic view.
 
     layers: [{"V", "F", "color": (n, 3) per-vertex sRGB in 0..1, "alpha": float}], model space.
     azimuth 0 looks at the figure's front, 90 at its left side; elevation raises the camera (degrees).
     """
-    reset_scene()
-    scene = bpy.context.scene
+    scene = _empty_scene()
     for i, layer in enumerate(layers):
         if not len(layer["F"]):
             continue
@@ -148,10 +175,11 @@ def render(layers, path, azimuth, elevation, center, height, resolution, samples
     scene.collection.objects.link(cam)
     scene.camera = cam
     cam.data.type = "ORTHO"
-    scene.render.engine = "CYCLES"
     scene.cycles.samples = samples
     scene.cycles.use_denoising = True
-    scene.cycles.device = "CPU"
+    card = _on_card()
+    scene.cycles.device = "GPU" if card else "CPU"
+    scene.cycles.denoising_use_gpu = card
     scene.render.threads_mode = "FIXED"  # as many threads as worker processes: leave cores for other work
     scene.render.threads = parallel.jobs()
     scene.cycles.seed = 0

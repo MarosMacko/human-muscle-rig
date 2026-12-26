@@ -8,6 +8,10 @@ import pytest
 from pipeline import catalog, meshops, plain
 from pipeline.paths import BODIES, build_of
 
+from .shapes import needs_cover
+
+pytestmark = needs_cover
+
 
 @pytest.fixture(scope="module", params=BODIES)
 def built(request):

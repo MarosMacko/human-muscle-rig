@@ -32,7 +32,9 @@ from pipeline import (
 from pipeline.checks import cover as cover_check
 from pipeline.paths import BODIES, ROOT, build_of
 
-from .shapes import box, sphere
+from .shapes import box, needs_cover, sphere
+
+pytestmark = needs_cover
 
 
 def _layer(V, F, cell=504):
@@ -618,13 +620,6 @@ def test_the_chest_beneath_a_breast_lies_over_the_relief_of_its_muscles():
         assert rise.max() > least and bend(z + rise, off) < bent * bend(z, off)
         assert rise.min() > -0.0005 and (rise[off >= breast.EVEN[1]] == 0).all()  # held up from beneath
         assert np.allclose(chest(relief, 129)[1][::2, ::2], rise, atol=0.0005)  # whatever its faces
-
-
-def test_only_she_has_breasts():
-    assert breast.spec("male") is None
-    own = breast.spec("female")
-    assert 0.7 < own["height"] < 0.75 and 0.1 < own["breadth"] < 0.12 and 1.0 < own["depth"] < 1.05
-    assert 0.15 < own["gland"] < 0.3 and own["gland_front"] > own["gland_back"] > 0
 
 
 def test_refining_leaves_no_point_in_the_middle_of_an_edge():

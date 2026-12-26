@@ -4,6 +4,7 @@ What one can see change on the model, by the release that brought it, newest fir
 
 ## Since the last release
 
+- [Examples as people do them](2026-12-better-examples.md): the squat, the lunge and the push-ups go all the way down, and in the crunch the feet stay on the floor.
 - [Chest and back stay closed under raised arms](2026-12-closed-shoulders.md): no hollow with bare ribs opens under the collarbone, and nothing comes through the trapezius.
 - [Skin that stretches, and shows the muscles beneath](2026-12-elastic-skin.md): the skin of a raised arm draws on all of it instead of tearing at the armpit, and the trunk has its forms again.
 - [A face with colour and hair](2026-12-skin-face-hair.md): with skin the figures look like people, not like pale dummies.

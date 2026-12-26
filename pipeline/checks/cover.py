@@ -51,12 +51,15 @@ def shares(m, over, frames, patches=()):
 
 
 def check_cover(release, motion, values=None):
+    m, over = release.full, release.cover
+    if over is None:
+        return None, "none: without the cover"
     frames = {f"pose {name}": (f"pose {name}", motion.local(name)[0]) for name in motion.poses}
     for clip in release.clips:
         for f, q in enumerate(clip["rotations"]):
             frames[f"{clip['name']} frame {f}"] = f"clip {clip['name']}", q
     posed = {where: q for where, (_, q) in frames.items()}
-    measured = shares(release.full, release.cover, posed, release.patches["full"])
+    measured = shares(m, over, posed, release.patches["full"])
     for where, (example, _) in frames.items():
         for layer, share in zip(LIMITS, measured[where]):
             keep_worst(values, example, "full", f"cover_{layer}", share)
@@ -140,6 +143,8 @@ def _moves(skeleton, key):
 def check_raised(release, motion, key):
     """What raised arms do to the skin (cover.drawn_out), and how much of it any pose and frame of the examples and of
     motion/ turns over round the shoulders (turned_over)."""
+    if release.cover is None:
+        return None, "none: without the cover"
     skin, sk = release.cover.layers["skin"], release.cover.skeleton
     found = {name: cover.drawn_out(skin, drape.matrices(sk, spec)) for name, spec in RAISED.items()}
     parts, ok = [], True

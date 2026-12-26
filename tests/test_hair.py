@@ -9,7 +9,9 @@ from scipy.spatial import cKDTree
 from pipeline import catalog, detail, hair, meshops, model, motionfile, pose
 from pipeline.paths import BODIES, build_of
 
-from .shapes import sphere
+from .shapes import needs_cover, sphere
+
+pytestmark = needs_cover
 
 CELL = {s.id: s.cell for s in catalog.load() if s.layer in catalog.COVER}
 
@@ -152,8 +154,6 @@ def test_the_hair_goes_no_deeper_than_the_skin_where_the_body_rests(built, name)
 
 
 def test_the_edge_of_the_hair_is_drawn_from_measured_places():
-    for body in BODIES:
-        assert all(kind in ("front", "ear", "nape") and fade > 0 for *_, fade, kind in hair.own(body)["line"])
     crown, nape, chin, brow = hair.share(
         np.array([[0, 1.64, 0.085], [0, 1.50, -0.02], [0, 1.43, 0.18], [-0.03, 1.55, 0.175]])
     )

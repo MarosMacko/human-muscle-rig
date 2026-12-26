@@ -428,6 +428,15 @@ describe.skipIf(!meta || !examples || !surfaces)("clips made in the viewer", { t
     expect(v.figure.own.holds).toBeNull(); // the own pose let go of the bar, which is gone
   });
 
+  it("shows the equipment chosen for it at once, under an own pose", () => {
+    const { v, view } = posed();
+    v.maker.makeClip();
+    v.figure.takeOver();
+    v.render();
+    v.maker.setClipSetup("pullup_bar");
+    expect([v.figure.setups.get("pullup_bar")!.visible, view.state.dirty]).toEqual([true, true]);
+  });
+
   it("saves the clip and its poses into the file, which opens again with the same clip", async () => {
     const { v } = posed();
     squat(v);
@@ -553,7 +562,7 @@ describe.skipIf(!meta || !examples || !surfaces)("clips made in the viewer", { t
 
   it("makes a new clip's poses its own, and keeps the name of another clip of the file", () => {
     const { v } = posed();
-    squat(v);
+    pike(v);
     v.figure.motion.saveFile();
     v.maker.goToKey(0);
     v.maker.makeClip(); // the pose of my_clip's key is not this clip's
@@ -570,7 +579,7 @@ describe.skipIf(!meta || !examples || !surfaces)("clips made in the viewer", { t
 
   it("records the clip being made, and a state rebuilds it", () => {
     const { v } = posed();
-    squat(v);
+    pike(v);
     v.maker.goToKey(2);
     const state = JSON.parse(v.stateText()) as DebugState;
     expect(state.making).toEqual({ ...v.maker.making, key: 2 });

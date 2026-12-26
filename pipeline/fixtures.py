@@ -335,7 +335,8 @@ def write(release, motion=None, attachments=None):
             json.dump(data, f)
 
     with ThreadPoolExecutor(max_workers=2, initializer=trace.heirs()) as pool:
-        refs = [pool.submit(write_ref, variant) for variant in ("full", "lite", "face", "cover", "complete")]
+        held = ("full", "lite", "face", *(("cover", "complete") if release.cover else ()))
+        refs = [pool.submit(write_ref, variant) for variant in held]
         shot_data = shots(release, motion=motion, attachments=attachments)
         with open(out / "shots.json", "w", encoding="utf-8") as f:
             json.dump(shot_data, f, indent=1)

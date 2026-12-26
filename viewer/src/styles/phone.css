@@ -54,7 +54,6 @@
   :is(
     .panel-head,
     .panel-foot,
-    .corner,
     .tray,
     .file-actions,
     .tab-foot.files,
@@ -62,7 +61,7 @@
     .transport .clip-name,
     .transport .time,
     .stage-foot .legend .ends,
-    .view-grid kbd,
+    .view-tab kbd,
     .scroll-use
   ) {
   display: none !important;
@@ -230,7 +229,8 @@
 
 /* over the figure */
 .phone .about-model,
-.phone .home {
+.phone .previous,
+.phone .reset {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 6px);
   pointer-events: auto;
@@ -251,17 +251,20 @@
 .phone .about-model .product {
   font-weight: 500;
 }
-.phone .home {
+.phone .previous,
+.phone .reset {
   right: 12px;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
 }
+.phone .previous {
+  right: 64px;
+}
 /* as wide as a finger's room round the knobs */
 .phone .view-axes {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 48px);
+  top: calc(env(safe-area-inset-top) + 50px);
   right: 0;
   width: 108px;
   height: 108px;
@@ -269,18 +272,32 @@
 .phone .stage-menu button {
   min-height: 44px;
 }
+/* in the place of the model's name, which the figure keeps clear of, beside the ways back and clear of the axes */
 .phone .stage-note {
-  top: calc(env(safe-area-inset-top) + 58px);
-  left: 16px;
+  top: calc(env(safe-area-inset-top) + 6px);
+  left: calc(env(safe-area-inset-left) + 12px);
   right: 116px;
+  justify-content: start;
 }
-.phone.sheet .stage-note {
-  right: 16px;
+.phone .stage:has(.stage-note) .about-model {
+  display: none;
+}
+.phone .stage-note p {
+  gap: 0 12px;
+  max-width: max(50cqw - 44px, 132px); /* beside the figure's head, not on it */
+  padding: 0 12px;
+}
+.phone .stage-note span {
+  padding-block: 10px;
+}
+.phone .stage-note .link {
+  min-height: 44px;
 }
 .phone .stage-foot {
   left: 12px;
   right: 12px;
   bottom: calc(var(--player) + 8px);
+  grid-template-columns: minmax(0, 1fr); /* no wider than the screen, however many chips stand in a row */
 }
 .phone .transport {
   position: absolute;
@@ -301,6 +318,12 @@
   grid-template-columns: 28px auto;
   width: auto;
   padding: 8px 12px;
+}
+/* a stage as low as over a sheet on the smallest screen has no room for more than the figure */
+@container stage (max-height: 240px) {
+  .phone .stage-foot .legend {
+    display: none;
+  }
 }
 .phone .keys-hint {
   padding: 6px 2px 6px 16px;
@@ -323,12 +346,18 @@
 }
 .phone .picked .chip {
   flex: none;
-  min-height: 36px;
-  padding: 0 12px;
   border-radius: 18px;
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line);
   font-size: var(--text-2);
+}
+.phone .picked .chip button {
+  min-height: 36px;
+  padding-left: 12px;
+}
+.phone .picked .chip .cross {
+  width: 36px;
+  padding: 0;
 }
 .phone .picked .link {
   flex: none;
@@ -358,6 +387,7 @@
 }
 .view-tab .mode .seg button {
   flex: 1;
+  padding: 0 3px; /* the names side by side in the narrowest sheet */
 }
 .view-tab .mode .pick {
   display: grid;
@@ -379,9 +409,9 @@
   min-height: 48px;
 }
 .view-tab .setting {
-  flex-wrap: wrap; /* three choices beside a German name are wider than the narrowest phone */
+  flex-wrap: wrap; /* a choice wider than what its name leaves goes under it */
   justify-content: space-between;
-  gap: 0 12px;
+  gap: 4px 12px;
 }
 .view-tab .option {
   gap: 12px;
@@ -391,15 +421,37 @@
   align-items: center;
   gap: 6px;
 }
+/* three rows, so that the switches under them show as the sheet opens; the longest names go over two lines */
+.phone .view-tab .views {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.phone .view-tab .views button {
+  padding: 4px 2px 4px 8px;
+  hyphens: auto;
+  text-align: start;
+  white-space: normal;
+}
+/* why a model or a body cannot be shown goes under its choice */
+.view-tab .models-row .reason {
+  flex-basis: 100%;
+}
 .phone .view-grid {
   grid-template-columns: 1fr auto;
   gap: 10px 12px;
   padding: 0;
 }
+.phone .view-setting {
+  flex-wrap: wrap;
+}
 .view-tab > .link {
   min-height: 44px;
   margin-top: 14px;
   font-size: var(--text-2);
+}
+
+.phone .source .select {
+  flex: 1;
+  width: 0; /* what the name beside it leaves, not as wide as its longest choice */
 }
 
 /* the joint chosen fills the sheet, the way back to the list at its head */
@@ -418,6 +470,7 @@
   padding-top: 0;
 }
 .phone .tab-foot {
+  flex-wrap: wrap;
   margin-top: 0;
 }
 
@@ -441,6 +494,9 @@
     width: calc(var(--bar) + var(--sheet));
     height: auto;
     box-shadow: -1px 0 0 var(--line);
+  }
+  .phone .tab-body {
+    min-width: 0; /* what is too wide scrolls, and pushes no tab off the screen */
   }
   .phone .tabs {
     grid-template: repeat(5, 1fr) / 1fr;

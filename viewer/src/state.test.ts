@@ -4,6 +4,7 @@ import type { DebugState } from "./debug";
 import type { Variant } from "./engine/meta";
 import type { Model } from "./engine/model";
 import { FPS } from "./engine/keys";
+import { Materials } from "./engine/props";
 import { ROLE_COLORS, roleColor } from "./engine/roles";
 import type { Viewer } from "./state.svelte";
 import { cellOf, colour, examples, meta, stubBrowser, surfaces, viewer } from "./state/harness";
@@ -284,6 +285,37 @@ describe.skipIf(!meta)("muscles in use and stretched, with their intensity", () 
   });
 });
 
+describe.skipIf(!meta)("the shadow on the floor", () => {
+  const m = meta!;
+
+  it("is drawn anew once for what changes on the stage, and not for a turn", () => {
+    const { v, touched } = viewer(m, "full", new Map([["crate", new THREE.Group()]]));
+    const shadows = (change: () => unknown) => {
+      v.render();
+      const before = touched.shadows;
+      change();
+      v.render();
+      v.render();
+      return touched.shadows - before;
+    };
+    for (let i = 0; i < 10; i++) expect(shadows(() => v.navigate({ kind: "orbit", left: 0.3, up: 0.02 }))).toBe(0);
+    for (const change of [
+      () => v.selectPose("plank"),
+      () => v.setPose({ clip: "turn", time: 1 }),
+      () => v.scrub(1.5),
+      () => v.setOtherSide(true),
+      () => v.setLayers({ bones: false }),
+      () => v.setHidden([cellOf(m, "iliacus_r")]),
+      () => v.showAll(),
+      () => v.setMode("isolate"),
+      () => v.figure.own.start({ upper_arm_r: { flexion: 40 } }, [0, 0, 0]),
+      () => v.figure.putOn("crate"),
+      () => v.setVariant("lite"),
+    ])
+      expect(shadows(change), `${change}`).toBe(1);
+  });
+});
+
 describe.skipIf(!meta)("the comparison of both models", () => {
   const m = meta!;
   const bone = (figure: Model, name: string) => figure.boneByName.get(name)!.quaternion;
@@ -518,6 +550,76 @@ describe.skipIf(!meta)("what the panel and the keys ask of the viewer", () => {
     v.closeClip();
     v.stepFrame(1); // no clip: nothing
     expect(v.figure.clip).toBeNull();
+  });
+
+  it("resets all to a first visit but what was chosen to look at, and gives back all but the view in one step", () => {
+    const { v, view } = viewer(m);
+    const { v: first, view: start } = viewer(m);
+    for (const each of [v, first]) {
+      void each.selectClip("turn");
+      each.scrub(1);
+    }
+    first.resetView();
+    v.setTheme("dark");
+    v.setHead("plain", false);
+    v.setHighlight([cellOf(m, "rectus_abdominis_r")]);
+    v.setHidden([cellOf(m, "soleus_r"), cellOf(m, "soleus_l")]);
+    v.setMode("xray", 0.6);
+    v.setLayers({ skin: true, bones: false });
+    v.setUseShown(true);
+    v.setOtherSide(true);
+    v.setScene({ centre: "on" });
+    v.navigate({ kind: "orbit", left: 1, up: 0.3 });
+    const drawn = (v: Viewer) => ({
+      ...{
+        highlight: [...v.highlight],
+        hidden: [...v.hidden],
+        mode: v.mode,
+        opacity: v.opacity,
+        layers: { ...v.layers },
+      },
+      ...{ useShown: v.useShown, stretchShown: v.stretchShown, otherSide: v.otherSide, centre: v.centre },
+    });
+    const looked = ({ figure, head, theme }: Viewer) => [figure.clip, figure.time, figure.variant, head, theme];
+    const [before, chosen] = [drawn(v), looked(v)];
+    v.resetAll();
+    v.resetAll(); // nothing left to reset, and so no step
+    expect(drawn(v)).toEqual(drawn(first));
+    expect(looked(v)).toEqual(chosen);
+    for (const part of ["azimuth", "elevation", "span"] as const) {
+      expect(view.sight[part]).toBeCloseTo(start.sight[part], 3);
+    }
+    expect([v.undo(), drawn(v), v.undo()]).toEqual([true, before, false]);
+  });
+
+  describe("what the equipment's metal reflects", () => {
+    const steel = { color: [172, 175, 180] as [number, number, number], metalness: 1, roughness: 0.4 };
+    const room = new THREE.Texture();
+    // the bar's metal, and the view asked for the room: at once, or made ahead
+    const barred = () => {
+      const materials = new Materials({ steel });
+      const w = viewer(m, "full", new Map([["bar", new THREE.Group()]]), { materials });
+      const [soon, now, prepare] = [vi.fn(async () => {}), vi.fn(() => room), vi.fn(async () => {})];
+      Object.assign(w.view, { expectRoom: soon, room: now, prepare });
+      w.v.setTheme("dark");
+      return { ...w, metal: materials.of("steel"), soon, now, prepare };
+    };
+
+    it("is made as some comes on stage", () => {
+      const { v, metal, now } = barred();
+      expect([metal.envMap, now.mock.calls.length]).toEqual([null, 0]);
+      v.figure.showSetup("bar");
+      expect(metal.envMap).toBe(room);
+    });
+
+    it("is made ahead as a list opens, and then what the equipment is drawn with", async () => {
+      const { v, metal, soon, now, prepare } = barred();
+      const ready = v.expectEquipment();
+      expect([soon.mock.calls.length, now.mock.calls.length]).toEqual([1, 0]); // the page goes on
+      await ready;
+      expect(metal.envMap).toBe(room);
+      expect(prepare.mock.calls).toEqual([[v.figure.setups.get("bar")]]);
+    });
   });
 
   it("reads the page in the language chosen, and remembers the tab", () => {

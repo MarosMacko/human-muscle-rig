@@ -6,10 +6,13 @@ import { HOME, createView } from "./view";
 // What the renderer is asked to draw; there is no GPU here.
 const draws: { camera: THREE.Camera; position: number[]; aspect: number; viewport: number[]; scissor: boolean }[] = [];
 const scissors: boolean[] = [];
+let shadows = 0;
 
 beforeEach(() => {
   draws.length = 0;
   scissors.length = 0;
+  shadows = 0;
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -20,10 +23,11 @@ beforeEach(() => {
 
 function made(width: number, height: number) {
   let viewport = [0, 0, 0, 0];
-  const { canvas, renderer } = blankCanvas(width, height, (camera) => {
+  const drawn = (camera: THREE.Camera) => {
     const { aspect } = camera as THREE.PerspectiveCamera;
     draws.push({ camera, position: camera.position.toArray(), aspect, viewport, scissor: scissors.at(-1) ?? false });
-  });
+  };
+  const { canvas, renderer } = blankCanvas(width, height, drawn, () => shadows++);
   Object.assign(renderer, {
     setViewport: (...v: number[]) => (viewport = v),
     setScissorTest: (on: boolean) => scissors.push(on),
@@ -123,6 +127,46 @@ describe("the view with two panes", () => {
   });
 });
 
+describe("the shadow on the floor", () => {
+  const FLOOR = { theme: "light", floor: "shadow", background: "plain" } as const;
+  const lit = () => {
+    const view = made(1000, 800);
+    view.setLook(FLOOR);
+    const shown = (change?: () => void) => {
+      const before = shadows;
+      change?.();
+      view.render();
+      return shadows - before;
+    };
+    shown();
+    return { view, shown };
+  };
+
+  it("stays as the view turns, moves, zooms and takes another shape, and is drawn anew with what stands there", () => {
+    const { view, shown } = lit();
+    for (let i = 1; i <= 10; i++) expect(shown(() => view.look({ azimuth: i, span: 1 + i / 10 }))).toBe(0);
+    expect(shown(() => view.setParallel(true))).toBe(0);
+    expect(shown(() => view.sized(500))).toBe(0);
+    expect(shown(() => (view.state.dirty = true))).toBe(1);
+    expect(shown()).toBe(0);
+  });
+
+  it("is drawn in every frame for each of two panes, which have a figure each, and once for one again", () => {
+    const { view, shown } = lit();
+    expect(shown(() => view.split(true))).toBe(2);
+    expect(shown(() => view.look({ azimuth: 1 }))).toBe(2);
+    expect(shown(() => view.split(false))).toBe(1);
+    expect(shown(() => view.look({ azimuth: 2 }))).toBe(0);
+  });
+
+  it("is that of what stands there when it comes into sight again", () => {
+    const { view, shown } = lit();
+    view.look({ elevation: -1.2 }); // from below, where the floor does not show
+    expect(shown(() => (view.state.dirty = true))).toBe(0);
+    expect(shown(() => view.look({ elevation: 0.3 }))).toBe(1);
+  });
+});
+
 describe("where the view looks", () => {
   it("starts from the front left, a little from above", () => {
     const { position, target } = made(1000, 800).camera();
@@ -204,6 +248,20 @@ describe("where the view looks", () => {
     expect(view.camera().type).toBe("orthographic");
     view.setParallel(false);
     expect(view.camera().type).toBe("perspective");
+  });
+
+  it("has a camera for another sight, as it would draw that itself, and goes nowhere", () => {
+    const sight = { target: new THREE.Vector3(0.1, 1.2, 0), azimuth: 2, elevation: 0.3, span: 0.6 };
+    const point = new THREE.Vector3(0.2, 1.1, -0.1);
+    for (const parallel of [false, true]) {
+      const view = made(1000, 800);
+      view.setParallel(parallel);
+      const { position } = view.camera();
+      const there = point.clone().project(view.cameraOf(sight)).toArray();
+      expect(view.camera().position).toEqual(position);
+      view.look(sight);
+      expect(there).toEqual(near(point.clone().project(view.state.camera).toArray()));
+    }
   });
 
   it("tells when its panes have another shape, and through what they were seen before", () => {

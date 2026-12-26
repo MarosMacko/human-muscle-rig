@@ -10,8 +10,12 @@ const base: Seen = {
   otherSide: false,
   loading: null,
   failed: { poses: {}, clips: {} },
+  awaited: null,
+  missing: {},
   highlight: 0,
   hidden: 0,
+  mode: "normal",
+  resets: 0,
   file: null,
 };
 const said = (was: Partial<Seen>, now: Partial<Seen>, lang: "en" | "de" = "en") =>
@@ -52,6 +56,27 @@ describe("what the status region says", () => {
     const left = { file: "mine.json", failed: { poses: { "file/low": "base 'x' does not exist" }, clips: {} } };
     expect(said(left, { body: "female" })).toEqual(["Female figure"]);
     expect(said({ body: "female" }, { ...left, highlight: 1 })).toEqual(["Male figure", "1 highlighted"]);
+  });
+
+  it("says what is out of sight, and that all is back", () => {
+    expect(said({}, { hidden: 2 })).toEqual(["2 hidden"]);
+    expect(said({ highlight: 1 }, { highlight: 1, mode: "isolate" })).toEqual(["View mode: Isolate"]);
+    expect(said({ hidden: 2, mode: "isolate" }, { mode: "xray" }, "de")).toEqual([
+      "Nichts ausgeblendet",
+      "Darstellung: Röntgen",
+    ]);
+    expect(said({ highlight: 1, hidden: 2, mode: "isolate", otherSide: true }, { resets: 1 })).toEqual(["All reset"]);
+  });
+
+  it("names a part of the figure that is waited for, says when it is there, and why one cannot be loaded", () => {
+    const coming = { missing: { lite: { share: 0.2, problem: "" } } };
+    expect(said(coming, { ...coming, awaited: "lite" })).toEqual(["Loading Lighter model"]);
+    expect(said({ ...coming, awaited: "lite" }, {}, "de")).toEqual(["Leichteres Modell"]);
+    expect(said({ ...coming, awaited: "lite" }, coming)).toEqual([]); // the wait was stopped
+    const failed = { missing: { lite: { share: 0, problem: "no way there" } } };
+    expect(said(coming, failed)).toEqual(["Lighter model cannot be shown: no way there"]);
+    expect(said(failed, failed)).toEqual([]);
+    expect(said({}, { ...failed, body: "female" })).toEqual(["Female figure"]); // her own, from before
   });
 
   it("counts what is highlighted, and names the file opened or closed", () => {

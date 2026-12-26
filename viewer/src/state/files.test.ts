@@ -9,17 +9,24 @@ import { bone, examples, meta, rebuilt, stubBrowser, surfaces, viewer } from "./
 
 stubBrowser();
 
-it("reads the library's files, and none where the connection drops on one of them", async () => {
-  let dropped = "";
+it("reads the library's files, telling how many are there, and says so where one of them cannot be read", async () => {
+  let [dropped, lost] = ["", ""];
   vi.stubGlobal("fetch", async (url: string) => {
     if (url === dropped) throw new TypeError("Failed to fetch");
+    if (url === lost) return { ok: false, status: 404 };
     return { ok: true, json: async () => ({ files: ["a.json", "b.json"] }), text: async () => url };
   });
-  expect(await readLibrary("./l/")).toMatchObject([
+  const shares: number[] = [];
+  expect(await readLibrary("./l/", (share) => shares.push(share))).toMatchObject([
     { name: "a.json", text: "./l/a.json" },
     { name: "b.json", text: "./l/b.json" },
   ]);
+  expect(shares).toEqual([0.5, 1]);
   dropped = "./l/b.json";
+  await expect(readLibrary("./l/")).rejects.toThrow("Failed to fetch");
+  [dropped, lost] = ["", "./l/a.json"];
+  await expect(readLibrary("./l/")).rejects.toThrow("a.json not found (404)");
+  lost = "./l/index.json"; // a viewer without a library
   expect(await readLibrary("./l/")).toEqual([]);
 });
 
@@ -334,7 +341,7 @@ describe.skipIf(!meta || !examples || !surfaces)("starting points and the librar
         id: "examples",
         name: "",
         problem: "",
-        poses: Object.keys(m.poses),
+        poses: Object.keys(m.poses).filter((pose) => pose !== "stand"), // the library's stands in its place
         clips: m.clips.map((c) => c.name),
         hung: [],
       },
@@ -362,11 +369,34 @@ describe.skipIf(!meta || !examples || !surfaces)("starting points and the librar
     expect(v.figure.poses[BOXED].setup).toBe("crate");
   });
 
+  it("lists what a flat library holds among the examples, and by itself only a file that cannot be shown", () => {
+    const flat = library.map((file) => ({ ...file, flat: true }));
+    const { v } = viewer(m, "full", new Map(), {
+      motion: examples!,
+      surface: (name) => surfaces![name],
+      library: flat,
+    });
+    const [broken, examplesToo, ...more] = v.figure.motion.origins;
+    expect([broken.id, more]).toEqual(["library/broken.json", []]);
+    expect(examplesToo).toEqual({
+      id: "examples",
+      name: "",
+      problem: "",
+      poses: [
+        ...["reach_up", "stand", "boxed"].map((pose) => "library/shelf.json/" + pose),
+        ...Object.keys(m.poses).filter((pose) => pose !== "stand"),
+      ],
+      clips: [REACH, ...m.clips.map((c) => c.name)],
+      hung: [],
+      mixed: true,
+    });
+  });
+
   it("shows the pose chosen where an example, a library file and the open file have its name, and saves that one", () => {
     const { v, figures } = shelved();
     v.figure.motion.openFile(JSON.stringify(MINE), "mine.json");
     const stands = v.figure.motion.origins.map((o) => o.poses.filter((key) => nameOf(key) === "stand"));
-    expect(stands).toEqual([["file/stand"], ["library/shelf.json/stand"], [], ["stand"]]);
+    expect(stands).toEqual([["file/stand"], ["library/shelf.json/stand"], [], []]);
     const turn = (key: string) => {
       v.selectPose(key);
       expect(v.figure.pose).toBe(key);
@@ -397,10 +427,8 @@ describe.skipIf(!meta || !examples || !surfaces)("starting points and the librar
       surface: (name) => surfaces![name],
       library: [{ name: "shelf.json", text: JSON.stringify(squat) }],
     });
-    expect(v.figure.motion.origins.map((o) => o.clips.filter((key) => nameOf(key) === "squat"))).toEqual([
-      ["library/shelf.json/squat"],
-      ["squat"],
-    ]);
+    const squats = v.figure.motion.origins.map((o) => o.clips.filter((key) => nameOf(key) === "squat"));
+    expect(squats).toEqual([["library/shelf.json/squat"], []]); // in the example's place, which a name alone still means
     v.maker.makeClip("library/shelf.json/squat");
     expect([v.maker.making!.name, v.maker.making!.clip]).toEqual(["squat", SHELF.clips!.reach]);
     expect(JSON.parse(v.figure.motion.saveFile().text).clips.squat).toEqual(SHELF.clips!.reach);

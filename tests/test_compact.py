@@ -102,7 +102,7 @@ def test_the_release_is_one_flat_folder_of_files_named_after_the_model_and_summe
     listed = [
         *meta["files"].values(),
         *meta["variants"]["lite"]["files"].values(),
-        *(f for key in ("face", "cover", "complete") for f in meta[key]["files"].values()),
+        *(f for key in ("face", "cover", "complete") if key in meta for f in meta[key]["files"].values()),
         *(f for c in meta["clips"] for f in (c["usdFile"], c["dataFile"])),
         *(f for s in meta["setups"].values() for f in s["files"].values()),
     ]

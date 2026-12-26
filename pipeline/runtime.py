@@ -67,6 +67,11 @@ def node_version():
         return None
 
 
+def covered():
+    """Whether the files have the skin and the fat, which a build with `--no-cover` lacks."""
+    return "cover" in _read_meta()
+
+
 def _read_meta():
     meta_path = DIST / f"{NAME}.json"
     return json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
@@ -203,14 +208,20 @@ def _web():
                 f"reference-{of}.json",
                 f"web-skin-check-{of}-meshopt.json",
             )
-            for of, files in (("face", face_files), ("cover", cover_files))
+            for of, files in (("face", face_files), *([("cover", cover_files)] if covered() else []))
         ),
-        skin_task(
-            "web-skin-complete",
-            ("--complete",),
-            complete_files(NAME)["glb"],
-            "reference-complete.json",
-            "web-skin-check-complete.json",
+        *(
+            [
+                skin_task(
+                    "web-skin-complete",
+                    ("--complete",),
+                    complete_files(NAME)["glb"],
+                    "reference-complete.json",
+                    "web-skin-check-complete.json",
+                )
+            ]
+            if covered()
+            else []
         ),
     ]
 
@@ -243,7 +254,7 @@ def _realitykit():
         *_rk_release_files(),
     ]
     full_out, lite_out, cover_out = (fixtures / f"realitykit{of}" for of in ("", "-lite", "-cover"))
-    return [
+    tasks = [
         _task(
             "realitykit",
             [binary, DIST / f"{NAME}.usdz", meta, fixtures, full_out],
@@ -260,13 +271,16 @@ def _realitykit():
             ),
             [lite_out / "rkcheck.json", *_shot_pngs(lite_out, ("lite",))],
         ),
-        _task(
-            "realitykit-cover",
-            [binary, cover, meta, fixtures, cover_out, "--cover"],
-            (macos, *sources, *_existing(script, meta, cover, fixtures / "reference-cover.json")),
-            [cover_out / "rkcheck.json"],
-        ),
     ]
+    if not covered():
+        return tasks
+    own = _task(
+        "realitykit-cover",
+        [binary, cover, meta, fixtures, cover_out, "--cover"],
+        (macos, *sources, *_existing(script, meta, cover, fixtures / "reference-cover.json")),
+        [cover_out / "rkcheck.json"],
+    )
+    return [*tasks, own]
 
 
 def built_checker():

@@ -1,8 +1,10 @@
-// Goes through the built viewer as a desktop and as a phone shows it: a muscle picked, a pose shown to its other side and
-// back and on the other body and back, every tab opened, the poses and clips shown (all of them once, on the desktop),
-// each whole in the picture, or refused where the released model is known not to take it, a joint chosen; on the desktop the
-// knobs of the model's axes and the tools over the figure beside the player on short stages, and on the phone the figure
-// turned by a finger. The phone's goes with motion, as most visitors see the viewer. Any error of the page fails it.
+// Goes through the built viewer as a desktop and as a phone shows it: the view moved, on the phone by a finger, and gone
+// back to, a muscle picked, a pose shown to its other side and back and on the other body and back, every tab opened, the
+// poses and clips shown (all of them once, on the desktop), each whole in the picture, or refused where the released model
+// is known not to take it, a joint chosen; on the desktop the keys of the stage, Escape, the knobs of the model's axes, a
+// list that follows the keys, the tools over the figure beside the player on short stages, in full screen too, and the
+// start with what was chosen last time. The phone's goes with motion, as most visitors see the viewer.
+// Any error of the page fails it.
 // CI runs it on the viewer with the model of the last release, which move apart between releases, before the two go
 // online together (docs/adr/viewer-hosting.md).
 // Usage: node tools/viewer-tour.mjs   (VIEWER_BUILT=1: the viewer as it lies in viewer/dist/)
@@ -38,6 +40,128 @@ async function turnByFinger(page) {
   });
 }
 
+// Once the view was moved there is a way back to where it was: all the way, but for the `share` of it that may be missing
+// where a machine is so slow that a finger's way has views on it that stood for a while. The buttons beside it stay where
+// they are as it comes, and so does the stop of Tab.
+async function wayBack(page, move, share) {
+  const button = page.locator(".view-tools > .previous > .rail-button, .stage > .previous");
+  const azimuth = () => page.evaluate(() => window.hmr.state().view.azimuth);
+  if (await button.count()) throw new Error("there is a way back before the view was moved");
+  const reset = () =>
+    page.locator(":is(.view-tools, .stage) > .reset").evaluate((node) => {
+      const { x, y } = node.getBoundingClientRect();
+      return `${x}, ${y}, ${node.querySelector(".rail-button")?.tabIndex}`;
+    });
+  const [before, stands] = [await azimuth(), await reset()];
+  await move(page);
+  const turned = await azimuth();
+  await button.waitFor();
+  if ((await reset()) !== stands) throw new Error(`Reset view goes from ${stands} to ${await reset()} as it comes`);
+  await button.click();
+  const back = await azimuth();
+  if (Math.abs(back - before) > Math.max(0.1, share * Math.abs(turned - before)))
+    throw new Error(`the way back from ${turned} leads to ${back}, not to ${before}`);
+}
+const turnByKey = (page) => page.locator("#view").press("2");
+
+// A place on the figure, beside the navel.
+async function belly(page) {
+  const { x, y, width, height } = await page.locator("#view").boundingBox();
+  return [x + width / 2 + 8, y + height * 0.36];
+}
+
+// Escape goes back one step at a time, and a press on the figure that closes a flyout picks nothing.
+async function stepsBack(page) {
+  const flyout = () => page.locator(".rail .mode > .rail-button").click();
+  const press = async () => page.mouse.click(...(await belly(page)));
+  for (const [step, does, shows] of [
+    ["a click", press, "closed normal picked"],
+    ["I", () => page.keyboard.press("i"), "closed isolate picked"],
+    ["a search", () => page.locator(".search input").first().fill("a"), "closed isolate picked searched"],
+    ["its Escape", () => page.keyboard.press("Escape"), "closed isolate picked"],
+    ["a flyout", flyout, "open isolate picked"],
+    ["the first Escape", () => page.keyboard.press("Escape"), "closed isolate picked"],
+    ["the second", () => page.keyboard.press("Escape"), "closed normal picked"],
+    ["the third", () => page.keyboard.press("Escape"), "closed normal none"],
+    ["a flyout again", flyout, "open normal none"],
+    ["a press beside it", press, "closed normal none"],
+  ]) {
+    await does();
+    await drawn(page);
+    const is = await page.evaluate(() => {
+      const { mode, highlight } = window.hmr.state();
+      const searched = document.querySelector(".search input").value ? ["searched"] : [];
+      const flyout = document.querySelector(".rail .popover") ? "open" : "closed";
+      return [flyout, mode, highlight.length ? "picked" : "none", ...searched];
+    });
+    if (is.join(" ") !== shows) throw new Error(`after ${step}: ${is.join(" ")}, not ${shows}`);
+  }
+}
+
+// The page opened anew with a head and a list chosen last time: the first picture has the head, where the model has more
+// than one, and the list waits for the library, so that no row moves from under the pointer. Where that wait is stopped the
+// examples show, and the library joins them as it comes.
+async function startsAsLeft(page) {
+  const heads = await page.evaluate(() => {
+    const several = "head" in window.hmr.state();
+    if (several) localStorage.setItem("hmr.head", "cropped");
+    localStorage.setItem("hmr.tab", "moves");
+    return several;
+  });
+  await page.addInitScript(() => {
+    window.rows = () => [...document.querySelectorAll('[role="tree"] .choice')].map((row) => row.dataset.id).join();
+    new MutationObserver(() => {
+      if (document.querySelector("#boot") || !window.hmr?.state) return;
+      window.first ??= { head: window.hmr.state().head };
+      window.first.rows ||= window.rows();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await page.evaluate(() => window.hmr.ready);
+  await drawn(page);
+  const [{ head, rows }, all] = await page.evaluate(() => [window.first, window.rows()]);
+  if (heads && head !== "cropped") throw new Error("the first picture lacks the head chosen last time");
+  if (!all || rows !== all) throw new Error(`the list shows ${rows} at first, then ${all}`);
+
+  let arrive;
+  const held = new Promise((done) => (arrive = done));
+  await page.route("**/library/**", async (route) => (await held, route.continue()));
+  await page.reload();
+  await page.locator(".loadbar .icon-btn").click();
+  await page.locator(".choice").first().waitFor();
+  arrive();
+  await page.evaluate(() => window.hmr.ready);
+  await drawn(page);
+  const joined = await page.evaluate(() => window.rows());
+  if (joined !== all) throw new Error(`the list shows ${joined} once the library joined, not ${all}`);
+}
+
+// The keys are the figure's without a press on it, also after one on a tool over it, and on the player's track those that
+// the track has no use for.
+async function keysAtOnce(page) {
+  const shows = async (key, side) => {
+    await page.keyboard.press(key);
+    const azimuth = await page.evaluate(() => window.hmr.state().view.azimuth);
+    if (Math.abs(Math.abs(azimuth) - side) > 0.1) throw new Error(`key ${key} shows ${azimuth}, not ${side}`);
+  };
+  await shows("3", 90);
+  await shows("ArrowRight", 105);
+  for (const tool of ["reset", "frame", "zoom-in", "use", "use"]) {
+    await page.locator(`:is(.view-tools, .rail) .${tool} > .rail-button`).click();
+    await shows("2", 180);
+  }
+  await page.evaluate(() => window.hmr.setPose({ clip: "squat" }));
+  await page.locator(".transport .range").click();
+  await shows("3", 90);
+  const time = () => page.evaluate(() => window.hmr.state().clip.time);
+  const before = await time();
+  await page.keyboard.press(",");
+  const back = await time();
+  await page.keyboard.press("ArrowRight");
+  if (!(back < before && back < (await time()))) throw new Error("the track's keys do not step or move it");
+  await page.locator(".view-tools .reset > .rail-button").click();
+}
+
 // Every knob of the model's axes shows the figure from the side that its key shows.
 async function knobsLead(page) {
   const view = () =>
@@ -49,7 +173,7 @@ async function knobsLead(page) {
     await drawn(page);
     await page.mouse.click(...(await knobAt(page, side)));
     const shown = await view();
-    await page.locator("#view").press(String(i + 1));
+    await page.keyboard.press(String(i + 1));
     if (shown !== (await view())) throw new Error(`the ${side} knob shows ${shown}, its key ${await view()}`);
     await page.locator(".view-tools .reset > .rail-button").click();
   }
@@ -94,24 +218,52 @@ async function changeBody(page) {
   if (await item.count()) await item.click();
 }
 
-// What stands over the figure stands in the stage and clear of the rest, whatever its height.
+// A step on the figure past the list's start goes to its last row, which the list then shows.
+async function listFollows(page) {
+  await page.evaluate(() => window.hmr.setPose({ clip: "squat" }));
+  await page.locator("#tab-poses").click();
+  await page.locator("#view").press("PageUp");
+  await page.waitForFunction(() => {
+    const row = [...document.querySelectorAll(".choice")].at(-1);
+    const [{ top, bottom }, list] = [row, row.closest(".scroll")].map((node) => node.getBoundingClientRect());
+    return row.ariaSelected === "true" && top >= list.top && bottom <= list.bottom;
+  });
+}
+
+// What stands over the figure stands in the stage and clear of the rest, whatever its height, with the way back to the
+// view before among the view's buttons, and in full screen the way to the credit.
 async function toolsFit(page) {
   await page.locator("#tab-moves").click();
   await page.evaluate(() => window.hmr.setPose({ clip: "squat" }));
-  for (const [width, height] of [
+  await turnByKey(page);
+  await page.locator(".view-tools > .previous").waitFor();
+  const names = [".stage", ".rail", ".view-axes", ".view-tools", ".transport"];
+  for (const [width, height, full] of [
     [640, 400],
     [640, 680],
     [900, 353],
     [900, 557],
     [1280, 800],
+    [1280, 800, true],
+    [640, 400, true],
+    [640, 293, true],
   ]) {
+    if (full && !names.includes(".corner")) {
+      // the window filled, as the browser's own full screen takes no size
+      await page.evaluate(() => Object.defineProperty(document, "fullscreenEnabled", { value: false }));
+      await page.locator(".view-tools .full-screen > .rail-button").click();
+      await page.locator(".rail .fold").click();
+      names.push(".corner");
+    }
     await page.setViewportSize({ width, height });
     await drawn(page);
-    const [stage, ...tools] = await page.evaluate(() =>
-      [".stage", ".rail", ".view-axes", ".view-tools", ".corner", ".transport"].map((name) => {
-        const { left, top, right, bottom } = document.querySelector(name).getBoundingClientRect();
-        return { name, left, top, right, bottom };
-      }),
+    const [stage, ...tools] = await page.evaluate(
+      (names) =>
+        names.map((name) => {
+          const { left, top, right, bottom } = document.querySelector(name).getBoundingClientRect();
+          return { name, left, top, right, bottom };
+        }),
+      names,
     );
     const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     for (const [i, tool] of tools.entries()) {
@@ -148,12 +300,11 @@ const whole = (page) =>
     );
 
 async function tour(page, rows) {
-  const stage = await page.locator("#view").boundingBox();
-  await page.mouse.click(stage.x + stage.width / 2 + 8, stage.y + stage.height * 0.36); // beside the navel
+  await page.mouse.click(...(await belly(page)));
   if (!(await page.evaluate(() => window.hmr.state().highlight.length))) throw new Error("a click picked no muscle");
   await turnOver(page);
   await changeBody(page);
-  await page.locator(":is(.view-tools .reset > .rail-button, .home)").click(); // what was set above moved no camera
+  await page.locator(":is(.view-tools .reset > .rail-button, .stage > .reset)").click(); // what was set above moved no camera
   let [shown, refused] = [0, 0];
   for (const tab of await page.locator(".tabs button").all()) {
     await tab.click();
@@ -200,9 +351,22 @@ async function tour(page, rows) {
 for (const { name, rows, ...screen } of SCREENS) {
   const { page, errors, close } = await openViewer(screen);
   try {
-    await (screen.touch ? turnByFinger : knobsLead)(page);
+    const focused = await page.evaluate(() => document.activeElement.id);
+    if (focused !== (screen.touch ? "" : "view")) throw new Error(`the focus is on "${focused}" at the start`);
+    if (screen.touch) await wayBack(page, turnByFinger, 0.9);
+    else {
+      await wayBack(page, turnByKey, 0);
+      await keysAtOnce(page);
+      await page.evaluate(() => window.hmr.setPose({ pose: "stand" }));
+      await stepsBack(page);
+      await knobsLead(page);
+    }
     const shown = await tour(page, rows);
-    if (!screen.touch) await toolsFit(page);
+    if (!screen.touch) {
+      await listFollows(page);
+      await toolsFit(page);
+      await startsAsLeft(page);
+    }
     if (errors.length) throw new Error(errors.join("\n"));
     console.log(`${name}: every tab, ${shown}, no error`);
   } finally {

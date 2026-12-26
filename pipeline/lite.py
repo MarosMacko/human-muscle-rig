@@ -12,7 +12,7 @@ import numpy as np
 from scipy import ndimage, sparse
 from scipy.spatial import ConvexHull, cKDTree
 
-from . import catalog, closed, kept, lattice, meshops, model, parallel, rig, shade, skin, strung, voxel
+from . import catalog, closed, kept, lattice, meshops, model, native, parallel, rig, shade, skin, strung, voxel
 from .paths import BODY, BUILD, build_of
 
 TRIANGLES = 36_750  # the whole surface after decimation
@@ -59,6 +59,19 @@ def build(log=print, body=BODY):
 
 def _store():
     (BUILD / "lite.pkl").write_bytes(pickle.dumps(_assemble(print), protocol=pickle.HIGHEST_PROTOCOL))
+
+
+def surfaced(log=print, body=BODY):
+    """The surface of a body's lighter model with its cells and its shade (`_surfaced`), kept by itself (kept.apart):
+    most of the work, and as it asks nothing of the full model it is done beside that one."""
+    rig.frame(log, body)
+    stored = build_of(body) / "surface.pkl"
+    kept.apart("surface", "lite._store_surface", [stored], log, body, tight=True)
+    return pickle.loads(stored.read_bytes())
+
+
+def _store_surface():
+    (BUILD / "surface.pkl").write_bytes(pickle.dumps(_surfaced(print), protocol=pickle.HIGHEST_PROTOCOL))
 
 
 class Body:
@@ -495,13 +508,11 @@ def face_structures(body, V, F, extremities):
 def seen_at_rest(V, F, mirror):
     """Faces that a ray from outside meets first, from the front, at rest: SEEN_DIRECTIONS directions and their
     mirror images, SEEN_STEP apart; alike on both sides (`mirror`: every vertex's mirror image)."""
-    from . import parallel, rays
-
     directions = _directions(SEEN_DIRECTIONS)
     all_dirs = np.concatenate([directions, directions * [-1.0, 1.0, 1.0]])
 
     def cast(d):
-        face, behind = rays.first_hits(V, F, d, SEEN_STEP)
+        ((face, behind),) = native.looks(V, F, [d], SEEN_STEP)
         return face[~behind]
 
     seen = np.zeros(len(F), bool)
@@ -736,13 +747,13 @@ def weights(body, skeleton, field_, bone_weights, meshes, V, F, N, found, mirror
 # ------------------------------------------------------------------------------------------------- model
 
 
-def _assemble(log):
+def _surfaced(log):
+    """(vertices, faces, normals, the mirror image of each vertex, the kinds of the extremities, each face's cell and
+    structure, each vertex's shade)."""
+    skeleton = rig.frame(log)
+    limbs = skin.structure_limb(skeleton)
     body = Body()
-    skeleton = rig.build()
-    meshes = lattice.load_meshes()
-    bone_weights = rig.bone_weights(skeleton, meshes)
-    full = model.build(log)
-    occ, smoothing, extremities = solid(body, skeleton, full.structure_limb, log)
+    occ, smoothing, extremities = solid(body, skeleton, limbs, log)
 
     def extremity(points):
         return extremity_distance(body, extremities, points)[0]
@@ -754,9 +765,14 @@ def _assemble(log):
     log(f"faces no ray meets at rest: {(~seen).sum()}")
     face_cell, found = face_cells(body, V, F, extremities, {s.id: s for s in kinds}, seen)
     N = meshops.vertex_normals(V, F)
-    occlusion = shading(body, occ, V, F, N, face_cell)
-    del occ
-    field_ = skin.body_field(log)  # not before: it takes 1.8 GB, beside what the surface needs
+    return V, F, N, mirror, [s.id for s in kinds], face_cell, found, shading(body, occ, V, F, N, face_cell)
+
+
+def _assemble(log):
+    V, F, N, mirror, kinds, face_cell, found, occlusion = surfaced(log)
+    body, skeleton, meshes = Body(), rig.build(), lattice.load_meshes()
+    kinds, bone_weights = [body.structures[kind] for kind in kinds], rig.bone_weights(skeleton, meshes)
+    full, field_ = model.build(log), skin.body_field(log)
     joints, w = weights(body, skeleton, field_, bone_weights, meshes, V, F, N, found, mirror, kinds, full)
     source, cell, faces = split(F, face_cell, mirror)
     layer = model.Layer(

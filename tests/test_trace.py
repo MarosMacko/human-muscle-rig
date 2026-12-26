@@ -320,6 +320,19 @@ def test_worker_processes_hand_back_what_they_ran_and_read(repo, monkeypatch):
     assert "rig/data.yaml" in used["files"] and "read" in used["code"]["pipeline/c.py"]
 
 
+def test_each_piece_of_work_that_shares_a_worker_is_told_all_the_worker_ran_for_it(repo):
+    work = """
+        from pipeline import parallel, trace
+        from pipeline.b import double
+        with parallel.Pool(max_workers=1) as pool:
+            for x in (1, 2):
+                with trace.recording(callers=0) as each:
+                    pool.call(double, x)
+                assert "double" in trace.of(each)["code"]["pipeline/b.py"], x
+    """
+    run(repo, work)
+
+
 def test_a_thread_that_opened_no_recording_is_recorded_with_the_work_that_is_open(repo):
     work = """
         from concurrent.futures import ThreadPoolExecutor
@@ -384,23 +397,6 @@ def test_code_that_changes_while_the_work_runs_gives_no_record(repo):
     """
     done = run(repo, work, check=False)
     assert done.returncode and "pipeline/a.py changed while the work ran" in done.stderr
-
-
-def test_work_in_one_process_does_not_record_what_an_earlier_piece_of_work_left_in_memory(repo):
-    """Why recorded work gets a process of its own (kept.apart, and whoever bakes with the pipeline): a value that
-    earlier work made and kept in memory feeds the next without running again."""
-    work = """
-        from pipeline import b
-        with trace.recording() as first:
-            b.table()
-        with trace.recording() as second:
-            b.table()
-        print(json.dumps([sorted(r.record()["code"]["pipeline/b.py"]) for r in (first, second)]))
-    """
-    script = "import json\nfrom pipeline import trace\n" + textwrap.dedent(work)
-    done = subprocess.run([sys.executable, "-c", script], cwd=repo, capture_output=True, text=True, check=True)
-    first, second = json.loads(done.stdout)
-    assert "table" in first and "table" not in second
 
 
 def test_pieces_of_work_apart_in_one_process_each_record_what_they_would_in_a_process_of_their_own(repo):

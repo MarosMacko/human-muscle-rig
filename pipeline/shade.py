@@ -18,6 +18,7 @@ NEAR_FINE = (0.0004, 0.0016)  # the same on the thin sheets and small parts of t
 SAMPLE = 0.002  # metres between the points taken on the faces on the outside
 OPENED = 0.0025  # metres between the points of the lattice on which poses are compared (freed)
 TOGETHER = 8_000  # points whose rays a thread follows at once: what it holds of them stays in its core's cache
+CELLS = 2_000  # cells whose faces a thread takes at once, each some twenty
 
 
 def _hemisphere(n):
@@ -48,22 +49,29 @@ def _together(points, normals, share):
     return np.concatenate([np.zeros(0), *parts])
 
 
+def _met(density, grid, start, way, steps, mirrored=False):
+    """For each point which of the `steps` (metres) along its way is the first in the solid, or how many they are where
+    none is. `mirrored`: the solid goes on over the midline, up to which the lattice holds it."""
+    first, free = np.full(len(start), len(steps)), np.arange(len(start))
+    for k, metres in enumerate(steps):
+        q = start[free] + way[free] * metres
+        if mirrored:
+            q[:, 0] = -np.abs(q[:, 0])
+        hit = ndimage.map_coordinates(density, grid.index(q).T, order=1, mode="nearest") > 0.5
+        first[free[hit]], free = k, free[~hit]
+    return first
+
+
 def occlusion(points, normals, density, grid):
     """Fraction of sky visible from each vertex, 0 (buried) to 1 (open)."""
+    blocked = np.append(1 - DISTANCES / (DISTANCES[-1] * 1.5), 0)  # near blockers count more
 
     def share(p, n):
         flip = p[:, 0] > 0  # the lattice holds the right half: mirror left-side vertices onto it
         p[flip, 0] *= -1
         n[flip, 0] *= -1
-        p0, clear = p + n * START, 0
-        for direction in _round(n, RAYS):
-            blocked = np.zeros(len(p))
-            for dist in DISTANCES:
-                q = p0 + direction * dist
-                hit = ndimage.map_coordinates(density, grid.index(q).T, order=1, mode="nearest") > 0.5
-                blocked = np.maximum(blocked, hit * (1 - dist / (DISTANCES[-1] * 1.5)))  # near blockers count more
-            clear += 1 - blocked
-        return clear / RAYS
+        start = p + n * START
+        return sum(1 - blocked[_met(density, grid, start, way, DISTANCES)] for way in _round(n, RAYS)) / RAYS
 
     return _together(points, normals, share)
 
@@ -113,10 +121,19 @@ def border_field(label, radius=2, blur=1.2):
     """Where two soft-tissue structures meet on the lattice, blurred. Compute once and pass to `borders`."""
     big = np.iinfo(label.dtype).max
     size = 2 * radius + 1
-    highest = ndimage.maximum_filter(label, size=size)
-    lowest = ndimage.minimum_filter(np.where(label == 0, big, label), size=size)
-    interface = (lowest != big) & (highest != lowest)
-    return voxel.smoothed(interface.astype(np.float32), blur)
+    interface = np.empty(label.shape, np.float32)
+
+    def meets(part):
+        """Some planes, taken from a block that goes as far beyond them as the filters look."""
+        first = max(part.start - radius, 0)
+        block = label[:, first : part.stop + radius]
+        highest = ndimage.maximum_filter(block, size=size)
+        lowest = ndimage.minimum_filter(np.where(block == 0, big, block), size=size)
+        found = (lowest != big) & (highest != lowest)
+        interface[:, part] = found[:, part.start - first :][:, : part.stop - part.start]
+
+    parallel.tmap(meets, parallel.runs(label.shape[1], 32))
+    return voxel.smoothed(interface, blur)
 
 
 def borders(points, field, grid):
@@ -153,15 +170,15 @@ def hidden(points, normals, code, V, F, face_code, size=0.01):
     order = np.argsort(fk, kind="stable")
     fk, fi = fk[order], fi[order]
     start, stop = np.searchsorted(fk, qk), np.searchsorted(fk, qk, "right")
-    count = stop - start
-    q = np.repeat(qi, count)
-    f = fi[np.repeat(start - np.cumsum(count) + count, count) + np.arange(count.sum())]
-    others = face_code[f] != code[q]
-    q, f = q[others], f[others]
 
     def met(some):
-        """The points whose normal meets a face, and how far off, negative leaving it (Möller-Trumbore)."""
-        qq, ff = q[some], f[some]
+        """The points whose normal meets a face, and how far off, negative leaving it (Möller-Trumbore): of `some` of
+        the cells that the normals pass."""
+        count = stop[some] - start[some]
+        qq = np.repeat(qi[some], count)
+        ff = fi[np.repeat(start[some] - np.cumsum(count) + count, count) + np.arange(count.sum())]
+        others = face_code[ff] != code[qq]
+        qq, ff = qq[others], ff[others]
         d, e1, e2 = normals[qq], B[ff] - A[ff], C[ff] - A[ff]
         p = np.cross(d, e2)
         det = (e1 * p).sum(1)
@@ -172,7 +189,7 @@ def hidden(points, normals, code, V, F, face_code, size=0.01):
         hit = (u >= 0) & (w >= 0) & (u + w <= 1) & (along > 0) & (along <= INSIDE)
         return qq[hit], np.where(det[hit] < 0, -along[hit], along[hit])
 
-    found = [met(slice(0)), *parallel.tmap(met, parallel.runs(len(q), parallel.BLOCK // 3))]
+    found = [met(slice(0)), *parallel.tmap(met, parallel.runs(len(qi), CELLS))]
     hits, signed = (np.concatenate(part) for part in zip(*found))
     order = np.lexsort((np.abs(signed), hits))
     hits, signed = hits[order], signed[order]
@@ -203,18 +220,8 @@ def open_sky(points, normals, density, grid):
     """Share of RAYS directions around each normal along which the body's solid is not met within SKY."""
 
     def share(p, n):
-        p0, clear = p + n * START, np.zeros(len(p))
-        for direction in _round(n, RAYS):
-            active = np.arange(len(p))
-            for dist in SKY:
-                if not len(active):
-                    break
-                q = p0[active] + direction[active] * dist
-                q[:, 0] = -np.abs(q[:, 0])  # the lattice holds the right half
-                hit = ndimage.map_coordinates(density, grid.index(q).T, order=1, mode="nearest") > 0.5
-                active = active[~hit]
-            clear[active] += 1
-        return clear / RAYS
+        start = p + n * START
+        return sum(_met(density, grid, start, way, SKY, mirrored=True) == len(SKY) for way in _round(n, RAYS)) / RAYS
 
     return _together(points, normals, share)
 

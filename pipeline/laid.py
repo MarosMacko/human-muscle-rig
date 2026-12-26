@@ -11,11 +11,13 @@ inside out: of the deltoid's back 0.12 was left with the arm 130 degrees behind 
 the arms spread overhead.
 """
 
+from types import SimpleNamespace
+
 import numpy as np
 from scipy import sparse
 from scipy.spatial import cKDTree
 
-from . import drape, meshops, parallel, strung, voxel
+from . import drape, meshops, native, parallel, strung, voxel
 
 H = 0.004  # metres between the points of the lattice on which what is beneath is taken
 ROOM = 0.05  # metres of it round the muscle in all poses
@@ -83,22 +85,37 @@ class Beneath:
         u, v, w = (axis - whole for axis, whole in zip(at, cell))
         across = shape[1] * shape[2], shape[2], 1
         first = np.arange(poses) * (shape[0] * across[0]) + sum(whole * step for whole, step in zip(cell, across))
-        read = fields.reshape(-1).take
+        values = fields.reshape(-1)  # read by index, which takes a fifth of the time of `take`
 
         def between(corner):
             """Along x from one corner of the cells on: the value there and its slope."""
-            begin = read(corner)
-            rise = read(corner + across[0]) - begin
+            begin = values[corner]
+            rise = values[corner + across[0]] - begin
             return begin + u * rise, rise
 
         (a, ax), (b, bx) = between(first), between(first + across[1])
         (c, cx), (d, dx) = between(first + 1), between(first + across[1] + 1)
-        near, far = a + v * (b - a), c + v * (d - c)
-        slope = np.empty(x.shape)
+        ab, cd = b - a, d - c
+        near, far = a + v * ab, c + v * cd
+        slope, rise = np.empty(x.shape), far - near
         slope[..., 0] = (1 - w) * (ax + v * (bx - ax)) + w * (cx + v * (dx - cx))
-        slope[..., 1] = (1 - w) * (b - a) + w * (d - c)
-        slope[..., 2] = far - near
-        return near + w * (far - near), slope / H
+        slope[..., 1] = (1 - w) * ab + w * cd
+        slope[..., 2] = rise
+        return near + w * rise, slope / H
+
+
+def _in_c():
+    """Three steps of `Fit._pulled` as laid.c takes them, number by number and so in a third of the time, or None where
+    nothing compiles it: they write what NumPy gives, to the last bit, over what they are given."""
+    whole, real, wholes, reals = native.WHOLE, native.REAL, native.WHOLES, native.REALS
+    singles, truths = (np.ctypeslib.ndpointer(kind, flags="C_CONTIGUOUS") for kind in (np.float32, bool))
+    takes = {
+        "sprung": [whole] * 2 + [reals] * 4,
+        "crossed": [whole] * 2 + [wholes, reals, reals],
+        "pressed": [whole] * 2 + [singles, wholes, wholes, real, real] + [reals] * 3 + [truths, real, real, reals],
+    }
+    steps = {name: native.compiled("laid", name, *kinds) for name, kinds in takes.items()}
+    return SimpleNamespace(**steps) if all(steps.values()) else None
 
 
 def posed(V, W, M):
@@ -108,10 +125,16 @@ def posed(V, W, M):
     return np.stack([np.bincount(W.row, W.data * moved[:, a], minlength=len(V)) for a in range(3)], axis=1)
 
 
+def _times(much, ways):
+    """Each of the ways (n, poses, 3) times its number of `much` (n, poses)."""
+    return ways * np.repeat(much, 3, axis=1).reshape(ways.shape)  # numbers beside each other: no loop of three
+
+
 class Sheet:
     """A muscle's surface as springs: along its edges, through it to its other side, and between parts that touch."""
 
     def __init__(self, parts):
+        self.in_c = _in_c()
         self.V, self.F = V, F = meshops.merge(parts)
         n = len(V)
         self.normals = meshops.vertex_normals(V, F)
@@ -172,8 +195,13 @@ class Sheet:
     def thickness(self, x):
         """How thick the muscle posed at x (n, poses, 3) is at the points with another side, times how much its surface
         is stretched there, which its volume keeps the same; and the way out by which it is taken."""
-        a, b, c = (x[self.F[:, k]] for k in range(3))
-        faces = np.cross(b - a, c - a)
+        if self.in_c:
+            faces = np.empty((len(self.F), *x.shape[1:]))
+            self.in_c.crossed(*faces.shape[:2], self.F, np.ascontiguousarray(x), faces)
+        else:
+            a, b, c = (x[self.F[:, k]] for k in range(3))
+            (px, py, pz), (qx, qy, qz) = np.moveaxis(b - a, 2, 0), np.moveaxis(c - a, 2, 0)
+            faces = np.stack([py * qz - pz * qy, pz * qx - px * qz, px * qy - py * qx], axis=2)
         out = (self.fan @ faces.reshape(len(faces), -1)).reshape(-1, *x.shape[1:])
         way = (self.across @ x.reshape(len(x), -1)).reshape(out.shape)
         return np.einsum("npk,npk->np", way, out), out
@@ -226,16 +254,8 @@ class Fit:
         def at(matrix, values):
             return (matrix @ values.reshape(len(values), -1)).reshape(-1, *values.shape[1:])
 
-        way = at(sheet.step, x)
-        now = np.sqrt((way * way).sum(axis=2) + 1e-12)
-        change = now - sheet.length[:, None]
-        rate = sheet.cost[:, None] * np.where(change > 0, 1.0, sheet.short[:, None])
-        slope = at(sheet.back["step"], (2 * rate * change / now)[..., None] * way)
-        off, out = self.beneath(at(sheet.places, x), part)
-        sunk = np.maximum(self.least - off, 0)
-        stands = np.where(self.inner[:, None], np.maximum(off - self.most, 0), 0)
-        sink, lift = self.contact
-        slope += at(sheet.back["places"], (2 * sheet.shares[:, None] * (lift * stands - sink * sunk))[..., None] * out)
+        slope = at(sheet.back["step"], self._sprung(at(sheet.step, x)))
+        slope += at(sheet.back["places"], self._pressed(at(sheet.places, x), part))
         if self.beside:
             own, theirs, length = self.beside
             way = x[own] - theirs[:, part]
@@ -245,7 +265,33 @@ class Fit:
         thick, out = sheet.thickness(x)  # its way out counts as given
         change = thick - sheet.thick
         rate = sheet.stiff * np.where(change < 0, *self.volume)
-        return slope + at(sheet.back["across"], (2 * rate * change)[..., None] * out)
+        return slope + at(sheet.back["across"], _times(2 * rate * change, out))
+
+    def _sprung(self, way):
+        """How each spring pulls that spans `way` (n, poses, 3)."""
+        sheet = self.sheet
+        if sheet.in_c:
+            sheet.in_c.sprung(*way.shape[:2], sheet.length, sheet.cost, sheet.short, way)
+            return way
+        a, b, c = np.moveaxis(way, 2, 0)
+        now = np.sqrt(a * a + b * b + c * c + 1e-12)
+        change = now - sheet.length[:, None]
+        rate = sheet.cost[:, None] * np.where(change > 0, 1.0, sheet.short[:, None])
+        return _times(2 * rate * change / now, way)
+
+    def _pressed(self, x, part):
+        """How what is beneath in the poses `part` pushes the places x (n, poses, 3) out, or pulls them back to it."""
+        sheet, (sink, lift) = self.sheet, self.contact
+        if sheet.in_c:
+            fields, grid = self.beneath.fields[part], self.beneath.grid
+            inside = fields, np.array(fields.shape[1:]), np.array(grid.lo), grid.h, H
+            costs = self.least, self.most, sheet.shares, self.inner, sink, lift
+            sheet.in_c.pressed(*x.shape[:2], *inside, *costs, x)
+            return x
+        off, out = self.beneath(x, part)
+        sunk = np.maximum(self.least - off, 0)
+        stands = np.where(self.inner[:, None], np.maximum(off - self.most, 0), 0)
+        return _times(2 * sheet.shares[:, None] * (lift * stands - sink * sunk), out)
 
     def slope(self, w, each=map):
         """The slope of what the weights w cost over the poses, by each of them; `each(fn, parts)` runs a function over
