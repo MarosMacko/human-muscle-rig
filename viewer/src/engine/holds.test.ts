@@ -70,8 +70,8 @@ describe.skipIf(!meta)("holds on the built model", () => {
 
   it("turns a figure placed by gravity about its bar until its centre of mass hangs under it, and refuses by name", () => {
     const q = rig.solve({
-      upper_arm_r: { flexion: 168 },
-      upper_arm_l: { flexion: 168 },
+      upper_arm_r: { flexion: 170 },
+      upper_arm_l: { flexion: 170 },
       thigh_r: { flexion: 90 },
       thigh_l: { flexion: 90 },
     });

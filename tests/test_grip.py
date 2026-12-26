@@ -79,11 +79,11 @@ def test_a_hang_with_the_bar_along_the_fingers_fails(models, tmp_path):
     _, results = judged(DATA / "bar_along_fingers.yaml", tmp_path)
     grip = results["grip on a bar"]
     assert grip["detail"].startswith("pose hang_along_fingers: palm_") and "degrees off" in grip["detail"], grip
-    # so turned, the bar runs through the thumb, which the hand's points alone read 12.1 mm into it (ADR 42)
+    # so turned, the bar runs through the thumb, which the hand's points alone read 13.7 mm into it (ADR 42)
     held = ("anchors and props", "anchors and props, lite")
     for name in held:
         detail = results[name]["detail"]
-        assert detail.startswith("pose hang_along_fingers: bar into thumb_02") and "where it holds by 16." in detail, (
+        assert detail.startswith("pose hang_along_fingers: bar into thumb_02") and "where it holds by 22." in detail, (
             detail
         )
     assert set(failed(results)) == {"grip on a bar", *held}, results
