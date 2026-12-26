@@ -9,7 +9,7 @@ poses:
     public: true
     base: bar_grip
     setup: rings
-    hold: {palm_r: {prop: ring_r, swing: [0.05, 0]}, palm_l: {prop: ring_l, swing: [-0.05, 0]}}
+    hold: {palm_r: {prop: ring_r, swing: [0.0425, 0]}, palm_l: {prop: ring_l, swing: [-0.0425, 0]}}
     # the fingers fitted to the ring
     index_01: {flexion: 55}
     index_02: {flexion: 61}
@@ -44,7 +44,7 @@ poses:
     public: true
     base: bar_grip
     setup: rings
-    hold: {palm_r: {prop: ring_r, swing: [0.04, 0], tilt: 20}, palm_l: {prop: ring_l, swing: [-0.04, 0], tilt: 20}}
+    hold: {palm_r: {prop: ring_r, swing: [0.034, 0], tilt: 20}, palm_l: {prop: ring_l, swing: [-0.034, 0], tilt: 20}}
     # the fingers fitted to the ring
     index_01: {flexion: 70}
     index_02: {flexion: 58}
