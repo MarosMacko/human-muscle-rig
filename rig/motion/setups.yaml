@@ -29,11 +29,17 @@ setups:
   wall:
     props:
       - {id: wall, kind: box, size: [1.6, 2.4, 0.1], at: [0.0, 1.2, -0.55], finish: concrete, edge: 0.01}
-  # An upright pole 28 mm thick and 2.5 m high on a round foot, for two hands one above the other.
+  # An upright pole 28 mm thick and 3.4 m high on a round foot, for two hands one above the other.
   pole:
     props:
-      - {id: pole, kind: cylinder, axis: y, radius: 0.014, length: 2.5, at: [0.0, 1.25, 0.0], finish: steel, edge: 0.014}
+      - {id: pole, kind: cylinder, axis: y, radius: 0.014, length: 3.4, at: [0.0, 1.7, 0.0], finish: steel, edge: 0.014}
       - {id: foot, kind: cylinder, axis: y, radius: 0.07, length: 0.012, at: [0.0, 0.006, 0.0], finish: steel, edge: 0.004}
+  # A doorway the figure stands in, 0.9 m wide inside and 2.1 m high; the right hand lies flat on its frame.
+  doorway:
+    props:
+      - {id: frame, kind: box, size: [0.44, 2.1, 0.1], at: [-0.567, 1.05, 0.1385], finish: concrete, edge: 0.005}
+      - {id: jamb, kind: box, size: [0.06, 2.1, 0.1], at: [0.583, 1.05, 0.1385], finish: concrete, edge: 0.005}
+      - {id: lintel, kind: box, size: [1.4, 0.06, 0.1], at: [-0.087, 2.13, 0.1385], finish: concrete, edge: 0.005}
   # A pair of gymnastic rings 0.5 m apart, each 180 mm across inside and 28 mm thick, on straps of 1.1 m from the
   # pull-up bar's frame made 3.6 m high: a hand holds a ring at 2.29 m, as high as the pull-up bar, and the head of a
   # figure supported on the rings stays 39 cm under the bar. Holds name each ring for one hand.

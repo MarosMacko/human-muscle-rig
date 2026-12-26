@@ -45,10 +45,10 @@ shots:
   - {name: lower_back_q, view: [150, 8], highlight: {groups: [lower_back]}}
   - {name: side_groups, view: [90, 5], highlight: {groups: [neck, serratus, hip_abductors, peroneals]}}
   # ---- clips
-  - {name: crunch_side, clip: crunch, time: 1.0, view: [90, 8], highlight: {groups: [abs]}}
-  - {name: crunch_quarter, clip: crunch, time: 1.0, view: [55, 30], highlight: {groups: [abs]}}
-  - {name: sidebend_front, clip: side_bend, time: 1.2, view: [0, 5], highlight: {groups: [obliques]}}
-  - {name: sidebend_back, clip: side_bend, time: 3.6, view: [180, 5], highlight: {groups: [lats, traps]}}
+  - {name: crunch_side, clip: crunch, time: 1.4, view: [90, 8], highlight: {groups: [abs]}}
+  - {name: crunch_quarter, clip: crunch, time: 1.4, view: [55, 30], highlight: {groups: [abs]}}
+  - {name: sidebend_front, clip: side_bend, time: 2.2, view: [0, 5], highlight: {groups: [obliques]}}
+  - {name: sidebend_back, clip: side_bend, time: 6.4, view: [180, 5], highlight: {groups: [lats, traps]}}
   - {name: jack_air, clip: jumping_jack, time: 0.2, view: [25, 8], highlight: {groups: [shoulders]}}
   - {name: jack_out_front, clip: jumping_jack, time: 0.5, view: [0, 5], highlight: {groups: [shoulders, hip_abductors]}}
   - {name: jack_out_back, clip: jumping_jack, time: 0.5, view: [160, 8], highlight: {groups: [traps, glutes]}}
@@ -69,7 +69,7 @@ shots:
   - {name: xray_front_q, view: [35, 8], mode: xray, highlight: {groups: [obliques, deep_core, hip_flexors]}}
   - {name: xray_back_q, view: [145, 8], mode: xray, highlight: {groups: [lower_back, rotator_cuff, hip_rotators]}}
   - {name: xray_plain, view: [35, 8], mode: xray}
-  - {name: xray_crunch, clip: crunch, time: 1.0, view: [55, 30], mode: xray, highlight: {groups: [abs]}}
+  - {name: xray_crunch, clip: crunch, time: 1.4, view: [55, 30], mode: xray, highlight: {groups: [abs]}}
   - {name: xray_lunge, pose: deep_lunge, view: [70, 8], mode: xray, highlight: {groups: [hip_flexors]}}
   # ---- isolate
   - {name: isolate_front_q, view: [35, 8], mode: isolate, highlight: {groups: [abs, obliques, quads]}}
@@ -77,8 +77,8 @@ shots:
   - {name: isolate_split, pose: side_split, view: [0, 10], mode: isolate, highlight: {groups: [adductors]}}
   # ---- on equipment (new shots go last, so that the contact sheets before them keep their three shots)
   - {name: chin_up_hang_q, pose: chin_up_hang, view: [35, 8], highlight: {groups: [lats, forearm_flexors, shoulders]}}
-  - {name: chin_up_top_q, clip: chin_up, time: 1.2, view: [35, 8], highlight: {groups: [biceps, forearm_flexors, lats, chest]}}
-  - {name: chin_up_top_back_q, clip: chin_up, time: 1.2, view: [150, 8], highlight: {groups: [lats, upper_back]}}
+  - {name: chin_up_top_q, clip: chin_up, time: 1.7, view: [35, 8], highlight: {groups: [biceps, forearm_flexors, lats, chest]}}
+  - {name: chin_up_top_back_q, clip: chin_up, time: 1.7, view: [150, 8], highlight: {groups: [lats, upper_back]}}
   - {name: doorway_stretch_q, pose: doorway_stretch, view: [300, 40], highlight: {groups: [chest, shoulders]}}
   # ---- on the floor, held on the hands and the balls of the feet
   - {name: plank_side, pose: plank, view: [90, 5], highlight: {groups: [shoulders, triceps, quads]}}

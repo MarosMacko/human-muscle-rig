@@ -178,7 +178,7 @@ describe.skipIf(!meta)("muscles in use and stretched, with their intensity", () 
     const plain = colour(m, palette, abs);
     v.setUseShown(true);
     expect(colour(m, palette, abs)).toEqual(roleColor("drives", plank.drives!.rectus_abdominis_r));
-    expect(colour(m, palette, erector)).toEqual(roleColor("holds", plank.holds!.erector_spinae_r));
+    expect(colour(m, palette, erector)).toEqual(roleColor("assists", plank.assists!.erector_spinae_r));
     v.selectPose("front_split"); // no data: nothing in use
     expect(v.figure.use).toBeNull();
     expect(colour(m, palette, abs)).toEqual(plain);

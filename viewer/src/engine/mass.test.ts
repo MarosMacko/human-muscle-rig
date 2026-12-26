@@ -8,8 +8,8 @@ import { Rig, fromRotations } from "./rig";
 // Add the file's translation separately so a refitted grip or floor contact can move the figure as a whole.
 const PIPELINE = {
   rest: [0, 0.873519, 0.079438],
-  chin_up_hang: [0, 0.936056, 0.075224],
-  plank: [0, 0.16506, 0.885383],
+  chin_up_hang: [0, 0.944718, 0.019757],
+  plank: [0, 0.166741, 0.881221],
 } as const;
 
 describe.skipIf(!meta)("the centre of mass", () => {

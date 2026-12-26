@@ -10,8 +10,15 @@ setups:
       - {id: ring_l, kind: ring, at: [0.25, 3.0, 0.0], strap: 0.5, radius: 0.104, tube: 0.014}
 
 poses:
+  ring_dip_top:                     # the support, the shoulders level
+    base: bar_grip
+    setup: rings
+    hold: {palm_r: {prop: ring_r, swing: [0.04, 0.0], tilt: 20}, palm_l: {prop: ring_l, swing: [-0.04, 0.0], tilt: 20}}
+    upper_arm: {flexion: -12, abduction: -1.1}
+    radius: {supination: -80}
+    hand: {flexion: 0, deviation: -15}
   ring_dip_bottom:
-    base: ring_support
+    base: ring_dip_top
     reach: [upper_arm]
     root: {flexion: 30}
     upper_arm: {flexion: -70, abduction: -2.3}
@@ -23,6 +30,6 @@ clips:
     setup: rings
     loop: true
     keys:
-      - [0.0, ring_support, {reach: [upper_arm]}]
+      - [0.0, ring_dip_top, {reach: [upper_arm]}]
       - [1.2, ring_dip_bottom]
-      - [2.4, ring_support]
+      - [2.4, ring_dip_top]

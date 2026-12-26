@@ -118,4 +118,5 @@ def test_every_entry_of_the_file_is_exported_with_its_pose_or_clip(shipped):
     assert {n for n, p in shipped["poses"].items() if "use" in p} == set(spec["poses"])
     assert {n for n, c in clips.items() if "use" in c} == set(spec["clips"])
     assert shipped["stretch"]["full"] == stretch.FULL
-    assert shipped["poses"]["crunch_top"]["use"] == clips["crunch"]["use"]
+    held, moved = shipped["poses"]["crunch_top"]["use"], clips["crunch"]["use"]
+    assert {role: set(held[role]) for role in held} == {role: set(moved[role]) for role in moved}

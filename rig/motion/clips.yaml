@@ -18,27 +18,28 @@
 clips:
   crunch:
     loop: true
-    check_at: [0.5, 1.0, 1.7]
+    check_at: [0.5, 1.4, 2.3]
     keys:
-      - [0.0, supine_rest]
-      - [1.0, crunch_top]
-      - [1.3, crunch_top]
-      - [2.4, supine_rest]
+      - [0, crunch_start]
+      - [0.15, crunch_20, {pass: true}]
+      - [0.74, crunch_75, {pass: true}]
+      - [1.4, crunch_top]
+      - [1.78, crunch_75, {pass: true}]
+      - [2.78, crunch_20, {pass: true}]
+      - [3.1, crunch_start]
+      - [3.2, crunch_start]
   side_bend:
     loop: true
-    check_at: [0.6, 1.2, 3.6]
+    check_at: [1, 2.2, 5.2, 6.4]
     keys:
-      - [0.0, stand]
-      - [1.2, side_bend_left]
-      - [2.4, stand]
-      - [3.6, side_bend_right]
-      - [4.8, stand]
-  jumping_jack:
-    loop: true
-    check_at: [0.2, 0.5, 0.8]
-    keys:
-      - [0.0, stand]
-      - [0.4667, jack_out, {hop: 0.07}]  # on a frame, as the next: between two, a frame hovers a few millimetres up
-      - [0.5333, jack_out]
-      - [1.0, stand, {hop: 0.07}]
-      - [1.1, stand]
+      - [0, side_bend_stand, {hold: {heel: pin, ball: pin}}]
+      - [1, side_bend_left_half, {pass: true, hold: {heel: pin, ball: pin}}]
+      - [2, side_bend_left, {hold: {heel: pin, ball: pin}}]
+      - [2.5, side_bend_left, {hold: {heel: pin, ball: pin}}]
+      - [3.35, side_bend_left_half, {pass: true, hold: {heel: pin, ball: pin}}]
+      - [4.2, side_bend_stand, {pass: true, hold: {heel: pin, ball: pin}}]
+      - [5.2, side_bend_right_half, {pass: true, hold: {heel: pin, ball: pin}}]
+      - [6.2, side_bend_right, {hold: {heel: pin, ball: pin}}]
+      - [6.7, side_bend_right, {hold: {heel: pin, ball: pin}}]
+      - [7.55, side_bend_right_half, {pass: true, hold: {heel: pin, ball: pin}}]
+      - [8.4, side_bend_stand, {hold: {heel: pin, ball: pin}}]

@@ -5,8 +5,23 @@
 # example; each case is described by its numbers.
 
 poses:
-  hang_legs_forward:                # hanging as chin_up_hang, the hips bent 90 with the knees straight and the trunk
-    base: chin_up_hang              # upright as written: the centre of mass in front of the bar
+  hang_let_go:                      # a hang let go, the legs straight down
+    base: bar_grip
+    setup: pullup_bar
+    hold: {palm: bar}
+    root: {flexion: 0.7}
+    spine: {flexion: [0, -1, -3, -4, -4]}
+    neck: {flexion: [2, 2, 1]}
+    shoulder: {elevation: 21}
+    upper_arm: {flexion: 156.5, abduction: -6, rotation: -6.1}
+    forearm: {flexion: 3}
+    radius: {supination: 2.8}
+    hand: {flexion: -0.3, deviation: -20}
+    thigh: {flexion: -2, abduction: 3, rotation: 6}
+    shin: {flexion: 5}
+    foot: {dorsiflexion: -28}
+  hang_legs_forward:                # hanging as hang_let_go, the hips bent 90 with the knees straight and the trunk
+    base: hang_let_go               # upright as written: the centre of mass in front of the bar
     thigh: {flexion: 90}
     plumb: true
   support_leaning_back:             # the arms straight, the heels of the palms on top of the bar, the trunk leaning back
@@ -28,6 +43,6 @@ clips:
     setup: pullup_bar               # gravity: the hips move behind the bar as the legs rise
     loop: true
     keys:
-      - [0.0, chin_up_hang, {plumb: true}]
+      - [0.0, hang_let_go, {plumb: true}]
       - [1.2, hang_legs_forward]
-      - [2.4, chin_up_hang, {plumb: true}]
+      - [2.4, hang_let_go, {plumb: true}]

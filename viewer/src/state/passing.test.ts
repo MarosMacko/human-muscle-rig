@@ -16,7 +16,11 @@ describe.skipIf(!meta)("a pose or clip chosen while frames are drawn", () => {
     const w = viewer(m, "full", setups());
     return { ...w, frame: running(w, still) };
   };
-  const far = (a: THREE.Quaternion, [x, y, z, w] = [0, 0, 0, 1]) => a.angleTo(new THREE.Quaternion(x, y, z, w));
+  const far = (a: THREE.Quaternion, [x, y, z, w] = [0, 0, 0, 1]) =>
+    a
+      .clone()
+      .normalize()
+      .angleTo(new THREE.Quaternion(x, y, z, w).normalize()); // the metadata has six digits
 
   it("is the figure's at once, and drawn on the way there", () => {
     const { v, figures, frame } = made();

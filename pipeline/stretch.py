@@ -37,12 +37,11 @@ BLEND = 0.1
 # The pose of somebody standing at ease. A structure counts as stretched against its relaxed length, the longer of those
 # at rest and in this pose: the rest pose turns the forearms fully out, as nobody stands (ADR 11).
 RELAXED = "stand"
-# Default for "stretched", in relaxed lengths: under the least the known stretches need (1.050, iliacus of the back leg
-# in `deep_lunge`).
+# Default for "stretched", in relaxed lengths: under the least the known stretches need (1.051, psoas of the back leg in
+# `front_split`).
 STRETCHED = 1.045
 # From this ratio on the stretched colour is at its full strength: the hamstrings of the front leg in `front_split`
-# (1.25 to 1.28) and the latissimus in `arms_overhead` reach it, the psoas of the back leg in `deep_lunge` barely
-# passes the threshold.
+# (1.26 to 1.29) and the latissimus in `arms_overhead` reach it.
 FULL = 1.2
 LAYERS = ("muscles", "connective")
 NOT_SPANNING = {"larynx", "pelvic_floor"}  # the pelvic floor closes the pelvis, whose bones do not move apart
@@ -458,8 +457,9 @@ def stretched(skeleton, paths, local_q, motion):
     return {sid: round(float(far), 4) for sid, far in found.items() if far is not None}
 
 
-def write_fixture(path, skeleton, paths, motion):
-    """The stretch of every shipped pose, from the paths as the metadata lists them, for the viewer's tests."""
-    by_id = sorted(ratios(skeleton, paths, np.array([motion.local(name)[0] for name in motion.public])).items())
-    poses = {name: {sid: round(ratio[k], 6) for sid, ratio in by_id} for k, name in enumerate(motion.public)}
+def write_fixture(path, skeleton, paths, placed):
+    """The stretch of every shipped pose, from the paths as the metadata lists them, for the viewer's tests. `placed`:
+    the rotations of each as its holds put it, by name."""
+    by_id = sorted(ratios(skeleton, paths, np.array(list(placed.values()))).items())
+    poses = {name: {sid: round(ratio[k], 6) for sid, ratio in by_id} for k, name in enumerate(placed)}
     path.write_text(json.dumps({"threshold": STRETCHED, "full": FULL, "poses": poses}, indent=1) + "\n")

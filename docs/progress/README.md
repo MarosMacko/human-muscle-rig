@@ -4,6 +4,7 @@ What one can see change on the model, by the release that brought it, newest fir
 
 ## Since the last release
 
+- [The moves on the new shoulder](2026-12-moves-new-shoulder.md): a hang draws the shoulders up beside the head, and everything else of a move stays as it was.
 - [Examples as people do them](2026-12-better-examples.md): the squat, the lunge and the push-ups go all the way down, and in the crunch the feet stay on the floor.
 - [Chest and back stay closed under raised arms](2026-12-closed-shoulders.md): no hollow with bare ribs opens under the collarbone, and nothing comes through the trapezius.
 - [Shoulders and back with the arms raised](2026-12-raised-arms.md): a hang draws the shoulders up, and the broad muscles lie on the body.

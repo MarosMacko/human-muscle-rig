@@ -8,21 +8,24 @@
 # bent hip takes the thigh turned out 6 to 7 degrees.
 
 poses:
-  # Hip flexor stretch on one knee: the left knee on the floor and bent 85 degrees, the left foot pointed and its
-  # toes on the floor, the right foot flat in front under an upright shin. The pelvis is tucked under (tilted back
-  # 10 degrees) and the hips pushed forward, the back thigh 10 degrees behind upright; the spine keeps the trunk
-  # upright. The bent knee is what stretches rectus femoris of the back leg (ADR 11).
+  # Hip flexor stretch on one knee: the left knee and the toes of the pointed left foot on the floor, the right foot flat in
+  # front. The pelvis is tucked under (tilted back) and the hips pushed forward, the spine keeps the trunk upright. The bent knee
+  # is what stretches rectus femoris of the back leg (ADR 11).
   half_kneeling_stretch:
     public: true
-    base: stand
     hold: {knee_l: floor, toes_l: floor, heel_r: floor, ball_r: floor}
-    pelvis: {flexion: -10}
-    spine: {flexion: 1.8}
-    thigh_r: {flexion: 80.2, rotation: 6.3}
-    shin_r: {flexion: 89.5}
-    foot_r: {dorsiflexion: 1.5}
-    thigh_l: {flexion: -20}
-    shin_l: {flexion: 85}
+    pelvis: {flexion: -11}
+    spine: {flexion: [7.1, 5.8, 3.4, 0.2, -1.7]}
+    neck: {flexion: -0.5}
+    upper_arm_r: {flexion: 5.91, abduction: -7, rotation: -0.46}
+    upper_arm_l: {flexion: 5.91, abduction: -8.87, rotation: -0.3}
+    forearm: {flexion: 8}
+    radius: {supination: -75}
+    thigh_r: {flexion: 80.7, abduction: 2.2, rotation: 8.6}
+    thigh_l: {flexion: -30.3, abduction: 0.1, rotation: -0.3}
+    shin_r: {flexion: 100.6, rotation: -5.2}
+    shin_l: {flexion: 75.8, rotation: 0.9}
+    foot_r: {dorsiflexion: 12.8, inversion: 2.9}
     foot_l: {dorsiflexion: -40.2}
     toes_l: {extension: -20}
   # Back flat against the wall, thighs level, shins upright, feet flat, the arms hanging. The buttocks and the
@@ -36,15 +39,20 @@ poses:
     thigh: {flexion: 91, rotation: 6.3}
     shin: {flexion: 89.4}
     foot: {dorsiflexion: 1.5}
-  # On the back, the hips raised until shoulders, hips and knees are in one line, the shins upright, the feet flat,
-  # the arms on the floor with the palms down. The neck bends until the head rests on the floor.
+  # On the back, the hips raised until shoulders, hips and knees are in one line, the feet flat, the palms on the floor. The neck
+  # bends until the head rests on the floor.
   glute_bridge:
     public: true
-    hold: {upper_back: floor, heel: floor, ball: floor}
-    root: {flexion: -113.2}
-    neck: {flexion: 15.6}
-    upper_arm: {flexion: -32.9}
-    radius: {supination: -165}
-    thigh: {flexion: 0.5, rotation: 6.9}
-    shin: {flexion: 113}
-    foot: {dorsiflexion: 1.5}
+    base: flat_hand
+    hold: {upper_back: floor, heel: floor, ball: floor, flat_palm: floor}
+    root: {flexion: -114.3}
+    spine: {flexion: [0.7, 0.7, 0.5, -0.1, -0.1]}
+    neck: {flexion: 14.8}
+    scapula: {elevation: -4.2, protraction: 1.7}
+    upper_arm: {flexion: -32.5, abduction: 4.4, rotation: -48}
+    forearm: {flexion: -0.6}
+    radius: {supination: -124.6}
+    hand: {flexion: -10.4, deviation: -2.2}
+    thigh: {flexion: -0.7, abduction: 3.2, rotation: 7.7}
+    shin: {flexion: 109.9, rotation: -20}
+    foot: {dorsiflexion: -1.9, inversion: -1.4}

@@ -52,25 +52,6 @@ poses:
     thigh: {flexion: 50}
     shin: {flexion: 112}
     foot: {dorsiflexion: -28}
-  crunch_top:
-    public: true
-    base: supine_rest
-    spine: {flexion: [3, 7, 11, 10, 8]}
-    upper_arm: {flexion: 12}      # the hands stay on the floor
-  side_bend_left:
-    public: true
-    base: stand
-    spine: {side_bend: [3, 6, 8, 8, 6]}      # each joint as far as it goes by itself
-  side_bend_right:
-    public: true
-    base: stand
-    spine: {side_bend: [-3, -6, -8, -8, -6]}
-  jack_out:                         # the soles flat under the opened legs, which carry the weight as it lands
-    public: true
-    upper_arm: {abduction: 148, rotation: 52}
-    forearm: {flexion: 14}
-    thigh: {abduction: 22}
-    foot: {inversion: 20}
   # The arms straight up. On the chest an arm reaches some 156 degrees at most (Rören 2024), the shoulder rising with it
   # by the rhythm alone; the upper spine leans back for the rest, and the neck keeps the face upright.
   arms_overhead:
@@ -82,105 +63,301 @@ poses:
   t_pose:
     public: true
     upper_arm: {abduction: 80}
-  # On flat palms (rig/motion/poses_floor.yaml). The handstand balances over the palms: the fingers point to the
-  # side the back faces, the forearms turned palm-down as at the top of `handstand_push_up`, the shoulders pushed up
-  # beside the head and over the middle of the palms, the hips over the shoulders, the eyes on the hands. The planche
-  # keeps its lean, the weight over the fingers.
+  # The crunch: the lower back stays down on the floor and the feet flat on it, the legs reaching them; the trunk curls from above
+  # until the shoulder blades are off the floor. The finger tips lie on the sides of the head with the elbows wide, and the
+  # wrists follow the head.
+  crunch_start:
+    hold: {back: floor, heel: floor, ball: floor, fingertip: {anchor: head_side}}
+    reach: [thigh]
+    root: {flexion: -102}
+    pelvis: {flexion: 0.3}
+    spine: {flexion: [8, 7.6, 4, -3, -7.3]}
+    neck: {flexion: 2.5}
+    scapula: {protraction: -7, elevation: 1.3}
+    upper_arm: {abduction: 87.9, horizontal: -1.8, rotation: 73.4, flexion: 0.7}
+    forearm: {flexion: 121.9}
+    radius: {supination: -1}
+    hand: {flexion: -3.6, deviation: -11.9}
+    fingers_01: {flexion: [-22, -16, -5, 1, -22, -16, -5, 1]}
+    thumb_01: {flexion: 20, abduction: 10}
+    thumb_02: {flexion: 12}
+    thigh: {flexion: 27.5, abduction: 3.4, rotation: 5.5}
+    shin: {flexion: 89.7, rotation: -2.9}
+    foot: {dorsiflexion: -48.6, inversion: -16.3}
+  crunch_20:                        # passed, by the share of the way
+    base: crunch_start
+    spine: {flexion: [8, 7.7, 4.5, -0.7, -3.1]}
+    neck: {flexion: 3.1}
+    hand: {flexion: -3.1, deviation: -10}
+  crunch_75:
+    base: crunch_start
+    spine: {flexion: [8, 8.1, 6.9, 7.6, 8.6]}
+    neck: {flexion: 4.4}
+    scapula: {protraction: -7.2, elevation: 1.3}
+    upper_arm: {abduction: 87.9, horizontal: -1.8, rotation: 73.3, flexion: 0.6}
+    hand: {flexion: -2, deviation: -5.9}
+  crunch_top:
+    public: true
+    base: crunch_start
+    spine: {flexion: [8, 8.3, 8.3, 11.5, 13]}
+    neck: {flexion: 4.8}
+    scapula: {protraction: -7.2, elevation: 1.3}
+    upper_arm: {abduction: 87.9, horizontal: -1.8, rotation: 73.3, flexion: 0.6}
+    hand: {flexion: -1.7, deviation: -4.7}
+  # Bent to the side on both flat feet, the hand sliding down the thigh; no joint of the spine past its own range, the lowest
+  # 4 degrees.
+  side_bend_stand:
+    hold: {heel: floor, ball: floor}
+    root: {flexion: -1.39}
+    upper_arm: {flexion: -6.4, abduction: 1.6, rotation: -36.1}
+    forearm: {flexion: 8.1}
+    radius: {supination: -65.9}
+    hand: {flexion: 9, deviation: 1.4}
+    fingers_01: {flexion: 1}
+    fingers_02: {flexion: 4}
+    fingers_03: {flexion: 2}
+    thigh: {flexion: 1.1, abduction: 1.95, rotation: -0.84}
+    shin: {flexion: 3.36, rotation: 0.07}
+    foot: {dorsiflexion: 2.43, inversion: 2.79}
+  side_bend_left_half:
+    hold: {heel: floor, ball: floor}
+    root: {flexion: -2.23, side_bend: 0.9}
+    spine: {side_bend: [3.7, 4, 4, 3.7, 3.3]}
+    neck: {side_bend: 1}
+    upper_arm_r: {flexion: -9, abduction: -6.1, rotation: -37.7}
+    upper_arm_l: {flexion: -9.1, abduction: 12.9, rotation: -35.1}
+    forearm_r: {flexion: 15}
+    forearm_l: {flexion: 8.6}
+    radius_r: {supination: -62.4}
+    radius_l: {supination: -25.2}
+    hand_r: {flexion: 7.5, deviation: 8.2}
+    hand_l: {flexion: 5, deviation: 10.7}
+    fingers_01: {flexion: 1}
+    fingers_02: {flexion: 4}
+    fingers_03: {flexion: 2}
+    thigh_r: {flexion: 0.29, abduction: -0.34, rotation: -0.36}
+    thigh_l: {flexion: 3.22, abduction: 4.06, rotation: -1.6}
+    shin_r: {flexion: 1.68, rotation: 0.24}
+    shin_l: {flexion: 7.77, rotation: 0.15}
+    foot_r: {dorsiflexion: 0.44, inversion: 0.35}
+    foot_l: {dorsiflexion: 4.1, inversion: 5.28}
+  side_bend_left:
+    public: true
+    hold: {heel: floor, ball: floor}
+    root: {flexion: -2.06, side_bend: 1.8, rotation: -0.12}
+    spine: {flexion: [-0.1, -0.1, 0, 0, 0], side_bend: [4, 8.8, 9.6, 8.3, 6.6], rotation: [0, 0, -0.1, -0.1, 0.3]}
+    neck: {side_bend: 2}
+    upper_arm_r: {flexion: -12.3, abduction: -10.9, rotation: -40.5}
+    upper_arm_l: {flexion: -9.9, abduction: 28.1, rotation: -31.9}
+    forearm_r: {flexion: 24.8}
+    forearm_l: {flexion: 9.3}
+    radius_r: {supination: -36.9}
+    radius_l: {supination: -40.9}
+    hand_r: {flexion: 12.3, deviation: 12.3}
+    hand_l: {flexion: 2.1, deviation: 3.7}
+    fingers_01: {flexion: 1}
+    fingers_02: {flexion: 4}
+    fingers_03: {flexion: 2}
+    thigh_r: {flexion: -0.19, abduction: -2.75, rotation: -0.32}
+    thigh_l: {flexion: 4.61, abduction: 6.28, rotation: -2.42}
+    shin_r: {flexion: 0.77, rotation: 0.17}
+    shin_l: {flexion: 10.82, rotation: 0.25}
+    foot_r: {dorsiflexion: 0.14, inversion: -1.39}
+    foot_l: {dorsiflexion: 6.19, inversion: 7.97}
+  side_bend_right_half:
+    hold: {heel: floor, ball: floor}
+    root: {flexion: -2.23, side_bend: -0.9}
+    spine: {side_bend: [-3.7, -4, -4, -3.7, -3.3]}
+    neck: {side_bend: -1}
+    upper_arm_r: {flexion: -9.1, abduction: 12.9, rotation: -35.1}
+    upper_arm_l: {flexion: -9, abduction: -6.1, rotation: -37.7}
+    forearm_r: {flexion: 8.6}
+    forearm_l: {flexion: 15}
+    radius_r: {supination: -25.2}
+    radius_l: {supination: -62.4}
+    hand_r: {flexion: 5, deviation: 10.7}
+    hand_l: {flexion: 7.5, deviation: 8.2}
+    fingers_01: {flexion: 1}
+    fingers_02: {flexion: 4}
+    fingers_03: {flexion: 2}
+    thigh_r: {flexion: 3.22, abduction: 4.06, rotation: -1.6}
+    thigh_l: {flexion: 0.29, abduction: -0.34, rotation: -0.36}
+    shin_r: {flexion: 7.77, rotation: 0.15}
+    shin_l: {flexion: 1.68, rotation: 0.24}
+    foot_r: {dorsiflexion: 4.1, inversion: 5.28}
+    foot_l: {dorsiflexion: 0.44, inversion: 0.35}
+  side_bend_right:
+    public: true
+    hold: {heel: floor, ball: floor}
+    root: {flexion: -2.06, side_bend: -1.8, rotation: 0.12}
+    spine: {flexion: [-0.1, -0.1, 0, 0, 0], side_bend: [-4, -8.8, -9.6, -8.3, -6.6], rotation: [0, 0, 0.1, 0.1, -0.2]}
+    neck: {side_bend: -2}
+    upper_arm_r: {flexion: -9.9, abduction: 28.1, rotation: -31.9}
+    upper_arm_l: {flexion: -12.3, abduction: -10.9, rotation: -40.5}
+    forearm_r: {flexion: 9.3}
+    forearm_l: {flexion: 24.8}
+    radius_r: {supination: -40.9}
+    radius_l: {supination: -36.9}
+    hand_r: {flexion: 2.1, deviation: 3.7}
+    hand_l: {flexion: 12.3, deviation: 12.3}
+    fingers_01: {flexion: 1}
+    fingers_02: {flexion: 4}
+    fingers_03: {flexion: 2}
+    thigh_r: {flexion: 4.61, abduction: 6.28, rotation: -2.42}
+    thigh_l: {flexion: -0.19, abduction: -2.75, rotation: -0.32}
+    shin_r: {flexion: 10.82, rotation: 0.25}
+    shin_l: {flexion: 0.77, rotation: 0.17}
+    foot_r: {dorsiflexion: 6.19, inversion: 7.97}
+    foot_l: {dorsiflexion: 0.14, inversion: -1.39}
+  # On flat palms, the fingers to the side the back faces: straight, the shoulders pushed up beside the head, over the palms.
   handstand:
     public: true
     base: flat_hand
     hold: {flat_palm: floor}
-    root: {side_bend: 180, flexion: -3.2}
-    spine: {flexion: [0, -1, -2, -4, -4]}
-    neck: {flexion: -6}
+    root: {side_bend: 180, flexion: 0.8}
+    neck: {flexion: -3}
     shoulder: {elevation: 8}
-    upper_arm: {flexion: 163.5, abduction: -5.5, rotation: 8.2}
-    radius: {supination: -154.3}
-    hand: {flexion: -88.2, deviation: -13.4}
-    thigh: {flexion: -3}
-    foot: {dorsiflexion: -45}
+    scapula: {protraction: 0.59, elevation: 6.75}
+    upper_arm: {flexion: 170.94, abduction: 1.93, rotation: -24.77}
+    forearm: {flexion: -7.15}
+    radius: {supination: -147.78}
+    hand: {flexion: -102.24, deviation: 13.94}
+    thigh: {abduction: -1.6}
+    foot: {dorsiflexion: -45, inversion: -12}
+  # Level over the hands on straight arms, the weight inside the palms, the shoulder blades pushed apart.
   planche:
     public: true
     base: flat_hand
     hold: {flat_palm: floor}
-    root: {flexion: 92}           # the weight 2 cm inside the hands (ADR 28)
-    upper_arm: {flexion: 51.1, abduction: -0.2, rotation: 0.9}
-    scapula: {protraction: 18}
-    radius: {supination: -7.9}
-    hand: {flexion: -65, deviation: -0.9}
+    root: {flexion: 89}
     neck: {flexion: [-12, -12, -10]}
-    foot: {dorsiflexion: -45}
-  # Level on its left side, held out from a pole by the arms overhead, the right hand above. The arms reach a little in
-  # front of the body with the blades drawn up after them, the forearms turned over to their limit and the wrists bent
-  # towards the little finger, so that the pole runs across each fist as the bar does in `bar_grip`.
+    scapula: {protraction: 20}
+    upper_arm: {flexion: 47, abduction: -0.4, rotation: 11.6}
+    forearm: {flexion: -7}
+    radius: {supination: -14.4}
+    hand: {flexion: -57.3, deviation: -5.4}
+    thigh: {abduction: -1.8, rotation: -11.9}
+    foot: {dorsiflexion: -50}
+  # Level on its left side, held out from a pole by the straight arms, the right hand above pulling and the left below pushing.
   human_flag:
     public: true
     base: bar_grip
     setup: pole
-    hold: {palm_r: {prop: pole, at: 0.45}, palm_l: pole}
+    hold: {palm_r: {prop: pole, at: 0.48}, palm_l: pole}
     root: {side_bend: 90}
-    scapula: {elevation: 13.2, protraction: 10.7}
-    upper_arm: {flexion: 7.2, abduction: 136.3, rotation: -17.7, horizontal: -1.8}
-    radius: {supination: -169.7}
-    hand: {flexion: 14.1, deviation: 21.3}
-    foot: {dorsiflexion: -40}
-  # A hip goes back 30 by itself and 45 opened to the side and turned out. So the pelvis tips forward and turns towards the
-  # back leg, as it does in dancers (rig/limits.yaml, `hip_extension`), and the spine brings the chest back upright and to
-  # the front. The legs carry the weight with the finger tips on the floor beside them.
+    shoulder: {elevation: 7}
+    scapula_r: {elevation: -4.4, protraction: -2.1}
+    scapula_l: {elevation: 0.6, protraction: -6.7}
+    upper_arm_r: {flexion: 30.2, abduction: 139.9, rotation: 61.5, horizontal: 38.7}
+    upper_arm_l: {flexion: 155.5, abduction: 21.4, rotation: 3, horizontal: -32.5}
+    forearm: {flexion: -5}
+    radius_r: {supination: -111.5}
+    radius_l: {supination: 0.1}
+    hand_r: {flexion: -26.7, deviation: -24.1}
+    hand_l: {flexion: -23.9, deviation: 21.7}
+    thigh: {abduction: -2, rotation: -12}
+    foot: {dorsiflexion: -52, inversion: -5}
+    toes: {extension: -12}
+  # A hip goes back 30 by itself and further only opened and turned out, so the pelvis tips and turns towards the back leg
+  # (rig/limits.yaml, `hip_extension`) and the spine brings the chest back to the front. The finger tips rest beside the hips.
   front_split:
     public: true
-    base: stand
-    pelvis: {flexion: 36.7, side_bend: 18.3, rotation: 23}
+    hold: {knee_l: floor, instep_l: floor, heel_r: floor, finger_pads: floor}
+    reach: [upper_arm]
+    root: {flexion: 22, side_bend: 0.7, rotation: -5.4}
+    pelvis: {flexion: 11.3, side_bend: 10.9, rotation: 7.3}
     spine:
-      flexion: [-10.5, -10.1, -8.5, -6.1, -5.3]
-      side_bend: [-0.3, -0.8, -1.1, -0.7, -0.4]
-      rotation: [-1.4, -2.3, -3.5, -12.1, -9.5]
-    upper_arm: {flexion: 10, abduction: 20}
-    thigh_r: {flexion: 128, abduction: 31, rotation: -37}
-    thigh_l: {flexion: -46.6, abduction: 29.7, rotation: 27.8}
-    foot: {dorsiflexion: -40}
-  # The pelvis tipped forward and the legs turned out give the hips the room for it (`hip_abduction`); the loins and the
-  # arms bring the weight back over the legs.
+      flexion: [-12, -12, -12, -10, 5.6]
+      side_bend: [1.1, 1, -7.7, -9, 6.9]
+      rotation: [-2.4, -3.5, -3.2, 5.3, -5.7]
+    neck: {flexion: 0.5}
+    scapula_r: {elevation: -7.3, protraction: -0.9}
+    scapula_l: {elevation: -9.9, protraction: -0.9}
+    upper_arm_r: {flexion: -5.1, abduction: 7.3, rotation: -36.3}
+    upper_arm_l: {flexion: -8.1, abduction: 3.1, rotation: -31.9}
+    forearm_r: {flexion: 13.7}
+    forearm_l: {flexion: 13}
+    radius_r: {supination: -123.6}
+    radius_l: {supination: -123.3}
+    hand_r: {flexion: -49, deviation: 5.1}
+    hand_l: {flexion: -48.4, deviation: 1.9}
+    fingers_01: {flexion: [16, 14, 14, 12, 16, 14, 14, 12]}
+    fingers_02: {flexion: [18, 20, 18, 14, 18, 20, 18, 14]}
+    fingers_03: {flexion: [8, 10, 8, 6, 8, 10, 8, 6]}
+    thumb_01: {abduction: 18}
+    thigh_r: {flexion: 115.9, abduction: 6.6, rotation: 9.4}
+    thigh_l: {flexion: -41.1, abduction: 12.9, rotation: 16.5}
+    shin_r: {flexion: -5, rotation: -0.1}
+    shin_l: {flexion: 13.1, rotation: -15.9}
+    foot_r: {dorsiflexion: -15}
+    foot_l: {dorsiflexion: -60}
+    toes_l: {extension: -25}
+  # Seated between the legs, the hips opened and turned out, the finger tips on the floor.
   side_split:
     public: true
-    pelvis: {flexion: 19}
-    spine: {flexion: [-9, -8, -5, -1, 0]}
-    thigh: {flexion: 18, abduction: 86, rotation: 37}
-    upper_arm: {abduction: 70, horizontal: -25}         # back a little: the weight 2 cm inside what touches the floor
+    hold: {buttock: floor, heel: floor, finger_pads: floor}
+    root: {flexion: 0.5}
+    neck: {flexion: -1}
+    scapula: {protraction: 4}
+    upper_arm: {flexion: 16.2, abduction: -3.4, rotation: -24}
+    forearm: {flexion: 6.3}
+    radius: {supination: -137.6}
+    hand: {flexion: -13.8, deviation: 8.9}
+    fingers_01: {flexion: [16, 14, 14, 12, 16, 14, 14, 12]}
+    fingers_02: {flexion: [18, 20, 18, 14, 18, 20, 18, 14]}
+    fingers_03: {flexion: [8, 10, 8, 6, 8, 10, 8, 6]}
+    thumb_01: {abduction: 18}
+    thigh: {flexion: 11.7, abduction: 88, rotation: 46}
+    foot: {dorsiflexion: -10}
+  # Seated, folded forward between the opened legs with the palms on the floor.
   pancake:
     public: true
-    hold: {seat: floor, heel: floor}      # on the sit bones and the backs of the heels
-    pelvis: {flexion: 34.24}
+    base: flat_hand
+    hold: {seat: floor, heel: floor, flat_palm: floor}
+    root: {flexion: 3.5}
+    pelvis: {flexion: 51.4}
     spine: {flexion: [9, 9, 8, 6, 4]}
-    thigh: {flexion: 137.68, abduction: 58}
-    upper_arm: {flexion: 153.3}
-  # Low lunge on both feet, right leg in front: the front foot flat under a shin that leans a little forward, the thigh
-  # level, the back leg long behind with the knee 21 cm off the floor, the back foot on its ball with the toes flat on the
-  # floor (the toes near their limit), the pelvis tipped forward with the back leg, whose hip goes back 30, the trunk
-  # upright above it, the feet a hip's width apart. The hip flexors of the back leg are stretched (ADR 11); the centre of
-  # mass lies over the feet (ADR 20). The angles with decimals are fitted to the holds.
+    scapula: {protraction: -6.5, elevation: -2.7}
+    upper_arm: {flexion: 150.1, abduction: 4, rotation: -59.4}
+    forearm: {flexion: 12.2}
+    radius: {supination: -122.4}
+    hand: {flexion: -27.6, deviation: 13.8}
+    thigh: {flexion: 137.6, abduction: 58}
+  # Lunge on the flat front foot and the ball of the back one, the front thigh level, the back knee bent just over the floor.
   deep_lunge:
     public: true
-    base: stand
-    hold: {heel_r: floor, ball_r: floor, ball_l: floor, toes_l: floor}
-    root: {flexion: -0.19, side_bend: -1.65}     # both feet on the floor; the spine keeps the chest upright over it
-    pelvis: {flexion: 26.8}
-    spine: {flexion: [-6, -6, -5.6, -3.8, -3.4], side_bend: [0.33, 0.33, 0.33, 0.33, 0.33]}
-    thigh_r: {flexion: 119.58, abduction: -3.56, rotation: 8.34}
-    shin_r: {flexion: 95.92, rotation: -11.32}
-    foot_r: {dorsiflexion: 6.062, inversion: 0.11}
-    thigh_l: {flexion: -29.49, abduction: -4.78, rotation: -10.92}
-    shin_l: {flexion: 24.222, rotation: -14.1}
-    foot_l: {dorsiflexion: 30.325, inversion: 15.23}
-    toes_l: {extension: 77}
-  # Chest stretch in a doorway: the right forearm upright on the frame, the arm swung back behind the body,
-  # the left arm hanging. The frame is not a prop.
+    hold: {heel_r: floor, ball_r: floor, ball_l: floor}
+    root: {flexion: 4.4}
+    spine: {flexion: 0.8}
+    neck: {flexion: -2.72}
+    upper_arm_r: {flexion: 10.51, abduction: -6.81, rotation: -1.05}
+    upper_arm_l: {flexion: 10.51, abduction: -9.72, rotation: -0.67}
+    forearm: {flexion: 8}
+    radius: {supination: -75}
+    thigh_r: {flexion: 88.43, abduction: 0.26, rotation: 5.57}
+    thigh_l: {flexion: -11.39, abduction: -0.32, rotation: 5.75}
+    shin_r: {flexion: 87.87, rotation: -27.13}
+    shin_l: {flexion: 79.41, rotation: -29.96}
+    foot_r: {dorsiflexion: 5.99, inversion: 1.45}
+    foot_l: {dorsiflexion: 35, inversion: 20.68}
+    toes_l: {extension: 78.74}
+  # Chest stretch in a doorway: the right palm and forearm on its frame, a step through it with the right foot, the left arm hanging.
   doorway_stretch:
     public: true
-    hang: [upper_arm_l]
-    upper_arm_r: {abduction: 80, horizontal: -40, rotation: 85}   # 80: the upper arm level
-    scapula_r: {protraction: -10}   # drawn back
-    forearm_r: {flexion: 90}
-    radius_r: {supination: -60}     # the palm on the frame
+    setup: doorway
+    hold: {heel: floor, ball: floor, flat_palm_r: {prop: frame, face: back}}
+    scapula_r: {protraction: -10.2}
+    upper_arm_r: {abduction: 80.56, horizontal: -38.87, rotation: 77.89}
+    upper_arm_l: {flexion: 2.1, abduction: -8.5, rotation: 0.1}
+    forearm_r: {flexion: 71.28}
     forearm_l: {flexion: 8}
+    radius_r: {supination: -34.01}
     radius_l: {supination: -75}
+    hand_r: {flexion: -9.7, deviation: -1.12}
+    fingers_01: {flexion: [-12, -12, -12, -12, 0, 0, 0, 0]}
+    thigh_r: {flexion: 19.04, abduction: -0.59, rotation: -1.72}
+    thigh_l: {flexion: -9.34, abduction: 3.89, rotation: -4.56}
+    shin_r: {flexion: 22.81}
+    shin_l: {flexion: 7.13}
+    foot_r: {dorsiflexion: 6.53, inversion: 4.2}
+    foot_l: {dorsiflexion: 21.14, inversion: 12.74}

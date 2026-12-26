@@ -121,7 +121,7 @@ def test_a_file_placed_by_gravity_passes_every_check_and_fails_by_the_balance_al
     assert not failed(results), results
     data = yaml.safe_load((DATA / "plumb.yaml").read_text())
     for spec in data["poses"].values():
-        spec.pop("plumb")
+        spec.pop("plumb", None)
     for spec in data["clips"].values():
         spec["keys"] = [key[:2] for key in spec["keys"]]
     (tmp_path / "written.yaml").write_text(yaml.safe_dump(data))

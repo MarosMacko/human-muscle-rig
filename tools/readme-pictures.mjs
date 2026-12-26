@@ -36,12 +36,12 @@ const FIGURES = [
   {
     word: "Activation",
     head: "plain",
-    pose: "library/basics.json/planche",
+    pose: "planche",
     view: [55, 18],
     use: true,
     stretched: true,
   },
-  { word: "Poses", head: "plain", pose: "library/basics.json/handstand", view: [30, 8] },
+  { word: "Poses", head: "plain", pose: "handstand", view: [30, 8] },
   { word: "Stretch", head: "plain", angles: FOLD, root: [0, 1, -0.95], view: [205, 10], stretched: true },
   { word: "X-ray", head: "plain", view: [195, 5], mode: "xray", opacity: 0.55, highlight: ["lower_back"] },
 ];

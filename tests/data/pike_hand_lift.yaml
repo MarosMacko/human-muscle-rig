@@ -1,13 +1,22 @@
-# A fixture, not an example (ADR 37): on hands and the balls of the feet with the arms reaching (`reach`, from
-# the pose `pike`), the hips fold further, so that the arms bend to keep the palms on the floor; there the right palm
+# A fixture, not an example (ADR 37): on hands and the balls of the feet with the arms reaching (`reach`), the
+# hips fold further, so that the arms bend to keep the palms on the floor; there the right palm
 # is let go, the hand lifted and set down again, and the figure goes back. In the frame the palm is let go the right
 # arm still reaches to it; from there it keeps the turn it had on top of the frame's own and lets it go as the keys
 # ease, by the next key. The feet stand wide, so that the palm and the balls left on the floor carry the figure.
 
 poses:
   pike_wide:                        # the feet set wide apart
-    base: pike
+    base: flat_hand
+    hold: {flat_palm: floor, ball: floor}
+    reach: [upper_arm]
+    root: {flexion: 125}
+    scapula: {protraction: 5}
+    upper_arm: {flexion: 153.4, abduction: 3.9, rotation: -33.2}
+    radius: {supination: -148}
+    hand: {flexion: -67.1, deviation: 11.3}
     thigh: {flexion: 100, abduction: 20, rotation: -14}
+    foot: {dorsiflexion: -20}
+    toes: {extension: 50}
   pike_folded:                      # the hips folded further: the arms bend to keep the palms where they are
     base: pike_wide
     thigh: {flexion: 105, abduction: 20, rotation: -12}

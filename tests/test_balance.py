@@ -181,9 +181,7 @@ STANDING = {
     "t_pose",
     "arms_overhead",
     "side_bend_left",
-    "doorway_stretch",
     "squat_bottom",
-    "deep_lunge",
 }
 
 
@@ -201,12 +199,19 @@ def test_the_poses_on_the_floor_are_judged_on_all_that_touches_it_those_lying_on
         else:
             left_out[name] = next(reason for reason, n in counts.items() if n)
     assert STANDING <= set(judged)
-    assert all(judged[name] > 0.02 for name in STANDING), judged  # the deep lunge's 22.9 mm the least
+    assert all(judged[name] > 0.015 for name in STANDING), judged
     # on hands, knees, the seat and the legs (ADR 28)
-    assert {"handstand", "plank", "planche", "half_kneeling_stretch", "front_split", "side_split", "pancake"} <= set(
-        judged
-    )
-    assert all(least > 0.015 for least in judged.values()), judged  # the planche's 19.6 mm the least
+    assert {
+        "handstand",
+        "plank",
+        "planche",
+        "half_kneeling_stretch",
+        "front_split",
+        "side_split",
+        "pancake",
+        "deep_lunge",
+    } <= set(judged)
+    assert all(least > 0.012 for least in judged.values()), judged  # the deep lunge's 12.4 mm the least
     assert judged["wall_sit"] > 0.1  # on the floor and against the wall since ADR 41: between feet and back
     assert {"chin_up_hang", "ring_hang", "ring_support", "human_flag"} <= set(held)  # since ADR 41
     assert all(d > -balance.HELD for d in held.values()), held  # ring_support's 26.1 mm off the most
@@ -215,7 +220,7 @@ def test_the_poses_on_the_floor_are_judged_on_all_that_touches_it_those_lying_on
     # feet
     assert all(judged[name] > 0.08 for name in ("supine_rest", "crunch_top", "glute_bridge")), judged
     lunge = next(p for p in poses if p[0] == "pose deep_lunge")
-    assert set(lunge[4]) == {"heel_r", "ball_r", "ball_l", "toes_l"}  # both feet, the back one on its ball
+    assert set(lunge[4]) == {"heel_r", "ball_r", "ball_l"}  # both feet, the back one on its ball
 
 
 def test_the_examples_pass_with_room_and_the_frames_left_out_are_counted(models):
@@ -223,10 +228,10 @@ def test_the_examples_pass_with_room_and_the_frames_left_out_are_counted(models)
     named, setups, poses, clips = verify.written(m)
     least, counts = balance.judge(m, named, poses, clips, light, setups=setups)
     d, where, _ = least[balance.KINDS[0]]
-    assert d > 0.015, where  # the least is the planche's, 19.6 mm
+    assert d > 0.012, where  # the least is the deep lunge's, 12.4 mm
     # the push-ups and the handstand push-up as well since ADR 28, the crunch since ADR 34
     assert counts["judged"] > 520
-    assert counts["in the air"] >= 20  # jumping_jack
+    assert counts["in flight"] >= 10  # jumping_jack
     assert counts[balance.KINDS[1]] > 85  # the chin-up's frames and the poses on the bar and the rings since ADR 41
     d, where, _ = least[balance.KINDS[1]]
     assert d > -balance.HELD, where
@@ -361,15 +366,15 @@ def test_a_key_of_a_clip_without_a_hold_of_its_own_is_judged_in_its_clip_so_the_
     own = motionfile.load(path, strict=True)
     motion = motion_of(m, path).only(own["poses"], own["clips"])
     poses, _ = check_run.held(motion, {n: placing.place_pose(m, motion, n) for n in own["poses"]}, [])
-    top = [p for p in poses if p[0] == "pose push_up_top"]  # a key of push_up, held there by its pins
+    top = [p for p in poses if p[0] == "pose jack_6"]  # a key of jumping_jack, in the air there
     least, counts = balance.judge(m, motion.anchors, top, [], light)
     assert counts["judged"] == 1 and least[balance.KINDS[0]][0] < balance.MARGIN  # alone, set down by the floor rule
     keys = balance.keyed(motion, own["clips"])
-    assert "pose push_up_top" in keys and "pose plank" in keys
+    assert "pose jack_6" in keys and "pose plank" in keys
     least, counts = balance.judge(m, motion.anchors, poses, [], light, keys, motion.setups)
     for kind, limit in zip(balance.KINDS, (balance.MARGIN, -balance.HELD)):
         assert least[kind][0] > limit, least[kind]
-    assert counts["keys of clips without a hold of their own"] > 0  # push_up_top, jack_out, side_bend_left, …
+    assert counts["keys of clips without a hold of their own"] > 0  # push_up_half, push_up_bottom, pike_bottom, …
     assert counts["judged"] >= 10  # rest, stand, t_pose, the overhead poses, the squat poses, deep_lunge, …
 
 

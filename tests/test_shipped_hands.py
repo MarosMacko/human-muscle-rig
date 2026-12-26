@@ -33,6 +33,20 @@ def test_the_rigs_places_lie_on_the_skin_and_face_out_of_it(m):
         assert (point - middle) @ np.asarray(anchor.facing) > 0, name
 
 
+def test_a_finger_held_beside_the_head_has_room_for_its_flesh(m):
+    sk, found = m.skeleton, anchors.load(m.skeleton)
+    rest = pose.world_matrices(sk, np.tile(pose.IDENTITY, (len(sk.names), 1)))
+
+    def off(name, joint):
+        """Metres from a place at rest to the nearest vertex of a joint."""
+        own = [layer.V[anchors.bound_to(layer, [sk.index(joint)])] for layer in m.layers.values()]
+        return np.linalg.norm(np.concatenate(own) - found[name].point(rest), axis=1).min()
+
+    for side in ("_r", "_l"):
+        assert off(f"fingertip{side}", f"middle_03{side}") < 0.001  # the end of the bone, which has no flesh here
+        assert 0.009 < off(f"head_side{side}", "head") < 0.013
+
+
 def test_the_back_of_the_upper_arm_stays_on_the_skin_with_the_elbow_bent_to_90(m):
     sk, back = m.skeleton, anchors.load(m.skeleton)["upper_arm_back_r"]
     moves = pose.Motion(sk, path=[])

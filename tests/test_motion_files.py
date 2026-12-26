@@ -305,6 +305,30 @@ def moves(body):
     return folder, sorted(folder.glob("*.json"))
 
 
+RELEASED = ROOT / "motion" / "released"  # the moves as the last release's model takes them, until this one is released
+
+
+@pytest.mark.parametrize("folder", [ROOT / "motion", *([RELEASED] if RELEASED.exists() else [])], ids=lambda f: f.name)
+@pytest.mark.parametrize("body", BODIES)
+def test_every_clip_of_the_moves_has_its_frames_beside_it_and_the_folder_its_skeleton(folder, body):
+    folder = folder / ("" if body == BODIES[0] else body)
+    assert re.fullmatch(r"[0-9a-f]{64}\n", (folder / "skeleton.sha256").read_text())
+    clips = {f.stem: set(json.loads(f.read_text(encoding="utf-8"))["clips"]) for f in folder.glob("*.json")}
+    frames = {f.stem: {p.name.removesuffix(".json.deflate") for p in f.iterdir()} for f in folder.iterdir()
+              if f.is_dir() and f.name not in (*BODIES, RELEASED.name)}  # fmt: skip
+    assert clips and frames == clips
+
+
+@pytest.mark.skipif(not RELEASED.exists(), reason="the moves are made for the released model")
+def test_every_move_is_there_for_the_released_model_too():
+    def names(path):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {*data["clips"], *(name for name, spec in data["poses"].items() if not spec.get("step"))}
+
+    for path in sorted((ROOT / "motion").glob("*.json")):
+        assert names(path) <= names(RELEASED / path.name), path.name
+
+
 @pytest.mark.parametrize("body", BODIES)
 def test_the_frames_of_the_moves_were_baked_on_the_skeleton_that_is_built(body):
     # on another one the viewer leaves them out and places each clip itself, with no more than a line in its log
@@ -399,7 +423,7 @@ PASSING = {
                 "angles": {"upper_arm_r": {"flexion": 120}, "forearm_r": {"flexion": 20}, "spine": {"rotation": 3}}
             },
             # turned about the bar to hang under it with the elbows bent (ADR 41)
-            "low_hang": {"base": "chin_up_hang", "angles": {"forearm": {"flexion": 30}, "root": {"flexion": 9.1}}},
+            "low_hang": {"base": "chin_up_hang", "angles": {"forearm": {"flexion": 30}, "root": {"flexion": 2}}},
         }
     },
     "clips.json": {
@@ -408,7 +432,7 @@ PASSING = {
                 "loop": True,
                 "keys": [
                     {"time": 0, "pose": "plank"},
-                    {"time": 0.3, "pose": "push_up_top", "hold": PINNED},
+                    {"time": 0.3, "pose": "push_up_top", "hold": PINNED, "reach": ["upper_arm"]},
                     {"time": 2.5, "pose": "push_up_bottom"},
                     {"time": 4.0, "pose": "push_up_top"},
                 ],
