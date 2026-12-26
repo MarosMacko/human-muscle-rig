@@ -56,11 +56,6 @@ def _distances(x):
     return near * (near - 1) / np.maximum(slope, 1e-9), ball
 
 
-def distance(x):
-    """Signed distance to the eye at coordinates [x, y, z]."""
-    return np.minimum(*_distances(x))
-
-
 def _turned(radii, heights):
     """A surface of revolution about the eye's axis: rings of these radii at these heights, a point where one is 0."""
     x, y = shape()["globe"][0][:2]

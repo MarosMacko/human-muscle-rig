@@ -170,12 +170,6 @@ def ball(radius_vox):
     return x * x + y * y + z * z <= radius_vox * radius_vox
 
 
-def sample(field, grid, points, outside=0.0):
-    """Interpolate a grid at world points."""
-    idx = grid.index(points).T
-    return ndimage.map_coordinates(field, idx, order=1, mode="constant", cval=outside)
-
-
 # ------------------------------------------------------------------------------------------------- distances
 #
 # What scipy.ndimage gives, to the last bit, for lattices of up to a hundred million voxels: in threads, each over a

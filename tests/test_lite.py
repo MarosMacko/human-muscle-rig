@@ -46,13 +46,6 @@ def test_folds_that_met_at_an_edge_part_again(shift):
     assert np.isclose(meshops.volume(parted, faces), meshops.volume(*both), rtol=1e-3)
 
 
-def test_a_slit_cuts_a_solid_with_a_round_edge():
-    a, b = np.array([-3.0, -1.0, 0.0, 2.0]), np.array([-1.0, -1.0, -5.0, -9.0])
-    cut = closed.either(a, b, 1.0)
-    assert (cut >= np.maximum(a, b)).all() and np.allclose(cut[[0, 2, 3]], np.maximum(a, b)[[0, 2, 3]])
-    assert cut[1] == -0.75  # where the two are alike by a quarter of the blend
-
-
 def test_one_closed_surface(built):
     layer = built.layers["body"]
     V, F = meshops.weld(layer.V.astype(np.float64), layer.F.astype(np.int64))  # the copies at cell borders

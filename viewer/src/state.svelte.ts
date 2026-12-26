@@ -3,7 +3,7 @@ import { type Body, type BodyId, bodiesIn, rememberBody, startBody } from "./bod
 import { type DebugState, type Mark } from "./debug";
 import { FPS } from "./engine/keys";
 import type { Centre } from "./engine/mass";
-import { type Head, type Lang, type Mode, type Variant, type ViewSpec, choicesOf } from "./engine/meta";
+import { type Head, type Lang, type Mode, type Variant, type ViewSpec } from "./engine/meta";
 import * as model from "./engine/model";
 import type { Opened } from "./engine/motionfile";
 import { type CameraAction, type ScrollUse, type ViewNote, noteOf, sideOf } from "./engine/navigate";
@@ -103,8 +103,8 @@ export class Viewer {
   /** Roles set through `hmr.setRoles`: structure ids with their intensity, by role. */
   roles = $state.raw<Partial<Record<Role, Record<string, number>>>>({});
   layers = $state<Record<string, boolean>>({});
-  /** The full model's head with its face (`meta.face`), its hair as it is or cropped, or the plain one. */
-  head = $state<Head>(saved(HEAD_KEY, ["face", "cropped", "plain"], "face"));
+  /** The full model's head with its face (`meta.face`), or the plain one. */
+  head = $state<Head>(saved(HEAD_KEY, ["face", "plain"], "face"));
   /** The language chosen last time, else the browser's. */
   lang = $state<Lang>(saved(LANG_KEY, ["en", "de"], navigator.language.toLowerCase().startsWith("de") ? "de" : "en"));
   theme = $state<look.ThemeChoice>(look.startTheme());
@@ -367,7 +367,7 @@ export class Viewer {
     this.opacity = opacity;
     for (const figure of this.#figures()) {
       if (figure.models.lite) model.setMode(figure.models.lite, mode, opacity);
-      figure.applyLayers(); // the full model's: what a shown cover hides is left out in the normal view alone
+      figure.applyLayers(); // the full model's
     }
     this.#repaint();
   }
@@ -581,10 +581,9 @@ export class Viewer {
     if (shows.centre) this.setScene({ centre: shows.centre });
   }
 
-  // The layers of a first visit: the cover only when asked for.
+  // The layers of a first visit.
   #firstLayers(): Record<string, boolean> {
-    const { meta } = this.figure;
-    return Object.fromEntries(choicesOf(meta).map((l) => [l.id, meta.layers.includes(l)]));
+    return Object.fromEntries(this.figure.meta.layers.map((l) => [l.id, true]));
   }
 
   /**
@@ -643,16 +642,6 @@ export class Viewer {
   setLayers(flags: Record<string, boolean>) {
     for (const [id, on] of Object.entries(flags)) if (id in this.layers) this.layers[id] = !!on;
     for (const figure of this.#figures()) figure.applyLayers();
-    this.#repaint(); // the cells a shown cover hides
-    const cover = this.#coverShown();
-    if (cover.length)
-      void this.#want("cover", () => this.setLayers(Object.fromEntries(cover.map((id) => [id, false]))));
-    else this.#unwant("cover");
-  }
-
-  // The layers of the cover that are on.
-  #coverShown(): string[] {
-    return (this.figure.meta.cover?.layers ?? []).filter((l) => this.layers[l.id]).map((l) => l.id);
   }
 
   /** The full model's head; what the user chooses is remembered (`keep`), what a state says is not. */
@@ -1063,14 +1052,9 @@ export class Viewer {
     await pickers[variant]!.prepare(); // the other model's has the same
     // the first time they are drawn with takes long as well; no answer where the graphics card is taken away meanwhile
     await this.#cellSoon(this.paneUses[0], 0, 0, 0).catch(() => {});
-    await this.#prepareLayers(models.full!);
-    if (lite) await this.#view.prepare(model.sampleLayer(lite.doubleSided)); // it may still be on its way
-  }
-
-  // Those of a model's layers in each view mode.
-  async #prepareLayers(drawn: model.Model) {
     for (const way of ["opaque", "cutout", "depthOnly", "veil"] as const)
-      await this.#view.prepare(model.layersIn(drawn, (layer) => layer[way]));
+      await this.#view.prepare(model.layersIn(models.full!, (layer) => layer[way]));
+    if (lite) await this.#view.prepare(model.sampleLayer(lite.doubleSided)); // it may still be on its way
   }
 
   // A choice that takes a part of the figure which may be on its way (`Later`): `then` once every figure drawn has it.
@@ -1104,7 +1088,6 @@ export class Viewer {
     const parts: [Later, boolean][] = [
       ["lite", variant === "lite" || compare],
       ["face", head !== "plain"],
-      ["cover", this.#coverShown().length > 0],
     ];
     return parts.flatMap(([part, takes]) => (takes ? [part] : []));
   }
@@ -1232,11 +1215,7 @@ export class Viewer {
       record: (kind) => this.#history.record(kind),
       editing: () => this.editing && this.figure === figure,
       picker: (drawn) => createPicker(this.#view.renderer, this.#stage as THREE.Scene, drawn, parts.meta),
-      joined: (part) => {
-        this.#dress(figure);
-        // its morphs and what is drawn from both sides take programs of their own
-        if (part === "cover" && this.#runs) void this.#prepareLayers(figure.models.full!);
-      },
+      joined: () => this.#dress(figure),
     });
     maker = new ClipMaker(this, figure, { record: () => this.#history.record() });
     return { figure, maker, marks: [], left: null };

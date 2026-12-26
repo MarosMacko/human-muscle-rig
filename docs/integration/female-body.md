@@ -6,12 +6,12 @@ She has a full set of files of her own, `human-muscle-rig.female.glb`, `human-mu
 
 | The same on both bodies, by name or number | Each body's own: take it from its metadata |
 |---|---|
-| structure ids, names and groups, palette layout and cells, but `mammary_gland` and its group `breast`, hers alone | joint positions and the axes of some rotations |
-| face indices in the full model's four underlying layers (`bones`, `muscles`, `connective`, `shell`) | face indices in `skin`, `fat` and the lighter model, the lighter model's structures (`structures[].variants`) and its `patches` |
+| structure ids, names and groups, palette layout and cells | joint positions and the axes of some rotations |
+| face indices in the full model and its face | face indices in the lighter model, the lighter model's structures (`structures[].variants`) and its `patches` |
 | joint names and tree, `dof` names, `limits`, drivers | anchors' offsets, the balance's masses, the equipment's sizes and places |
 | the names of the example poses and clips | their rotations, root translations and holds, and every baked frame |
 
-Over the pectorals her skin and the chest's fat rise into breasts with the gland inside ([Fat](skin-and-face.md#fat)); the lighter model and the four layers beneath the cover have none. Her joints have the male figure's ranges.
+Her pectorals are bare, as his are: neither model has breasts. Her joints have the male figure's ranges.
 
 ## Motion belongs to a body
 

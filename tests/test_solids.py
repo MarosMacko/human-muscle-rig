@@ -8,7 +8,6 @@ from pipeline import meshops, solids, voxel
 from .shapes import sphere, with_blender
 
 GRID = solids.lattice([-0.02] * 3, [0.02] * 3)
-TILTED = np.linalg.qr(np.array([[1.0, 0.4, -0.2], [0.3, 1.0, 0.5], [-0.1, 0.2, 1.0]]))[0]  # three unit vectors
 
 
 def _ball(centre, radius):
@@ -18,44 +17,6 @@ def _ball(centre, radius):
 def _volume(field):
     """Of what a signed distance encloses; a voxel on the border counts by the share of it that lies within."""
     return float(np.clip(0.5 - field / GRID.h, 0, 1).sum()) * GRID.h**3
-
-
-def test_a_lattice_up_to_the_midline_ends_there():
-    whole, half = (solids.lattice([-0.0301, 0, 0], [0.01, 0.02, 0.02], midline=m) for m in (False, True))
-    assert whole.h == half.h == solids.FINE and whole.origin[0] < -0.0301
-    assert whole.centers(0)[-1] > 0.01 and half.centers(0)[-1] == -half.h / 2
-    assert whole.lo == half.lo and whole.shape[1:] == half.shape[1:]
-
-
-def test_a_cone_is_a_frustum_between_two_half_balls():
-    start, end, r0, r1 = np.array([-0.008, -0.004, 0.002]), np.array([0.007, 0.006, -0.003]), 0.008, 0.005
-    frustum = np.pi * np.linalg.norm(end - start) * (r0**2 + r0 * r1 + r1**2) / 3
-    assert _volume(solids.cone(GRID, start, end, r0, r1)) == pytest.approx(
-        frustum + 2 * np.pi * (r0**3 + r1**3) / 3, rel=0.01
-    )
-
-
-def test_a_cone_without_length_is_a_ball():
-    centre = np.array([0.003, -0.002, 0.001])
-    assert np.allclose(solids.cone(GRID, centre, centre + 1e-6, 0.009, 0.009), _ball(centre, 0.009), atol=2e-6)
-
-
-def test_an_ellipsoid_has_the_size_of_its_radii():
-    centre, radii = np.array([0.002, 0.001, -0.003]), np.array([0.005, 0.009, 0.013])
-    field = solids.ellipsoid(GRID, centre, radii, TILTED)
-    assert _volume(field) == pytest.approx(4 / 3 * np.pi * np.prod(radii), rel=0.01)
-    for axis, radius in zip(TILTED, radii):  # its tips lie along its own axes
-        inside, outside = (voxel.sample(field, GRID, [centre + axis * (radius + d)])[0] for d in (-0.001, 0.001))
-        assert inside < 0 < outside
-    assert np.allclose(solids.ellipsoid(GRID, centre, [0.009] * 3, TILTED), _ball(centre, 0.009), atol=2e-6)
-
-
-def test_an_ellipsoid_placed_on_the_source_goes_with_the_body():
-    radii = np.array([0.005, 0.007, 0.009])
-    carried = solids.ellipsoid(GRID, [0, 0.002, 0], radii, np.eye(3), lambda x: [v / 1.2 + 0.001 for v in x])
-    assert _volume(carried) == pytest.approx(4 / 3 * np.pi * np.prod(radii) * 1.2**3, rel=0.01)
-    inside = np.argwhere(carried < 0)
-    assert np.allclose(GRID.world(inside).mean(axis=0), (np.array([0, 0.002, 0]) - 0.001) * 1.2, atol=5e-5)
 
 
 def test_joining_adds_a_crease_and_nothing_else():

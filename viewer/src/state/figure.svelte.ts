@@ -13,7 +13,6 @@ import {
   type Clip,
   type Head,
   type Hold,
-  type Layer,
   type Meta,
   type Mode,
   type MotionFile,
@@ -24,7 +23,6 @@ import {
   type Use,
   type Variant,
   type Vec3,
-  layersOf,
 } from "../engine/meta";
 import { Mirror } from "../engine/mirror";
 import * as model from "../engine/model";
@@ -82,11 +80,11 @@ export interface FigureHooks {
   /** A picker for a model that joins it (`Later`), drawing the stage it is on. */
   picker?(model: model.Model): Picker;
   /** Something joined it. */
-  joined?(part: Later): void;
+  joined?(): void;
 }
 
 /** What a figure stands without in its first picture, each in a file of its own: it joins the figure later (`bring`). */
-export type Later = model.Beside["part"] | "lite" | "library";
+export type Later = "face" | "lite" | "library";
 
 /** What a body's figure is built from: its metadata, its models and equipment, and its motion files. */
 export interface FigureParts {
@@ -263,7 +261,7 @@ export class Figure {
         this.missing = others;
         this.applyLayers();
         this.repaint();
-        this.#hooks.joined?.(part);
+        this.#hooks.joined?.();
       },
       (error: Error) => {
         ended = true;
@@ -283,7 +281,7 @@ export class Figure {
 
   /** Layers from a file beside its own on its full model. */
   addBeside(beside: model.Beside, parts: THREE.SkinnedMesh[]) {
-    model.addBeside(this.models.full!, this.meta, beside, parts, this.palette, this.veilPalette);
+    model.addBeside(this.models.full!, beside, parts, this.palette, this.veilPalette);
     this.#deep = undefined;
   }
 
@@ -380,22 +378,15 @@ export class Figure {
     return this.#choices.otherSide ? this.#mirror.use(use) : use;
   }
 
-  /** Layers are the full model's; the lighter one is a single part. The comparison shows the full model whole, as the
-   * lighter one shows it: without its cover. */
+  /** Layers are the full model's; the lighter one is a single part. The comparison shows the full model whole. */
   applyLayers() {
     const layers = this.#choices.layers;
-    const own = new Set(this.meta.layers.map((l) => l.id));
-    const all = Object.fromEntries(Object.keys(layers).map((id) => [id, own.has(id)]));
-    const covered = this.#covered();
-    const shown = Object.fromEntries(Object.entries(layers).map(([id, on]) => [id, on && !covered.layers.has(id)]));
-    const on = this.compare ? all : shown;
+    const on = this.compare ? Object.fromEntries(Object.keys(layers).map((id) => [id, true])) : layers;
     const full = this.models.full!;
     model.leaveOut(full, this.meta, this.head, this.#hidden());
-    const taken = [...(this.meta.face?.layers ?? []), ...layersOf(this.meta)].filter((l) => l.with);
-    // of what goes with another layer, one part is the smooth head's and the others the face's
-    const goes = (l: Layer) => (this.head === "plain") === !!l.replaces && !!on[l.with!];
-    model.setLayerVisibility(full, { ...on, ...Object.fromEntries(taken.map((l) => [l.id, goes(l)])) });
-    model.setMode(full, this.#choices.mode, this.#choices.opacity, covered.cells.size > 0);
+    const face = (this.meta.face?.layers ?? []).map((l) => [l.id, this.head === "face" && !!on[l.with!]]);
+    model.setLayerVisibility(full, { ...on, ...Object.fromEntries(face) });
+    model.setMode(full, this.#choices.mode, this.#choices.opacity);
     this.#hooks.redraw();
   }
 
@@ -405,33 +396,6 @@ export class Figure {
     if (this.compare || !hidden.size) return new Set();
     const on = (this.meta.patches ?? []).filter((p) => hidden.has(this.cellOf.get(p.covering) ?? -1));
     return new Set([...hidden, ...on.map((p) => p.cell)]);
-  }
-
-  // What a shown cover hides in the normal view of the full model (docs/INTEGRATION.md "Skin and fat"), so that
-  // nothing comes through it as the figure moves: with the whole skin every other layer; with the fat the cells of the
-  // structures whose fat (`coveredBy`) is all shown, and the patch cells on them. What was taken away covers nothing.
-  #covered(): { layers: Set<string>; cells: Set<number> } {
-    const none = { layers: new Set<string>(), cells: new Set<number>() };
-    if (this.#choices.mode !== "normal" || this.variant === "lite" || this.compare) return none;
-    const there = (id: string) => this.#choices.layers[id] && !!this.models.full!.layers[id]; // it may still be on its way
-    const cover = (this.meta.cover?.layers ?? []).filter((l) => there(l.id)).map((l) => l.id);
-    const covers = this.meta.structures.filter((s) => cover.includes(s.layer));
-    const left = covers.filter((s) => !this.#choices.hidden.has(s.cell));
-    const all = (layer: string) => covers.every((s) => s.layer !== layer || left.includes(s));
-    if (cover.includes("skin") && all("skin")) {
-      return {
-        layers: new Set(layersOf(this.meta).flatMap((l) => (l.id === "skin" ? [] : [l.id]))),
-        cells: none.cells,
-      };
-    }
-    if (!cover.length) return none;
-    const shown = new Set(left.map((s) => s.id));
-    const hidden = new Set(
-      this.meta.structures.filter((s) => s.coveredBy?.every((id) => shown.has(id))).map((s) => s.id),
-    );
-    const cells = new Set(this.meta.structures.filter((s) => hidden.has(s.id)).map((s) => s.cell));
-    for (const p of this.meta.patches ?? []) if (hidden.has(p.covering)) cells.add(p.cell);
-    return { layers: none.layers, cells };
   }
 
   // ---- where it is and how much room it takes (state/framing.ts)
@@ -1049,8 +1013,8 @@ export class Figure {
     const skin = { positions: [] as number[], joints: [] as number[], weights: [] as number[] };
     const shown = this.currentPose();
     model.setPose(this.model, null, 0, null);
-    for (const [id, { mesh, cover }] of Object.entries(this.model.layers)) {
-      if (cover) continue; // the same contact surfaces as the pipeline, even when the cover is visible
+    for (const [id, { mesh, beside }] of Object.entries(this.model.layers)) {
+      if (beside) continue; // the same contact surfaces as the pipeline, even when the face is visible
       const bones = mesh.skeleton.bones.map((b) => this.rig.index.get(b.name)!);
       const { skinIndex, skinWeight } = mesh.geometry.attributes;
       model.skinnedPositions(this.model, id).forEach((p, i) => {
@@ -1244,12 +1208,11 @@ export class Figure {
     );
     const colored = roleColors(roles, atWork);
     const solidOnly = this.#choices.mode !== "normal";
-    const hidden = this.#covered().cells;
     const bared =
       this.variant === "full" && this.#hidden().size
         ? (this.#deep ??= model.deepCells(this.models.full!, this.meta))
         : undefined;
-    paintPalette(this.palette, this.meta, { highlight, colored, roles, atWork, solidOnly, hidden, bared });
+    paintPalette(this.palette, this.meta, { highlight, colored, roles, atWork, solidOnly, bared });
     paintPalette(this.veilPalette, this.meta, { highlight, colored, roles, atWork, copyPatches: solidOnly });
     for (const v of this.shown) this.pickers[v]!.sync(this.palette); // the hidden model has no pick
     this.#hooks.redraw();
@@ -1357,11 +1320,10 @@ export async function loadFigure(
     },
   };
   if (files.lite && !lighter) later.lite = async (figure, hears) => figure.addLite(await load("lite", hears));
-  for (const beside of model.besides(meta)) {
-    later[beside.part] = async (figure, hears) => {
-      const parts = await model.loadBeside(base, beside, hears, fetchFile(base + beside.file));
-      figure.addBeside(beside, parts);
-    };
+  if (meta.face) {
+    const face = { file: meta.face.files.glbMeshopt, layers: meta.face.layers };
+    later.face = async (figure, hears) =>
+      figure.addBeside(face, await model.loadBeside(base, face, hears, fetchFile(base + face.file)));
   }
   const figures = { full, ...(lighter && { lite: lighter }) };
   const drawn = { figures, setups, materials, palette, veilPalette, outline: Outline.of(full, meta) };

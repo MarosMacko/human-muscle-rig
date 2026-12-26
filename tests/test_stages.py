@@ -70,8 +70,8 @@ def repo(tmp_path):
 
 
 def ask(repo, code, **env):
-    """What this prints in a process of its own in the repository, without the cover only where `env` says so."""
-    env = {name: value for name, value in os.environ.items() if name != "PIPELINE_COVER"} | env
+    """What this prints in a process of its own in the repository."""
+    env = os.environ | env
     done = subprocess.run([sys.executable, "-c", code], cwd=repo, capture_output=True, text=True, env=env)
     assert not done.returncode, done.stderr
     return done.stdout.strip()
@@ -81,9 +81,9 @@ def stale(repo):
     return ask(repo, "from pipeline import kept, stages\nprint(kept.why('build', made=stages.built()))")
 
 
-def make(repo, **env):
+def make(repo):
     """Whether the build ran."""
-    return ask(repo, "from pipeline import stages\nprint(stages.build(lambda line: None))", **env)
+    return ask(repo, "from pipeline import stages\nprint(stages.build(lambda line: None))")
 
 
 def checks(repo):
@@ -135,16 +135,6 @@ def test_a_stage_after_the_build_stands_when_the_build_runs_again_and_writes_the
     edit(repo, "pipeline/shape.py", "return LIMIT * text.strip()", "return LIMIT * text.strip().upper()")
     make(repo)
     assert set(trace.changed(used)) == {"file unreleased/dist/model.json", "file build/release.pkl"}
-
-
-def test_a_build_without_the_cover_and_one_with_it_are_never_taken_for_each_other(repo):
-    edit(repo, "pipeline/build.py", "from . import shape", "from . import shape, stages")
-    read = '(RIG / "data.yaml").read_text())'
-    edit(repo, "pipeline/build.py", read, f'{read} + "+" * stages.COVERED')
-    for env, text in (({}, "aa+"), ({"PIPELINE_COVER": "0"}, "aa"), ({}, "aa+")):
-        assert make(repo, **env) == "True" and make(repo, **env) == "False"
-        assert (repo / "unreleased" / "dist" / "model.json").read_text() == text
-        assert ask(repo, "from pipeline import stages\nprint(stages.release_stands())") == "True"  # whichever it was
 
 
 VERIFY = """from pipeline import kept, stages, trace
@@ -295,7 +285,7 @@ def test_the_build_runs_again_when_code_that_ran_only_where_a_result_it_took_was
 
 
 def test_both_bodies_are_built_in_turn_by_one_beginning_up_to_one_that_fails(monkeypatch):
-    """Of two runs with --fresh the second made anew what the first had just made for it: the male model and skin."""
+    """Of two runs with --fresh the second made anew what the first had just made for it: the male model."""
     started, ends = [], iter([0, 3])
 
     def run(command):

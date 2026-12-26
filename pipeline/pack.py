@@ -1,6 +1,5 @@
 """What lies in which file of a release (ADR 45): the figure of muscles, bones and tendons with a smooth head; the face
-that can take that head's place; the fat, skin and hair that cover both, with the smooth head's skin; and the complete
-figure in one file. No face of the surface lies in two of the first three.
+that can take that head's place; and the complete figure, with its face, in one file.
 """
 
 import dataclasses
@@ -20,8 +19,8 @@ def _part(layer, mine, name):
 
 
 def of_face(instances):
-    """Those of `instances` in the face's file: what the smooth head stands for, but for what covers that."""
-    return [i for i in instances if i.structure.id in catalog.of_a_face() and i.structure.layer in model.LAYER_ORDER]
+    """Those of `instances` in the face's file: what the smooth head stands for."""
+    return [i for i in instances if i.structure.id in catalog.of_a_face()]
 
 
 def figure(full, head):
@@ -38,13 +37,3 @@ def face(full):
     parts = {name: np.isin(layer.cell, cells) for name, layer in full.layers.items()}
     layers = {FACE + name: _part(full.layers[name], mine, FACE + name) for name, mine in parts.items()}
     return model.Model(full.skeleton, layers)
-
-
-def over(cover, head):
-    """The fat, the skin and the hair, and the smooth head's skin."""
-    return model.Model(cover.skeleton, cover.layers | {"head_skin": head.layers["head_skin"]})
-
-
-def complete(full, cover):
-    """The full model with its face and all that covers it."""
-    return model.Model(full.skeleton, full.layers | cover.layers)

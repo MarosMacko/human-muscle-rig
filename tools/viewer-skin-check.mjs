@@ -7,9 +7,9 @@
 //                                                         of the figure, one for all layers of a frame, is judged
 //                                                         apart from the deviation left (tools/skin-deviation.mjs)
 //   node tools/viewer-skin-check.mjs --lite [--meshopt]   the lighter model's GLBs, against reference-lite.json
-//   node tools/viewer-skin-check.mjs --cover --meshopt    skin and fat on the full model, with their morphs, against
-//                                                         reference-cover.json; the file the viewer loads. The same
-//                                                         for the face (--face) and the complete model (--complete)
+//   node tools/viewer-skin-check.mjs --face --meshopt     the face beside the full model, against reference-face.json;
+//                                                         the file the viewer loads. The same for the complete model
+//                                                         (--complete)
 //
 // The viewer's own engine loads, poses and skins the file (viewer/src/engine/model.ts), here in Node: three.js works out
 // where a vertex goes in JavaScript, so that no browser and no build of the viewer take part.
@@ -29,7 +29,7 @@ const { addBeside, loadBeside, loadModel, setPose, skinnedPositions } = await im
 
 const meshopt = process.argv.includes("--meshopt");
 const lite = process.argv.includes("--lite");
-const beside = ["face", "cover", "complete"].find((of) => process.argv.includes(`--${of}`));
+const beside = ["face", "complete"].find((of) => process.argv.includes(`--${of}`));
 const of = lite ? "-lite" : beside ? `-${beside}` : "";
 const meta = JSON.parse(readFileSync(join(root, dist, `${name}.json`), "utf8"));
 const ref = JSON.parse(readFileSync(join(root, build, `verify/reference${of}.json`), "utf8"));
@@ -43,8 +43,8 @@ const file = beside ? meta[beside].files[meshopt ? "glbMeshopt" : "glb"] : own;
 if (beside) {
   // the complete model's parts have the names of the layers, and stand in for the figure's own here
   const layers = meta[beside].layers.map((layer, index) => (typeof layer === "string" ? { id: layer, index } : layer));
-  const parts = { file: urlOf(file), layers, morphs: beside === "face" ? [] : meta.cover.morphs };
-  addBeside(model, meta, parts, await loadBeside("", parts), null, null);
+  const parts = { file: urlOf(file), layers };
+  addBeside(model, parts, await loadBeside("", parts), null, null);
 }
 
 // the layers of a frame are measured together: the figure has one shift, and a layer off the others is deformation

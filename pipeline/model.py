@@ -8,7 +8,7 @@ from typing import NamedTuple
 import numpy as np
 from scipy.spatial import cKDTree
 
-from . import catalog, drape, geometry, kept, laid, lattice, meshops, parallel, rig, shade, skin, strung
+from . import catalog, geometry, kept, laid, lattice, meshops, parallel, pose, rig, shade, skin, strung
 from .paths import BODY, BUILD, build_of
 
 LAYER_ORDER = ("muscles", "bones", "connective", "shell")
@@ -18,9 +18,6 @@ LAYER_COLOR = {
     "bones": (232, 226, 205),
     "connective": (214, 219, 228),
     "shell": (150, 152, 158),  # the head: same grey as the muscles, so it does not read as a separate layer
-    "fat": (226, 196, 120),
-    "skin": (226, 184, 158),
-    "hair": (108, 76, 56),
 }
 PALETTE_ROWS = 8  # shade ramp per cell: row 0 darkest
 CELL_PX = 4
@@ -42,19 +39,6 @@ class Layer:
     F: np.ndarray  # (m, 3) uint32
     cell: np.ndarray  # (n,) uint16 palette cell of each vertex
     occlusion: np.ndarray  # (n,) float32
-    morphs: list = field(default_factory=list)
-
-
-@dataclass
-class Morph:
-    """How far points of a layer go at rest, before the joints turn them, times what a pose says by its `rule`: (joint,
-    another, row, column), the entry of the joint's rotation against the other's, less that at rest (morphs.py)."""
-
-    name: str
-    rule: tuple
-    points: np.ndarray  # (k,) uint32
-    moves: np.ndarray  # (k, 3) float32 metres
-    turns: np.ndarray  # (k, 3) float32, what their normals gain
 
 
 @dataclass
@@ -76,16 +60,10 @@ class Model:
     # {layer: which of its faces lie on the body's outside}, of a full model whose patches are cut (patches.apply): as
     # the lattice of the body they were cut on says; before, one has to ask that
     outside: dict = field(default_factory=dict)
-    structure_limb: np.ndarray | None = None  # lattice label to limb, retained for fitting the cover
 
     @property
     def triangles(self):
         return sum(len(layer.F) for layer in self.layers.values())
-
-    @property
-    def morphs(self):
-        """Those of its first layer that has any: the others have the same, in the same order, or none."""
-        return next((layer.morphs for layer in self.layers.values() if layer.morphs), [])
 
 
 def uv_for(cell, occlusion):
@@ -110,14 +88,6 @@ def palette_image(colors=None, lifted=()):
     row = np.arange(PALETTE_ROWS) / (PALETTE_ROWS - 1)
     image = np.repeat(cells[None, :, :], PALETTE_ROWS, axis=0)
     image[..., :3] *= (SHADE_MIN + (1 - SHADE_MIN) * row)[:, None, None]
-    for cell, (floor, into, start) in catalog.shades().items():
-        if cell in (colors or {}):
-            continue
-        floor = np.array(floor or (SHADE_MIN,) * 3)
-        image[:, cell, :3] = cells[cell, :3] * (floor + (1 - floor) * np.minimum(row / start, 1)[:, None])
-        if into is not None:
-            share = np.maximum(row - start, 0)[:, None] / (1 - start)
-            image[:, cell, :3] += share * (cells[into, :3] - image[:, cell, :3])
     if len(lifted):
         image[:, list(lifted), :3] = (
             cells[list(lifted), :3][None] * (ISOLATE_SHADE_MIN + (1 - ISOLATE_SHADE_MIN) * row)[:, None, None]
@@ -315,13 +285,13 @@ def _weights(structures, meshes, skeleton, log):
         """Weights of the points of a part as they are by now, a bone's or a soft structure's."""
         return np.tile(bone_weights[part], (len(V), 1)) if part in bone_weights else evened[part]
 
-    limbs, field_ = field_.structure_limb, None  # lets 0.7 GB go: the search takes a minute
+    field_ = None  # lets 0.7 GB go: the search takes a minute
     for name, spec in flat.get("sheets", {}).items():
         parts = [((sid, key), V, F) for sid in spec.get("muscles", [name]) for key, V, F in meshes[sid]]
         of = lambda ids: [(V, F, carried_by((sid, key), V)) for sid in ids for key, V, F in meshes[sid]]  # noqa: E731
         under, beside = of(spec["under"]), of(spec.get("beside", ()))
         W = np.concatenate([evened[part] for part, *_ in parts])
-        matrices = np.array([drape.matrices(skeleton, at) for at in ({}, *spec.get("poses", flat["poses"]))])
+        matrices = np.array([pose.matrices(skeleton, at) for at in ({}, *spec.get("poses", flat["poses"]))])
         bones_of = [*spec.get("begins", {}).get("from", ()), *(sid for end in spec["ends"] for sid in end["bones"])]
         ends = {sid: meshes[sid] for sid in bones_of}
         found = spec, [(V, F) for _, V, F in parts], W, under, ends, matrices, beside
@@ -341,14 +311,14 @@ def _weights(structures, meshes, skeleton, log):
                 if s.joints and s.id not in strings:  # the neighbours it was evened out with may follow others
                     W = skin.restrict(W, skin.allowed(skeleton, s), V)
             out[part] = skin.top_influences(W, skeleton.parents)
-    return out, limbs
+    return out
 
 
 def _assemble(log):
     structures, meshes, skeleton = catalog.load(), lattice.load_meshes(), rig.build()
     with parallel.threads(1) as pool:
         shaded = pool.submit(_shaded, log)
-        weights, limbs = _weights(structures, meshes, skeleton, log)
+        weights = _weights(structures, meshes, skeleton, log)
         ao, line = shaded.result()
     instances, pieces = _pieces(structures, meshes)
     moving = []
@@ -358,10 +328,10 @@ def _assemble(log):
             joints = np.where(own > 0, skeleton.mirror[joints], 0).astype(np.uint16)
         moving.append((piece.V, piece.N, piece.F, joints, own))
     # what a raised arm or a bent hip opens is no darker than it is there
-    opened = [drape.matrices(skeleton, spec) for spec in drape.load()["open"]]
+    opened = [pose.matrices(skeleton, spec) for spec in skeleton.config["opened"]]
     ao = np.minimum(ao + np.concatenate(shade.freed(moving, opened)), 1) * (1 - BORDER_STRENGTH * line)
 
-    model = Model(skeleton, instances=instances, structure_limb=limbs)
+    model = Model(skeleton, instances=instances)
     ao = np.split(ao, np.cumsum([len(piece.V) for piece in pieces])[:-1])
     for name in LAYER_ORDER:
         own = [k for k, piece in enumerate(pieces) if piece.structure.layer == name]

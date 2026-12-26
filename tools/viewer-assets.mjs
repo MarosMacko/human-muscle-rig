@@ -121,7 +121,7 @@ export function servedFiles(meta, name, { publish = false } = {}) {
   // the lighter model, when the metadata has one (its USDZ is not for the web)
   const lite = meta.variants?.lite?.files;
   if (lite) files.push(lite.glbMeshopt);
-  for (const beside of [meta.face, meta.cover]) if (beside) files.push(beside.files.glbMeshopt); // face, fat and skin
+  if (meta.face) files.push(meta.face.files.glbMeshopt);
   if (!publish) files.push(meta.files.glb, ...(lite ? [lite.glb] : []));
   // the examples as a motion file: what a file opened in the viewer builds on, and the legs of the examples that reach
   if (meta.files.motion) files.push(meta.files.motion);

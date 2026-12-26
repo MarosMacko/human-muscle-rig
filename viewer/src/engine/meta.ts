@@ -7,8 +7,8 @@ export type Lang = "en" | "de";
 export type Mode = "normal" | "xray" | "isolate";
 /** The full model, or the lighter one beside it (`Meta.variants`). */
 export type Variant = "full" | "lite";
-/** The full model's head: with its face (`Meta.face`), its hair as it is or cropped to the skin, or the plain, smooth one. */
-export type Head = "face" | "cropped" | "plain";
+/** The full model's head: with its face (`Meta.face`), or the plain, smooth one. */
+export type Head = "face" | "plain";
 
 export interface Names {
   en: string;
@@ -23,12 +23,8 @@ export interface Layer {
   /** Further ranges of its cells, each first and last, beside `cells`. */
   moreCells?: [number, number][];
   defaultColor: Rgb;
-  /** The layer it is shown with, where it is no choice of its own: a part of the face with its layer, the hair with the skin. */
+  /** The layer it is shown with, where it is no choice of its own: a part of the face with its layer. */
   with?: string;
-  /** The structures left out while it shows: the smooth head's skin has them. */
-  replaces?: string[];
-  /** Drawn from both sides: the hair, whose locks and lashes are single sheets. */
-  doubleSided?: boolean;
 }
 
 export interface Structure {
@@ -37,12 +33,8 @@ export interface Structure {
   layer: string;
   /** The part of the face's file that holds it (`Meta.face`). */
   part?: string;
-  /** The colour of its cell where it is not its layer's: the parts of the face, hair and nails. */
+  /** The colour of its cell where it is not its layer's: the parts of the eye. */
   defaultColor?: Rgb;
-  /** By channel, the share of its colour left where it is darkest, where that is not `Palette.shadeMin`. */
-  shadeMin?: Rgb;
-  /** From the share `from` of its shades up its colour passes into that of another structure. */
-  fades?: { into: string; from: number };
   side?: string;
   /** The same structure on the other side of the body. */
   mirror?: string;
@@ -52,8 +44,6 @@ export interface Structure {
   variants?: Variant[];
   /** Muscles and tendons that span a joint: their path from bone to bone (engine/stretch.ts). */
   attachments?: Attachment[];
-  /** What the fat hides at rest: the fat's structures over it, while all of them are shown it is left out. */
-  coveredBy?: string[];
 }
 
 /** A point of a path, `offset` from its joint at rest; `wraps`: the joints it turns round on its way there. */
@@ -212,22 +202,6 @@ export interface LiteVariant {
   layers: { id: string; index: number }[];
   modes: Mode[];
   doubleSided: boolean;
-}
-
-/** The skin and the fat beneath it, over the full model on the same skeleton: never what the figure stands on. */
-export interface Cover {
-  files: { glbMeshopt: string };
-  layers: Layer[];
-  morphs: MorphRule[];
-}
-
-/** How much of a morph target a pose takes: an entry of a joint's rotation as another sees it, less that at rest. */
-export interface MorphRule {
-  name: string;
-  joint: string;
-  against: string;
-  row: number;
-  column: number;
 }
 
 /** What makes the face, beside the figure on the same skeleton: each layer's share of it a part. */
@@ -452,7 +426,6 @@ export interface Meta {
   layers: Layer[];
   variants?: { lite?: LiteVariant };
   face?: Face;
-  cover?: Cover;
   patches?: Patch[];
   structures: Structure[];
   groups: Group[];
@@ -482,16 +455,8 @@ export interface ViewSpec {
   height: number;
 }
 
-/** The full model's layers, then those of the cover over them. */
-export const layersOf = (meta: Meta): Layer[] => [...meta.layers, ...(meta.cover?.layers ?? [])];
-
-/** The layers one can choose. */
-export const choicesOf = (meta: Meta): Layer[] => layersOf(meta).filter((l) => !l.with);
-
-/** The structures a head leaves out of the full model and what lies beside it. */
-export function withoutOn({ face, cover, structures }: Meta, head: Head): string[] {
+/** The structures a head leaves out of the full model. */
+export function withoutOn({ face, structures }: Meta, head: Head): string[] {
   if (!face) return [];
-  if (head !== "plain") return [...face.replaces, ...(head === "cropped" ? ["hair"] : [])];
-  const over = cover?.layers.flatMap((l) => l.replaces ?? []) ?? [];
-  return [...structures.filter((s) => s.part).map((s) => s.id), ...over];
+  return head === "face" ? face.replaces : structures.filter((s) => s.part).map((s) => s.id);
 }

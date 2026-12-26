@@ -22,8 +22,7 @@
 anchors:
   # The middle of a bar that the closed hand holds: in the hollow between the palm and the bent fingers.
   # Fitted with bar_grip for a bar of 14 mm radius, leaving room for the soft tissue of the closed hand.
-  # The same point holds the hand with or without the skin shown. Another bar or grip needs
-  # its own fit; the check "anchors and props" tells how far off it is.
+  # Another bar or grip needs its own fit; the check "anchors and props" tells how far off it is.
   palm:
     joint: hand
     at: [-0.0253, -0.0568, 0.0507]

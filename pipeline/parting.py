@@ -1,11 +1,10 @@
-"""Room for the skin between the hanging arm and the flank (ADR 44).
+"""Room between the hanging arm and the flank (ADR 9).
 
 The source lay with its arms against its body: under them triceps, biceps and coracobrachialis touch latissimus dorsi as
 far down as 150 mm below the shoulder's centre, and of what lies between them in a body, the skin of both with its fat,
-nothing is left. The skin could part arm and trunk only below that, twice as low as an armpit lies, and a raised arm
-spread it like a web. Here the two give way to each other as far as their skins need it: what lies at the sheet midway
-between them moves until it is ROOM away, what lies deeper moves less, nothing from REACH on, and no bone. At the
-armpit's fold and above it they stay together, as the tendons do that run from the one to the other.
+nothing is left. Here the two give way to each other: what lies at the sheet midway between them moves until it is ROOM
+away, what lies deeper moves less, nothing from REACH on, and no bone. At the armpit's fold and above it they stay
+together, as the tendons do that run from the one to the other.
 """
 
 import numpy as np
@@ -13,7 +12,7 @@ from scipy import ndimage
 
 from . import parallel, voxel
 
-ROOM = 0.0036  # metres from the sheet midway to the structures of either side, which cover_skin.py asks for
+ROOM = 0.0036  # metres from the sheet midway to the structures of either side
 REACH = 0.018  # metres from the sheet from which on nothing moves
 ENDS = 0.25, 0.32  # shares of the way from shoulder to elbow between which the room begins
 WHERE = 0.18, 0.75  # and those between which the two are looked at
@@ -138,7 +137,7 @@ def part(body, meshes, shoulder, elbow, log=print):
     arm = np.isin(body.label[block], arms)
     after = _Sheet(arm, (body.label[block] > 0) & ~arm, gives, h, wanted).lack
     log(
-        f"arm and flank parted for their skin: at most {most * 1000:.1f} mm a turn; short of {ROOM * 1000:.1f} mm by "
+        f"arm and flank parted: at most {most * 1000:.1f} mm a turn; short of {ROOM * 1000:.1f} mm by "
         f"{max(before) * 1000:.1f} mm before, {max(lack.max() for lack in after) * 1000:.1f} after"
     )
     return meshes

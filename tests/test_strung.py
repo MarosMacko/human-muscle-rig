@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy.spatial import cKDTree
 
-from pipeline import drape, pose, rig, strung
+from pipeline import pose, rig, strung
 from pipeline.paths import BODIES, build_of
 
 ANCHOR = np.array([0.0, 0.0, 0.0])  # where the muscle of the tests begins, on the blade
@@ -163,7 +163,7 @@ RAISED = {"up": (41, 57), "back": (2, 18), "in": (25, 51), "collar_back": (27, 5
 def girdle(built, **arm):
     """The angles of collarbone and blade against the trunk with the right arm raised so."""
     sk = built.skeleton
-    M = drape.matrices(sk, {"upper_arm_r": arm})
+    M = pose.matrices(sk, {"upper_arm_r": arm})
     trunk = np.linalg.inv(M[sk.index("spine_05")])
     bones, cell = built.layers["bones"], {i.id: i.cell for i in built.instances}
     blade, collar = (bones.V[bones.cell == cell[sid]].astype(float) for sid in ("scapula_r", "clavicle_r"))
@@ -202,7 +202,7 @@ def test_collarbone_and_blade_turn_with_the_arm_as_bone_pins_found_them(built):
 def test_the_shoulder_moves_with_the_raised_arm_as_far_as_in_a_body(built):
     """Arms overhead bring the shoulder up and a little in, and the collarbone stays on the blade."""
     sk = built.skeleton
-    M = drape.matrices(sk, {"upper_arm_r": {"flexion": 170}})
+    M = pose.matrices(sk, {"upper_arm_r": {"flexion": 170}})
     shoulder = sk.positions[sk.index("upper_arm_r")]
     move = (M[sk.index("scapula_r")] @ np.append(shoulder, 1))[:3] - shoulder
     assert 0.015 < move[0] < 0.045 and 0.035 < move[1] < 0.075 and abs(move[2]) < 0.02, move.round(3)
@@ -224,7 +224,7 @@ def test_the_shoulder_drawn_up_lifts_the_joint_and_leaves_the_arm_where_it_point
     )
     at = {}
     for up in (0, 21):
-        M = drape.matrices(sk, {"upper_arm": {"flexion": 160}, "shoulder": {"elevation": up}})
+        M = pose.matrices(sk, {"upper_arm": {"flexion": 160}, "shoulder": {"elevation": up}})
         at[up] = M, (M[arm] @ np.append(joint, 1))[:3] - joint
         ends = [
             (M[sk.index(j)] @ np.append(sk.positions[sk.index("acromion_r")], 1))[:3]
@@ -235,7 +235,7 @@ def test_the_shoulder_drawn_up_lifts_the_joint_and_leaves_the_arm_where_it_point
     assert 0.042 < at[21][1][1] / stature < 0.062, at[21][1]  # the centre 8 to 10 cm up in all
     assert np.allclose(at[21][0][arm][:3, :3], at[0][0][arm][:3, :3], atol=1e-9)
     # with the arm hanging it is a shrug: up, and a little forward and in
-    M = drape.matrices(sk, {"shoulder": {"elevation": 20}})
+    M = pose.matrices(sk, {"shoulder": {"elevation": 20}})
     move = (M[arm] @ np.append(joint, 1))[:3] - joint
     assert 0.015 < move[1] / stature < 0.035 and abs(move[2]) < 0.045
 
@@ -252,7 +252,7 @@ def test_no_strung_muscle_shows_the_ribs_through_it(built):
 
     sk = built.skeleton
     for arm in ({"flexion": 170}, {"abduction": 90}, {"abduction": 90, "horizontal": 100}, {"flexion": -50}):
-        M = drape.matrices(sk, {"upper_arm_r": arm})
+        M = pose.matrices(sk, {"upper_arm_r": arm})
         ribs = surface([mesh(sid, M) for sid in ("ribs_r", "intercostals_r")])
         tree = cKDTree(ribs[0])
         for sid in ("latissimus_dorsi_r", "trapezius_lower_r"):
@@ -277,5 +277,5 @@ def test_the_upper_chest_keeps_its_outer_side_out_with_the_arms_raised(built):
 
     rest = facing(layer.V.astype(float))
     for arm in ({"flexion": 135}, {"flexion": 180}, {"abduction": 165, "rotation": 60}):
-        raised = facing(pose.skin(layer.V, layer.joints, layer.weights, drape.matrices(sk, {"upper_arm_r": arm})))
+        raised = facing(pose.skin(layer.V, layer.joints, layer.weights, pose.matrices(sk, {"upper_arm_r": arm})))
         assert raised @ rest > 0.25, (arm, round(float(raised @ rest), 2))  # rolled over it came to -0.24 to 0.12

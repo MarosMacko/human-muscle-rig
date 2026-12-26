@@ -24,7 +24,7 @@ from . import (
     stretch,
     tables,
 )
-from .paths import BODY, CARRIED, RIG, ROOT, complete_files, cover_files, face_files, lite_files
+from .paths import BODY, CARRIED, RIG, ROOT, complete_files, face_files, lite_files
 
 SIDE = {"r": "right", "l": "left", "m": "midline"}
 ROLES = ("drives", "assists", "holds")  # the roles `use` gives; `stretched` comes from the pose
@@ -164,7 +164,6 @@ def _layers(m):
             "cells": [first, last - 1],
             **({"moreCells": [[lo, hi - 1] for lo, hi in more]} if more else {}),
             **({"with": shown_with} if shown_with else {}),
-            **({"doubleSided": True} if name in export_glb.BOTH_SIDES else {}),
             "triangles": len(layer.F),
         })  # fmt: skip
     return found
@@ -175,18 +174,16 @@ def build(m, clips, starts, info, motion, attachments=None, lite=None, patches=(
 
     `lite` (a model.Model with one layer, `body`) adds `variants.lite` and `variants` on the structures;
     `patches` (dicts with cell, covering, deep and variants) adds `patches`; `release` (build.Release) says what lies in
-    which file (pack.py): it adds `face`, `cover` and `complete`, the cover's structures and the smooth head, `part` of
-    the structures in the face's file and `coveredBy` of those the fat hides (cover.coverage). Without these, the output
-    is that of the model `m` alone.
+    which file (pack.py): it adds `face` and `complete`, the smooth head and `part` of the structures in the
+    face's file. Without these, the output is that of the model `m` alone.
     """
     sk = m.skeleton
     attachments = attachments or {}
     groups = catalog.groups()
     known_groups = {g["id"] for g in groups}
     structures = []
-    cover = release.cover if release else None
-    smooth = [i for i in release.head.instances if i.structure.layer == "shell"] if release else []
-    own = m.instances + smooth + (cover.instances if cover else [])
+    smooth = release.head.instances if release else []
+    own = m.instances + smooth
     apart = {i.id: pack.FACE + i.structure.layer for i in pack.of_face(m.instances)} if release else {}
     full_ids = {i.id for i in own}
     lite_instances = lite.instances if lite else []
@@ -207,8 +204,6 @@ def build(m, clips, starts, info, motion, attachments=None, lite=None, patches=(
             "group": s.group,
             "names": s.names,
             **({"defaultColor": list(s.color)} if s.color else {}),
-            **({"shadeMin": list(s.shade)} if s.shade else {}),
-            **({"fades": {"into": s.fades[0], "from": s.fades[1]}} if s.fades else {}),
             "origin": "generated" if not s.parts else ("mixed" if s.generate else "bodyparts3d"),
             "fma": _fma(s, inst.side),
             "triangles": inst.triangles,
@@ -222,8 +217,6 @@ def build(m, clips, starts, info, motion, attachments=None, lite=None, patches=(
             entry["surface"] = [cover for cover, _ in surfaces[inst.id]]
         if inst.id in attachments:
             entry["attachments"] = attachments[inst.id]
-        if cover and inst.id in cover.covered:
-            entry["coveredBy"] = cover.covered[inst.id]
         structures.append(entry)
     paths = export_usd.joint_paths(sk)
     ranges = limits.load(sk)
@@ -323,26 +316,11 @@ def build(m, clips, starts, info, motion, attachments=None, lite=None, patches=(
     if release:
         name = info["name"]
         data["face"] = {"files": face_files(name), "layers": _layers(release.face), "replaces": [i.id for i in smooth]}
-    if cover:
-        over = _layers(release.over)
-        for layer in over:
-            if layer["id"] == "head_skin":
-                layer["replaces"] = [i.id for i in cover.instances if i.structure.id in catalog.of_a_face()]
-        data["cover"] = {
-            "files": cover_files(name),
-            "layers": over,
-            "morphs": [_morph(morph, sk.names) for morph in cover.morphs],
-        }
-        data["complete"] = {"files": complete_files(name), "layers": list(release.complete.layers)}
+        data["complete"] = {"files": complete_files(name), "layers": list(release.full.layers)}
     if patches:
         keys = ("cell", "covering", "deep", "variants")
         data["patches"] = [{k: p[k] for k in keys} for p in patches]
     return data
-
-
-def _morph(morph, joints):
-    joint, other, row, column = morph.rule
-    return {"name": morph.name, "joint": joints[joint], "against": joints[other], "row": row, "column": column}
 
 
 def validate(data):
@@ -360,16 +338,11 @@ def validate(data):
         if not set(named) <= ids or len(named) != len(set(named)):
             raise ValueError(f"{name}: `use` names unknown structures or one twice")
     _validate_variants(data, ids)
-    face, cover = (data.get(key, {"layers": ()}) for key in ("face", "cover"))
-    for part in (face, *cover["layers"]):
-        if unknown := set(part.get("replaces", ())) - ids:
-            raise ValueError(f"`replaces`: {sorted(unknown)} are not structures")
+    face = data.get("face", {"layers": ()})
+    if unknown := set(face.get("replaces", ())) - ids:
+        raise ValueError(f"`replaces`: {sorted(unknown)} are not structures")
     if unknown := {s["part"] for s in data["structures"] if "part" in s} - {layer["id"] for layer in face["layers"]}:
         raise ValueError(f"`part`: {sorted(unknown)} are no parts of the face's file")
-    joints = {j["name"] for j in data["joints"]}
-    for morph in data.get("cover", {}).get("morphs", ()):
-        if not {morph["joint"], morph["against"]} <= joints:
-            raise ValueError(f"cover: the morph {morph['name']} names joints that are not there")
     if data["compatibility"]["skeletonSha256"] != skeleton_key(data):
         raise ValueError("compatibility.skeletonSha256 is not the key of the joints, structures and anchors")
 
@@ -378,8 +351,7 @@ def _validate_variants(data, ids):
     """The lighter model and the patches: every variant is declared, every patch stands where it can be painted."""
     declared = {"full", *data.get("variants", {})}
     by_id = {s["id"]: s for s in data["structures"]}
-    layers = [*data["layers"], *data.get("cover", {}).get("layers", ())]
-    ranges = {layer["id"]: [layer["cells"], *layer.get("moreCells", ())] for layer in layers}
+    ranges = {layer["id"]: [layer["cells"], *layer.get("moreCells", ())] for layer in data["layers"]}
     used = {s["cell"] for s in data["structures"]}
     for s in data["structures"]:
         if not set(s.get("variants", ())) <= declared:

@@ -9,7 +9,6 @@ import {
   type Region,
   type Structure,
   type Variant,
-  layersOf,
   withoutOn,
 } from "./engine/meta";
 
@@ -100,7 +99,7 @@ export function sections(meta: Meta, views: GroupView[]): Section[] {
     kind: "region" as const,
     groups: views.filter((v) => v.layer === "muscles" && v.group.region === key),
   }));
-  const others = layersOf(meta)
+  const others = meta.layers
     .filter((l) => l.id !== "muscles")
     .map((l) => ({ key: l.id, kind: "layer" as const, groups: views.filter((v) => v.layer === l.id) }));
   return [...muscles, ...others].filter((s) => s.groups.length > 0);

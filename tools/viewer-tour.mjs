@@ -108,7 +108,7 @@ async function stepsBack(page) {
 async function startsAsLeft(page) {
   const heads = await page.evaluate(() => {
     const several = "head" in window.hmr.state();
-    if (several) localStorage.setItem("hmr.head", "cropped");
+    if (several) localStorage.setItem("hmr.head", "plain");
     localStorage.setItem("hmr.tab", "moves");
     return several;
   });
@@ -124,7 +124,7 @@ async function startsAsLeft(page) {
   await page.evaluate(() => window.hmr.ready);
   await drawn(page);
   const [{ head, rows }, all] = await page.evaluate(() => [window.first, window.rows()]);
-  if (heads && head !== "cropped") throw new Error("the first picture lacks the head chosen last time");
+  if (heads && head !== "plain") throw new Error("the first picture lacks the head chosen last time");
   if (!all || rows !== all) throw new Error(`the list shows ${rows} at first, then ${all}`);
 
   let arrive;

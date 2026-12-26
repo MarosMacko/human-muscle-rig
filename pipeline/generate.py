@@ -168,12 +168,6 @@ def _chin_line(body):
     return chin, nape
 
 
-def over_chin(body, points):
-    """Whether points lie above the plane from the chin to the base of the skull."""
-    chin, nape = _chin_line(body)
-    return points[:, 1] > chin[0] + (nape[0] - chin[0]) * (points[:, 2] - chin[1]) / (nape[1] - chin[1])
-
-
 def above_chin(body):
     """(the voxels above a plane from the chin to the base of the skull, the face among them: the front of the head
     above the mouth). The chin keeps its skin."""

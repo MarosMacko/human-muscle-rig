@@ -689,3 +689,10 @@ drivers:
   # with `of`. The collarbone follows the acromion, where it meets the shoulder blade.
   follow:
     - {joint: clavicle, of: scapula, at: {between: [scapula, clavicle]}}
+
+# The poses besides rest in which the shading is taken (model.py): what one of them opens, a resting limb or a muscle that
+# lies over it at rest does not darken.
+opened:
+  - {upper_arm: {abduction: 110}, thigh: {abduction: 45}}
+  - {upper_arm: {flexion: 160, rotation: -60}, shoulder: {elevation: 20}, thigh: {flexion: 90}}
+  - {upper_arm: {flexion: 90}, scapula: {protraction: 15}, thigh: {flexion: -20}}

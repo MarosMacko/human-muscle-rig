@@ -33,12 +33,7 @@ const UI = {
   layersShown: ["{shown} of {total}", "{shown} von {total}"],
   head: ["Head shape", "Kopfform"],
   headFace: ["Face", "Gesicht"],
-  headFaceNote: [
-    "The muscles of the face, the eyes, and with the skin a face and hair.",
-    "Die Muskeln des Gesichts, die Augen, und mit der Haut ein Gesicht und Haare.",
-  ],
-  headCropped: ["Cropped", "Geschoren"],
-  headCroppedNote: ["The same head, its hair cropped to the skin.", "Derselbe Kopf, die Haare ganz kurz geschoren."],
+  headFaceNote: ["The muscles of the face and the eyes.", "Die Muskeln des Gesichts und die Augen."],
   headPlain: ["Neutral", "Neutral"],
   headPlainNote: ["A smooth head without a face.", "Ein glatter Kopf ohne Gesicht."],
   sex: ["Sex", "Geschlecht"],
@@ -680,8 +675,6 @@ const LAYERS: Texts = {
   bones: ["Bones", "Knochen"],
   connective: ["Tendons and fasciae", "Sehnen und Faszien"],
   shell: ["Head", "Kopf"],
-  fat: ["Fat", "Fett"],
-  skin: ["Skin", "Haut"],
 };
 
 const REGIONS: Texts = {
@@ -898,7 +891,6 @@ const from = (table: Texts) => (lang: Lang, id: string) => table[id]?.[lang === 
 const LATER: Texts = {
   lite: ["Lighter model", "Leichteres Modell"],
   face: ["Face", "Gesicht"],
-  cover: ["Skin and fat", "Haut und Fett"],
   library: UI.library,
 };
 

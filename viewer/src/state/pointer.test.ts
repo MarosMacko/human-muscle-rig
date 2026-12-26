@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { cellOf, covered, meta, running, stubBrowser, viewer } from "./harness";
+import { cellOf, meta, running, stubBrowser, viewer } from "./harness";
 
 stubBrowser();
 
@@ -160,20 +160,16 @@ describe.skipIf(!meta)("the pointer on the figure", () => {
       const w = viewer(m);
       const { layers } = w.figures.full;
       const patches = m.patches!.filter((p) => p.variants.includes("full")).map((p) => p.cell);
-      for (const id of ["muscles", ...(covered ? ["head_skin"] : [])]) {
-        layers[id].mesh.geometry = faces([...inLayer(id === "muscles" ? id : "skin"), ...(id === "muscles" ? patches : [])]); // prettier-ignore
-      }
-      const drawn = (id = "muscles") => {
-        const { index, attributes } = layers[id].mesh.geometry;
+      layers.muscles.mesh.geometry = faces([...inLayer("muscles"), ...patches]);
+      const drawn = () => {
+        const { index, attributes } = layers.muscles.mesh.geometry;
         return new Set([...index!.array].map((i) => Math.floor(attributes.uv.getX(i) * CELLS)));
       };
       const pixel = (cell: number) => [...(w.palette.image.data as Uint8Array).slice(4 * cell * cellPixels, 4 * cell * cellPixels + 4)]; // prettier-ignore
       return {
         ...w,
-        layers,
         drawn,
         darkest: (cell: number) => pixel(cell)[0],
-        alpha: (cell: number) => pixel(cell)[3],
       };
     };
     expect(width).toBe(CELLS * cellPixels);
@@ -190,28 +186,6 @@ describe.skipIf(!meta)("the pointer on the figure", () => {
       expect(darkest(belly)).toBe(other);
       v.showAll();
       expect([drawn(), darkest(deep)]).toEqual([all, dark]);
-    });
-
-    it.skipIf(!covered)("shows what lay under the skin and the fat", () => {
-      const { v, layers, alpha } = full();
-      const muscle = m.structures.find((s) => s.layer === "muscles" && s.coveredBy?.length)!;
-      v.setLayers({ skin: true });
-      expect(layers.muscles.visible).toBe(false); // the skin lies over all of it
-      v.hide([cellOf(m, "skin")]);
-      expect(layers.muscles.visible).toBe(true);
-      v.setLayers({ skin: false, fat: true });
-      expect(alpha(muscle.cell)).toBe(0);
-      v.hide(muscle.coveredBy!.map((id) => cellOf(m, id)));
-      expect(alpha(muscle.cell)).toBe(255);
-    });
-
-    it.skipIf(!covered)("takes the plain head away too, which stands for the one with a face", () => {
-      const { v, drawn } = full();
-      const head = cellOf(m, "skin"); // whose paint its skin takes
-      v.setHead("plain", false);
-      expect(drawn("head_skin").has(head)).toBe(true);
-      v.hide([head]);
-      expect(drawn("head_skin").has(head)).toBe(false);
     });
 
     it("leaves the pose alone as it is undone", () => {

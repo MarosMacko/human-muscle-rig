@@ -77,7 +77,6 @@ lids:                      # of the right eye (pipeline/lids.py): outwards from 
   upper: [-1.0, 4.2]       # where a margin stands furthest from the line between them. RAN: 3.7 (0.8) over the middle of
   lower: [2.0, -5.9]       # the pupil and 5.6 (0.8) under it; so the upper lid covers 1.9 mm of the iris and the lower
                            # touches its edge
-  caruncle: 3.4            # how far the red flesh reaches from the inner corner over the eye
 
 ear: {skin: 0.9, lobule_below: 1490}       # the skin over the cartilage of the ear; the lobule has none
 

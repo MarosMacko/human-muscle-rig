@@ -140,15 +140,6 @@ def write(path, m, clips, info, rest_frame=True, animated=True):
                     offsets[0] = sk.offsets[0] + clip["root_translation"][f]
                     rotations.Set(_quats(clip["rotations"][f]), start + f)
                     translations.Set(_vec3(offsets), start + f)
-            if m.morphs:  # what the poses take of the skin's blend shapes
-                anim.CreateBlendShapesAttr([morph.name for morph in m.morphs])
-                shares = anim.CreateBlendShapeWeightsAttr()
-                if rest_frame:
-                    shares.Set(Vt.FloatArray(len(m.morphs)), 0)
-                for clip, start in zip(clips, starts):
-                    taken = pose.clip_weights(sk, clip, m.morphs).astype(np.float32)
-                    for f in frames_needed(clip):
-                        shares.Set(Vt.FloatArray.FromNumpy(taken[f]), start + f)
             UsdSkel.BindingAPI.Apply(skel.GetPrim()).CreateAnimationSourceRel().SetTargets([anim.GetPath()])
 
         for name, layer in m.layers.items():
@@ -176,14 +167,6 @@ def write(path, m, clips, info, rest_frame=True, animated=True):
                 Vt.FloatArray.FromNumpy(layer.weights.astype(np.float32).reshape(-1))
             )
             binding.CreateGeomBindTransformAttr(Gf.Matrix4d(1.0))
-            blends = [UsdSkel.BlendShape.Define(stage, f"{prim}/{morph.name}") for morph in layer.morphs]
-            for blend, morph in zip(blends, layer.morphs):
-                blend.CreateOffsetsAttr(_vec3(morph.moves))
-                blend.CreateNormalOffsetsAttr(_vec3(morph.turns))
-                blend.CreatePointIndicesAttr(Vt.IntArray.FromNumpy(morph.points.astype(np.int32)))
-            if blends:
-                binding.CreateBlendShapesAttr([morph.name for morph in layer.morphs])
-                binding.CreateBlendShapeTargetsRel().SetTargets([blend.GetPath() for blend in blends])
 
             base = f"/Figure/Materials/{export_glb.LAYER_PRIM[name]}"
             material = UsdShade.Material.Define(stage, base)

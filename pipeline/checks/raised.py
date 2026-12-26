@@ -4,9 +4,15 @@ in an opening are met from outside; and it limits only the examples, not the end
 
 import numpy as np
 
-from .. import drape, meshops, pose, rays
-from .cover import ARMS
+from .. import meshops, pose, rays
 
+# both arms raised, forwards and out to the side, to the end; sideways they have to turn out from about 120 degrees on
+# (`arm_turn` in rig/limits.yaml)
+ARMS = {
+    " ".join(f"{rotation} {angle}" for rotation, angle in arm.items()): arm
+    for arm in ({"flexion": 120}, {"flexion": 150}, {"flexion": 180}, {"abduction": 120},
+                {"abduction": 150, "rotation": 45}, {"abduction": 170, "rotation": 55})
+}  # fmt: skip
 BEHIND = ({"azimuth": 150, "elevation": 0}, {"azimuth": 180, "elevation": 0}, {"azimuth": 210, "elevation": 0},
           {"azimuth": 180, "elevation": 25})  # fmt: skip
 STEP = 0.004  # metres between the rays
@@ -36,7 +42,7 @@ def measure(m, arm):
     edges it folds over CREASE."""
     sk = m.skeleton
     layers = [layer for name, layer in m.layers.items() if name != "shell"]
-    matrices = drape.matrices(sk, {"upper_arm": arm})
+    matrices = pose.matrices(sk, {"upper_arm": arm})
     V, F = meshops.merge([(layer.V.astype(float), layer.F.astype(np.int64)) for layer in layers])
     P = np.concatenate([pose.skin(la.V.astype(float), la.joints, la.weights, matrices) for la in layers])
     cell = np.concatenate([layer.cell[layer.F[:, 0]] for layer in layers])

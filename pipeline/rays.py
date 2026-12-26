@@ -206,7 +206,7 @@ def see_through(V, F, fronts=True):
     from (VIEWED), and faces met first from the front over all directions). Without `fronts` only the viewed
     directions are cast and the faces are None. Where more than DOUBT are met from behind, near the limits, it is told
     by rays FINE_STEP apart what share they are."""
-    from . import gpu  # here, not above: the lighter model and the cover, made with first_hits, would be made anew
+    from . import gpu  # here, not above: the lighter model, made with first_hits, would be made anew
 
     back = hit = 0
     front = np.zeros(len(F), bool) if fronts else None

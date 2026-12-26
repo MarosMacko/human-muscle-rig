@@ -48,7 +48,6 @@ from .checks.colour import (  # noqa: F401
     role_shares,
     role_view,
 )
-from .checks.cover import check_cover, check_raised
 from .checks.files import (  # noqa: F401
     FILES,
     VALIDATOR,
@@ -172,10 +171,9 @@ def _usdz(variant):
     return DIST / FILES[variant]["usdz"]
 
 
-def _beside(*kinds, of=(metadata.face_files, metadata.cover_files, metadata.complete_files)):
-    """The files of these kinds (glb, usdz) that lie beside the figure's: face, cover and complete, as far as a build
-    has them."""
-    return [path for files in of for kind in kinds if (path := DIST / files(NAME)[kind]).exists()]
+def _beside(*kinds):
+    """The files of these kinds (glb, usdz) that lie beside the figure's: face and complete."""
+    return [DIST / files(NAME)[kind] for files in (metadata.face_files, metadata.complete_files) for kind in kinds]
 
 
 def _files(check):
@@ -207,15 +205,6 @@ def blender_import(source, values, variant="full"):
     if not source.blender:
         return None, "skipped: Blender checks run with --blender"
     return check_blender_import(variant)
-
-
-def covered(source, values):
-    return check_cover(source.release(), source.motion, values)
-
-
-def raised(source, values):
-    key = json.loads(_meta().read_text())["compatibility"]["skeletonSha256"]
-    return check_raised(source.release(), source.motion, key)
 
 
 def shoulders(source, values):
@@ -288,20 +277,16 @@ def _lite(check):
     return partial(check, variant="lite")
 
 
-def _outside(name, check, *reads, cover=False):
+def _outside(name, check, *reads):
     """A FileCheck of what the checks outside Python `reads` (runtime.py) wrote, judged only where they passed on these
-    files: else what lies there is an older build's, or a tool's that stopped. `cover`: of files that only a build with
-    the skin and the fat has."""
-    without = lambda: cover and "cover" not in _metadata()  # noqa: E731
+    files: else what lies there is an older build's, or a tool's that stopped."""
 
     def judged(source, values):
-        if without():
-            return None, "none: without the cover"
         if lacking := source.lacking(reads):
             return False if source.ran else None, f"not passed on these files: {', '.join(lacking)}"
         return check(source, values)
 
-    return FileCheck(name, judged, lambda source: (source.lacking(reads), without()), runtime=True)
+    return FileCheck(name, judged, lambda source: (source.lacking(reads),), runtime=True)
 
 
 RENDERERS = ("web-shots", "realitykit", "realitykit-lite")  # the checks outside Python that render the shots
@@ -328,11 +313,7 @@ def _table():
             "OpenUSD skinning", _files(check_usd_skinning), lambda s: (_usdz("full"), _meta(), _reference("full"))
         ),
         FileCheck("files beside the figure", beside, lambda s: (_meta(), _glb("full"), *_beside("glb", "usdz"))),
-        FileCheck(
-            "smooth head",
-            smooth_head,
-            lambda s: (_meta(), _glb("full"), *_beside("glb", "usdz", of=(metadata.cover_files,))),
-        ),
+        FileCheck("smooth head", smooth_head, lambda s: (_meta(), _glb("full"))),
         FileCheck("setup files", setup_files, lambda s: (_meta(), *s.setup_paths("glb"), *s.setup_paths("usdz"))),
         FileCheck("Blender import skinning", blender_import, lambda s: (_glb("full"), _reference("full"), s.blender)),
         "deformation",
@@ -340,8 +321,6 @@ def _table():
         "broad muscles lie close",
         "limbs out of the trunk",
         FileCheck("muscles of raised arms", shoulders),
-        FileCheck("skin and fat cover", covered),
-        FileCheck("skin of raised arms", raised),
         FileCheck("limits hold", limits_hold),
         "anchors and props",
         "grip on a bar",
@@ -410,20 +389,10 @@ def _table():
             "web-skin-face",
         ),
         _outside(
-            "three.js skinning, cover meshopt",
-            partial(three_js, report="web-skin-check-cover-meshopt.json"),
-            "web-skin-cover",
-            cover=True,
-        ),
-        _outside(
-            "three.js skinning, complete",
-            partial(three_js, report="web-skin-check-complete.json"),
-            "web-skin-complete",
-            cover=True,
+            "three.js skinning, complete", partial(three_js, report="web-skin-check-complete.json"), "web-skin-complete"
         ),
         _outside("RealityKit", partial(realitykit, folder="realitykit"), "realitykit"),
         _outside("RealityKit, lite", partial(realitykit, folder="realitykit-lite"), "realitykit-lite"),
-        _outside("RealityKit, cover", partial(realitykit, folder="realitykit-cover"), "realitykit-cover", cover=True),
     )
 
 

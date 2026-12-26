@@ -17,7 +17,6 @@ from .paths import (
     NAME,
     ROOT,
     complete_files,
-    cover_files,
     face_files,
     lite_files,
 )
@@ -65,11 +64,6 @@ def node_version():
         return subprocess.run(["node", "--version"], capture_output=True, text=True).stdout.strip()
     except OSError:
         return None
-
-
-def covered():
-    """Whether the files have the skin and the fat, which a build with `--no-cover` lacks."""
-    return "cover" in _read_meta()
 
 
 def _read_meta():
@@ -182,7 +176,7 @@ def _web():
                     DIST / f"{NAME}.meshopt.glb",
                     DIST / lighter["glb"],
                     DIST / lighter["glbMeshopt"],
-                    *(DIST / files(NAME)["glbMeshopt"] for files in (face_files, cover_files)),
+                    DIST / face_files(NAME)["glbMeshopt"],
                 ),
                 *_setup_files("glb"),
             ),
@@ -200,28 +194,19 @@ def _web():
             "reference-lite.json",
             "web-skin-check-lite-meshopt.json",
         ),
-        *(
-            skin_task(
-                f"web-skin-{of}",
-                (f"--{of}", "--meshopt"),
-                files(NAME)["glbMeshopt"],
-                f"reference-{of}.json",
-                f"web-skin-check-{of}-meshopt.json",
-            )
-            for of, files in (("face", face_files), *([("cover", cover_files)] if covered() else []))
+        skin_task(
+            "web-skin-face",
+            ("--face", "--meshopt"),
+            face_files(NAME)["glbMeshopt"],
+            "reference-face.json",
+            "web-skin-check-face-meshopt.json",
         ),
-        *(
-            [
-                skin_task(
-                    "web-skin-complete",
-                    ("--complete",),
-                    complete_files(NAME)["glb"],
-                    "reference-complete.json",
-                    "web-skin-check-complete.json",
-                )
-            ]
-            if covered()
-            else []
+        skin_task(
+            "web-skin-complete",
+            ("--complete",),
+            complete_files(NAME)["glb"],
+            "reference-complete.json",
+            "web-skin-check-complete.json",
         ),
     ]
 
@@ -240,21 +225,20 @@ def _checker():
 
 
 def _realitykit():
-    """RealityKit load, clip and render checks of both models' USDZ and of the cover's morphs, as tasks (`_task`); none
-    but on macOS."""
+    """RealityKit load, clip and render checks of both models' USDZ, as tasks (`_task`); none but on macOS."""
     if platform.system() != "Darwin":
         return []
     binary, sources, script = _checker()
     meta, fixtures = DIST / f"{NAME}.json", BUILD / "verify"
-    lighter, cover = lite_files(NAME), DIST / cover_files(NAME)["usdz"]
+    lighter = lite_files(NAME)
     macos = platform.mac_ver()[0]
     rk_files = [
         *sources,
         *_existing(script, meta, fixtures / "shots.json", fixtures / "baked.json"),
         *_rk_release_files(),
     ]
-    full_out, lite_out, cover_out = (fixtures / f"realitykit{of}" for of in ("", "-lite", "-cover"))
-    tasks = [
+    full_out, lite_out = fixtures / "realitykit", fixtures / "realitykit-lite"
+    return [
         _task(
             "realitykit",
             [binary, DIST / f"{NAME}.usdz", meta, fixtures, full_out],
@@ -272,15 +256,6 @@ def _realitykit():
             [lite_out / "rkcheck.json", *_shot_pngs(lite_out, ("lite",))],
         ),
     ]
-    if not covered():
-        return tasks
-    own = _task(
-        "realitykit-cover",
-        [binary, cover, meta, fixtures, cover_out, "--cover"],
-        (macos, *sources, *_existing(script, meta, cover, fixtures / "reference-cover.json")),
-        [cover_out / "rkcheck.json"],
-    )
-    return [*tasks, own]
 
 
 def built_checker():

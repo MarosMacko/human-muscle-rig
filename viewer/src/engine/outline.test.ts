@@ -8,7 +8,7 @@ import { Rig, fromRotations } from "./rig";
 
 // Two blocks on two joints, the upper one 1 m over the lower, as a skinned mesh whose bones have a scale of their own in,
 // as a compressed model's do.
-function blocks(cover = false) {
+function blocks(beside = false) {
   const bones = [new THREE.Bone(), new THREE.Bone()];
   bones.forEach((b, i) => (b.name = ["low", "high"][i]));
   bones[1].position.y = 1;
@@ -26,7 +26,7 @@ function blocks(cover = false) {
   const twice = new THREE.Matrix4().makeScale(2, 2, 2);
   const mesh = new THREE.SkinnedMesh(geometry);
   mesh.bind(new THREE.Skeleton(bones, bones.map((b) => b.matrixWorld.clone().invert().multiply(twice))), new THREE.Matrix4()); // prettier-ignore
-  return { scene, layers: { body: { mesh, cover } } } as unknown as Model;
+  return { scene, layers: { body: { mesh, beside } } } as unknown as Model;
 }
 const joint = (name: string, parent: string | null, y: number) => ({ name, parent, mirror: name, position: [0, y, 0], dof: { flexion: [1, 0, 0] } }); // prettier-ignore
 const TWO = { joints: [joint("low", null, 0), joint("high", "low", 1)], anchors: {} } as unknown as Meta;
@@ -56,7 +56,7 @@ describe("the outline of a figure", () => {
     expect(outline.thickness(1, new THREE.Vector3(0, 0.6, 0))).toBeCloseTo(Math.hypot(0.1, 0.1));
   });
 
-  it("leaves the cover out, and has some flesh round every joint where there is no skin to measure", () => {
+  it("leaves the face out, and has some flesh round every joint where there is no skin to measure", () => {
     expect(Outline.of(blocks(true), TWO).points(stood)).toEqual([]);
     const { min, max } = new THREE.Box3().setFromPoints(Outline.bare(TWO).points(stood));
     expect([min.x, max.y]).toEqual([expect.closeTo(-0.06), expect.closeTo(1.06)]);

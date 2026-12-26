@@ -30,7 +30,7 @@ For a clip:
 
 ## Surface points
 
-The floor rule and an anchor that rests on a plane with its surface (a region without a point, or a point with `within`) take the lowest of a set of surface points, which the file gives by a rule on the GLB instead of listing them. Face, skin and fat, in files of their own, are not among them. In each primitive of `human-muscle-rig.glb` (`layers[].index`), take the first `surfaces.vertices[layer]` vertices (the patches' copies follow them), with their `POSITION`, `JOINTS_0` and `WEIGHTS_0`.
+The floor rule and an anchor that rests on a plane with its surface (a region without a point, or a point with `within`) take the lowest of a set of surface points, which the file gives by a rule on the GLB instead of listing them. The face, in files of its own, is not among them. In each primitive of `human-muscle-rig.glb` (`layers[].index`), take the first `surfaces.vertices[layer]` vertices (the patches' copies follow them), with their `POSITION`, `JOINTS_0` and `WEIGHTS_0`.
 
 - the floor rule: every `floorStep`-th of them, from the first;
 - an anchor: those whose weights on the joints of its `region` add up to more than 0.5, and with `within`, of those the ones nearer than `within` metres to its point at rest (`position` of its joint plus `offset`).

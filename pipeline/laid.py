@@ -4,7 +4,7 @@ ADR 9): the broad ones round the shoulder, and tensor fasciae latae.
 A muscle strung between its ends (strung.py) runs in a straight line, and what lies on the way pushes a real one aside.
 Taken point by point, each as far along its line as it stays above the ribs, the latissimus followed the angle of the
 shoulder blade out to the side and stood off the back like a wing. Here the weights of all its points are found
-together, as the skin's are (drape.py): over a set of poses the muscle is a sheet, held at the bones of its ends, that
+together: over a set of poses the muscle is a sheet, held at the bones of its ends, that
 stretches as evenly as it can, keeps its volume, neither sinks into what is beneath it nor stands off it, and moves
 smoothly from point to point. Held to the distances to its other side instead, it did not tell a muscle from one turned
 inside out: of the deltoid's back 0.12 was left with the arm 130 degrees behind the body, of its middle part 0.39 with
@@ -17,7 +17,7 @@ import numpy as np
 from scipy import sparse
 from scipy.spatial import cKDTree
 
-from . import drape, meshops, native, parallel, strung, voxel
+from . import meshops, native, parallel, strung, voxel
 
 H = 0.004  # metres between the points of the lattice on which what is beneath is taken
 ROOM = 0.05  # metres of it round the muscle in all poses
@@ -314,7 +314,7 @@ class Fit:
                 second = 0.99 * second + 0.01 * (slope**2).mean(axis=1, keepdims=True)
                 rate = pace * (1 - 0.92 * k / steps) / (1 - 0.9**k)
                 new = w - rate * first / (np.sqrt(second / (1 - 0.99**k)) + 1e-10)
-                w[self.moves] = drape._simplex(np.where(may, new, -1e3))[self.moves]
+                w[self.moves] = _simplex(np.where(may, new, -1e3))[self.moves]
         return w
 
     def fitted(self):
@@ -331,9 +331,17 @@ class Fit:
             order = np.argsort(-much, axis=1, kind="stable")[:, :keep]
             may = np.zeros(w.shape, bool)
             np.put_along_axis(may, order, True, axis=1)
-            w = np.where(self.moves[:, None], drape._simplex(np.where(may, w, -1e3)), self.start)
+            w = np.where(self.moves[:, None], _simplex(np.where(may, w, -1e3)), self.start)
             w = self.descend(w, steps, PACE[1], may)
         return w
+
+
+def _simplex(W):
+    """The nearest weights that are not negative and sum to one, row by row."""
+    ordered = -np.sort(-W, axis=1)
+    over = np.cumsum(ordered, axis=1) - 1
+    count = (ordered * np.arange(1, W.shape[1] + 1) > over).sum(axis=1)
+    return np.maximum(W - (over[np.arange(len(W)), count - 1] / count)[:, None], 0)
 
 
 def turned(V, W, lies, there, ends, by):

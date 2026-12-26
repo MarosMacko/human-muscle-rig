@@ -366,10 +366,10 @@ def _cavities_and_contacts(body, occ, skeleton, structure_limb, log):
     return lattice.whole(cavity, occ.shape, COARSE), carve | lattice.whole(legs, occ.shape, COARSE)
 
 
-def limbs_of(body, skeleton, structure_limb, radii=None):
+def limbs_of(body, skeleton, structure_limb):
     """On the coarse lattice: the limb of every voxel, its structure's, else the nearest structure's (0 for the trunk,
     then the `limbs` of joints.yaml in their order), and of each limb (its name, where it is one piece with the trunk:
-    within `radii` ({limb: metres}) round its joint, else `joined` of joints.yaml)."""
+    within `joined` of joints.yaml round its joint)."""
     f = COARSE
     blocks, pads = lattice.blocks(body.label, COARSE)
     label = blocks[:, f // 2, :, f // 2, :, f // 2]
@@ -381,7 +381,7 @@ def limbs_of(body, skeleton, structure_limb, radii=None):
     x, y, z = np.meshgrid(*centres, indexing="ij", sparse=True)
     limbs = []
     for name, spec in skeleton.config["limbs"].items():
-        p, r = skeleton.positions[skeleton.index(name + "_r")], (radii or {}).get(name, spec["joined"])
+        p, r = skeleton.positions[skeleton.index(name + "_r")], spec["joined"]
         limbs.append((name, (x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2 < r**2))
     return limb, limbs
 

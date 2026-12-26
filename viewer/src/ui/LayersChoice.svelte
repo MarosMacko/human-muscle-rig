@@ -1,14 +1,12 @@
 <script lang="ts">
-  import { choicesOf } from "../engine/meta";
   import { layerName } from "../i18n";
   import type { Viewer } from "../state.svelte";
-  import Absent from "./Absent.svelte";
 
   // Which layers of the figure are drawn.
   let { viewer }: { viewer: Viewer } = $props();
 </script>
 
-{#each choicesOf(viewer.figure.meta) as l (l.id)}
+{#each viewer.figure.meta.layers as l (l.id)}
   <label class="option">
     <input
       class="check"
@@ -20,4 +18,3 @@
     {layerName(viewer.lang, l.id)}
   </label>
 {/each}
-<Absent {viewer} part="cover" />

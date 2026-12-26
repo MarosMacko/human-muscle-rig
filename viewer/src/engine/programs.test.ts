@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { meta } from "../state/harness";
 import type { Variant } from "./meta";
-import { type ModelLayer, addBeside, besides, loadBeside, loadModel, sampleLayer } from "./model";
+import { type ModelLayer, addBeside, loadBeside, loadModel, sampleLayer } from "./model";
 
 // What three.js tells programs apart by, of a mesh the viewer draws: one more of these is one more program.
 const kind = ({ geometry, material }: THREE.SkinnedMesh) => {
@@ -13,7 +13,6 @@ const kind = ({ geometry, material }: THREE.SkinnedMesh) => {
     ...{ type, side, transparent, cut: alphaTest > 0, map: map?.channel },
     own: (material as THREE.Material).customProgramCacheKey(),
     attributes: ["position", "normal", "tangent", "color"].filter((name) => name in geometry.attributes),
-    morphs: Object.keys(geometry.morphAttributes),
   };
 };
 
@@ -37,8 +36,10 @@ describe.skipIf(!meta)("the programs made while the model is on its way", () => 
       vi.stubGlobal("fetch", (url: string) => (url.startsWith("http") ? read(url) : fetch(url)));
       const palettes = [new THREE.Texture(), new THREE.Texture()] as const;
       const model = await loadModel(`http://rig/${file}`, meta!, ...palettes, variant);
-      const face = variant === "full" && besides(meta!).find((beside) => beside.part === "face");
-      if (face) addBeside(model, meta!, face, await loadBeside("http://rig/", face), ...palettes);
+      if (variant === "full" && meta!.face) {
+        const face = { file: meta!.face.files.glbMeshopt, layers: meta!.face.layers };
+        addBeside(model, face, await loadBeside("http://rig/", face), ...palettes);
+      }
       const drawn = ({ mesh, opaque }: ModelLayer) => new THREE.SkinnedMesh(mesh.geometry, opaque);
       const ahead = kind(sampleLayer(variant === "lite" && lite!.doubleSided));
       for (const layer of Object.values(model.layers)) expect(kind(drawn(layer)), layer.id).toEqual(ahead);

@@ -7,6 +7,11 @@ from pipeline import eyes, lattice, meshops
 from pipeline.paths import build_of
 
 
+def _off(V):
+    """Signed distance of points to the eye."""
+    return np.minimum(*eyes._distances(V.T))
+
+
 def _off_axis(V):
     return np.hypot(*(V - eyes.spec()["front"])[:, :2].T)
 
@@ -35,11 +40,11 @@ def test_the_distance_to_the_eye_is_that_to_its_nearest_place():
     V, F = eyes.meshes()["eyeball"]
     for off in (0.0, 0.001, 0.003):
         out = eyes.out_of(V, off)
-        assert np.allclose(eyes.distance(out.T), off, atol=0.03 * off + 1e-6)
+        assert np.allclose(_off(out), off, atol=0.03 * off + 1e-6)
         if off:  # moved no further than it had to
             assert np.linalg.norm(out - V, axis=1).max() < 1.1 * off
     inside = eyes.shape()["globe"][0] + np.array([[0.001, 0.0, 0.0], [0.0, 0.011, 0.002], [-0.004, 0.0, 0.0105]])
-    assert (eyes.distance(inside.T) < 0).all() and np.allclose(eyes.distance(eyes.out_of(inside).T), 0, atol=1e-5)
+    assert (_off(inside) < 0).all() and np.allclose(_off(eyes.out_of(inside)), 0, atol=1e-5)
 
 
 def test_iris_and_pupil_lie_on_the_front_of_the_eye_one_within_the_other():
@@ -83,6 +88,6 @@ def test_both_eyes_are_built_as_mirror_images():
 @pytest.mark.parametrize("sid", ["tarsal_plates", "orbicularis_oculi", "extraocular_muscles"])
 def test_nothing_of_the_lids_and_the_muscles_of_the_eye_lies_within_it(sid):
     ((_, V, F),) = lattice.load_meshes(build_of("male"))[sid]
-    assert eyes.distance(V.T).min() > -0.00015  # the eye's mesh has flat faces a tenth of a millimetre deep
+    assert _off(V).min() > -0.00015  # the eye's mesh has flat faces a tenth of a millimetre deep
     middle, area = V[F].mean(axis=1), meshops.face_areas(V, F)
-    assert area[eyes.distance(middle.T) < -0.0005].sum() < 0.02 * area.sum()
+    assert area[_off(middle) < -0.0005].sum() < 0.02 * area.sum()

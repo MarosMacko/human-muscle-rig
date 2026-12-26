@@ -14,8 +14,8 @@ from scipy import ndimage
 from scipy.interpolate import PchipInterpolator, RBFInterpolator, RegularGridInterpolator
 from scipy.spatial import cKDTree
 
-from . import bodies, eyes, meshops, tables
-from .paths import BODY, CARRIED, CATALOG
+from . import eyes, meshops, tables
+from .paths import CATALOG
 
 STEP = 0.0003  # metres between the points of the surface
 WIDE = ((-0.0240, 0.0300), (-0.0225, 0.0210))  # how far it reaches: outwards, upwards
@@ -29,19 +29,13 @@ UPPER, LOWER = (0.0008, 0.0050), (0.0008, 0.0110)  # metres off the margin over 
 EDGE = 0.0085, 0.0110  # and over which the surface passes into the source's skin as it is
 NOSE = 2.0  # times as soon as elsewhere on the flank of the nose
 OVERLAP = 0.0040  # metres by which it runs on over that, whose triangles are made smaller than this round it
-COLUMNS, ROW = 30, 0.0013  # of the finished skin's mesh over the eye, and metres between the points of a column
-RINGS = (0.00035, 0.0008, 0.0015, 0.0026, 0.0042, 0.0062)  # and off the margins of its rings round them
 FULL = 0.58  # how full the margins are between the corners, which this sets at 38 degrees
 
 
 @functools.cache
 def spec():
     given = tables.read(CATALOG / "sheets.yaml")["lids"]
-    own = {k: np.array(v, float) / 1000 for k, v in given.items()}
-    if CARRIED:
-        for corner in ("inner", "outer"):
-            own[corner] *= [bodies.load(BODY)["lids"], 1.0, 1.0]
-    return own
+    return {k: np.array(v, float) / 1000 for k, v in given.items()}
 
 
 def place(V):
@@ -91,12 +85,6 @@ def opening(P):
     return np.where(within, off, -off)
 
 
-def white(P):
-    """Metres that places lie within what is seen of the eye itself: the opening but for the caruncle at its inner
-    corner, which is as red as the skin."""
-    return np.minimum(opening(P), np.linalg.norm(P[:, :2] - spec()["inner"][:2], axis=1) - spec()["caruncle"])
-
-
 def face(P):
     """Height of the skin's surface between the lids at places (outwards, upwards): just before the eye, and at the
     corners, where the eye falls back, that of what covers it there: the caruncle and the fold beside it."""
@@ -129,8 +117,7 @@ def beyond(P):
 
 
 class Lids:
-    """The face round the right eye with its lids, on the source's skin (V, F) or on another body's in the source's
-    measure."""
+    """The face round the right eye with its lids, on the source's skin (V, F)."""
 
     def __init__(self, V, F):
         for _ in range(4):
@@ -189,57 +176,6 @@ class Lids:
         gone = behind & (beyond(self.seen) < EDGE[1])
         F = np.concatenate([self.F[~gone[self.F].any(axis=1)], faces + len(self.V)])
         return np.concatenate([self.V, back(P)]), F
-
-    def mesh(self):
-        """Lids and eye for the finished skin, with edges along the margins: (places, faces, the places along its rim
-        in order as its faces' edges run)."""
-        t = np.linspace(0, 1, COLUMNS + 1)
-        t = 0.4 * t + 0.6 * (1 - np.cos(np.pi * t)) / 2  # closer together towards the corners
-        upper, lower = (m[np.round(t * (len(m) - 1)).astype(int)] for m in margins())
-        P, lines = [], []  # columns over the eye from the lower margin to the upper, the corners a point each
-        for a, b in zip(lower, upper):
-            rows = int(np.ceil(np.linalg.norm(b - a) / ROW - 1e-6))
-            lines.append(np.arange(rows + 1) + len(P))
-            P += [a + (b - a) * k / max(rows, 1) for k in range(rows + 1)]
-        eye = len(P)
-        margin = np.array([line[-1] for line in lines] + [line[0] for line in lines[-2:0:-1]])  # over it and back
-        edge = np.array(P)[margin]
-        middle = np.clip(edge[:, 0], spec()["inner"][0] + 0.005, spec()["outer"][0] - 0.005)
-        way = edge - np.stack([middle, _corners(edge, 1)], axis=1)
-        way /= np.linalg.norm(way, axis=1, keepdims=True)
-        near, far = np.zeros(len(edge)), np.full(len(edge), RINGS[-1])
-        for _ in range(30):  # as far as the last ring may lie, which is less towards the nose
-            half = (near + far) / 2
-            short = beyond(edge + half[:, None] * way) < RINGS[-1]
-            near, far = np.where(short, half, near), np.where(short, far, half)
-        rings = [margin]
-        for d in RINGS:
-            rings.append(np.arange(len(edge)) + len(P))
-            P += list(edge + (d * (1 - (1 - near / RINGS[-1]) * d / RINGS[-1]))[:, None] * way)
-        P = np.array(P)
-        F = [_ladder(P, one, other) for one, other in zip(lines, lines[1:])]
-        rings = np.array(rings)
-        F += _quads(rings[:-1], rings[1:], np.roll(rings[1:], -1, axis=1), np.roll(rings[:-1], -1, axis=1))
-        whole = np.c_[P, np.r_[face(P[:eye]), self.height(P[eye:])]]
-        fine = np.hypot(*P.T) < 1.4 * eyes.shape()["pupil"]  # so that the pupil comes out round
-        whole, F = meshops.refine(whole, np.concatenate(F), fine)
-        whole[len(P) :, 2] = face(whole[len(P) :])
-        return whole, F, rings[-1]
-
-
-def _ladder(P, one, other):
-    """The faces between two lines of points side by side, by the shorter diagonal each time."""
-    i, j, out = 0, 0, []
-    while i < len(one) - 1 or j < len(other) - 1:
-        ahead = np.linalg.norm(P[one[i + 1]] - P[other[j]]) if i < len(one) - 1 else np.inf
-        beside = np.linalg.norm(P[other[j + 1]] - P[one[i]]) if j < len(other) - 1 else np.inf
-        if ahead <= beside:
-            out.append((one[i], one[i + 1], other[j]))
-            i += 1
-        else:
-            out.append((one[i], other[j + 1], other[j]))
-            j += 1
-    return np.array(out)
 
 
 def _quads(a, b, c, d):

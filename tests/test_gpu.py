@@ -1,17 +1,14 @@
 """The rays on a graphics card are those of NumPy; without a card nothing asks for one."""
 
-import dataclasses
 import sys
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
-from pipeline import cover, gpu, native, pose, rays, subcutis
-from pipeline.checks import cover as check
+from pipeline import gpu, native, rays
 
-from .shapes import armed_model, box, sphere
+from .shapes import box, sphere
 
 on_a_card = pytest.mark.skipif(gpu.card() is None, reason="needs an NVIDIA card and Warp")
 
@@ -62,35 +59,6 @@ def test_faces_that_nobody_writes_to_are_laid_on_the_card_once(monkeypatch):
         other.flags.writeable = False
         gpu.looks(V, other, rays.DIRECTIONS[:1], 0.01)
     assert len(gpu._laid) == 4  # those of the last meshes
-
-
-@pytest.mark.parametrize("processes", [False, True])
-def test_the_cover_is_measured_alike_on_the_card_in_threads_and_in_processes(processes, monkeypatch):
-    monkeypatch.setenv("PIPELINE_JOBS", "2")
-    if processes:
-        monkeypatch.setattr(gpu, "_card", lambda: None)
-        monkeypatch.setattr(native, "cast", lambda: None)
-        monkeypatch.setattr(rays, "FEW", 0)
-    m = armed_model()
-    sk, layer = m.skeleton, m.layers["muscles"]
-    depot = subcutis.depots()[0][0]
-
-    def grown(*by):  # too narrow over the arms: what lies beneath shows there
-        return dataclasses.replace(layer, V=layer.V * np.array(by, np.float32))
-
-    over = SimpleNamespace(
-        layers={"skin": grown(1.2, 1.1, 1.4), "fat": grown(1.1, 1.05, 1.2)},
-        instances=[SimpleNamespace(id=depot, cell=int(layer.cell[0]))],
-        covered={},
-    )
-    frames = {}
-    for degrees in (0, 35, 90, 35):
-        q = np.tile(pose.IDENTITY, (len(sk.names), 1))
-        q[sk.index("arm_r")] = pose.quat((1, 0, 0), degrees)
-        frames[f"arm {degrees} {len(frames)}"] = q
-    expected = cover.measure(m, over, frames)
-    assert check.shares(m, over, frames) == expected
-    assert len({fat for _, fat in expected.values()}) > 1 and max(fat for _, fat in expected.values()) > 0
 
 
 def test_without_a_card_the_processor_casts_the_rays(without_card, monkeypatch):

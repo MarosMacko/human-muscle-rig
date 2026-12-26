@@ -189,15 +189,3 @@ groups:
            levator_anguli_oris, buccinator, risorius, orbicularis_oris, depressor_anguli_oris,
            depressor_labii_inferioris, depressor_septi_nasi, mentalis, auricular_muscles, galea_aponeurotica,
            nasal_cartilages, auricle]
-  - id: fat
-    region: whole_body
-    names: {en: Fat, de: Fett}
-    aliases: {}
-  - id: breast
-    region: upper_body
-    names: {en: Breast, de: Brust}
-    aliases: {}
-  - id: skin
-    region: whole_body
-    names: {en: Skin, de: Haut}
-    aliases: {}

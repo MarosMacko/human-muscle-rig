@@ -131,7 +131,7 @@ def _made(log):
 
 
 def _store_made():
-    (BUILD / "made.pkl").write_bytes(pickle.dumps(made_meshes(structures_built()), protocol=pickle.HIGHEST_PROTOCOL))
+    (BUILD / "made.pkl").write_bytes(pickle.dumps(made_meshes(catalog.load()), protocol=pickle.HIGHEST_PROTOCOL))
 
 
 def made_meshes(structures, log=print):
@@ -330,13 +330,8 @@ def run(log=print):
         kept.apart("geometry", maker, [folder / name for name in names], log, body)
 
 
-def structures_built():
-    """What this stage makes: all but skin and fat, which cover.py makes over it."""
-    return [s for s in catalog.load() if s.layer not in catalog.COVER]
-
-
 def _build(log=print):
-    structures = structures_built()
+    structures = catalog.load()
     with parallel.threads(1) as pool:
         made = pool.submit(_made, log)
         body = build_body(structures, log)

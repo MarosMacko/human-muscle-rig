@@ -7,11 +7,10 @@ The release version follows SemVer on this contract. Major: a structure ID, join
 ## From 1.1 to the next release
 
 - **Another skeleton, so another key.** 128 joints instead of 76. The 76 keep their names and places, but shoulder blade and collarbone hang on three new ones on either side, `girdle`, `shoulder` (which a pose may turn: a hang and a shrug draw it up) and `acromion`, and 46 more ride on bones to carry the muscles across the shoulder ([Shoulder rhythm, Riders](poses.md#six-rules-beside-the-angles)). Motion baked on 1.1.0 has to be baked again; an app that turns named angles into rotations itself follows the two rules.
-- **A face**, in files of its own ([Face](skin-and-face.md#face)). The figure's files hold the same four layers as before, with the smooth head.
-- **Skin with hair, and fat**, in files of their own ([The cover](skin-and-face.md)), and files with all of it (`complete`).
+- **A face**, in files of its own ([Face](face.md)). The figure's files hold the same four layers as before, with the smooth head; the `complete` files hold the figure with its face.
 - **Other ranges** for the spine, neck, hip, thumb and the turn of the upper arm, and rules for what the joints leave each other (`jointRules`, `contact`): a pose inside the old ranges can lie outside of what a body can take ([Limits of a pose](limits.md)).
 - **Elbows that reach** do not bend back past straight, as knees did not already, and a limb's step drops singular values under 10⁻⁶ of the largest, not 10⁻⁹: with an elbow at that bound the smaller cut sends the arm to the ends of its joints ([Limbs that reach](placing.md#limbs-that-reach)). The turn that brings a figure to its holds drops those under 10⁻³ ([Placing](placing.md)).
-- **A looser grip.** The point `palm` lies 10 mm further from the hand and the fingers of `bar_grip` close less, so that a hand with skin holds a bar; without skin the fingers stay 2 to 7 mm off it.
+- **A looser grip.** The point `palm` lies 10 mm further from the hand and the fingers of `bar_grip` close less, so that there is room on a bar for the skin and the fat of a hand: the fingers stay 2 to 7 mm off it.
 
 ## The key of the skeleton
 

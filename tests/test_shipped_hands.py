@@ -6,10 +6,9 @@ import json
 import numpy as np
 import pytest
 
-from pipeline import anchors, pose, rig, verify
+from pipeline import anchors, masses, pose, rig, verify
 from pipeline.paths import BODIES, DIST, PROJECT, RIG, dist_of
 from pipeline.rig import MIRROR_POINT
-from tests.shapes import needs_cover
 
 X = np.eye(3)[0]
 
@@ -127,42 +126,18 @@ def test_the_palms_lie_flat_in_the_floor_poses_and_in_every_frame_of_the_push_up
     assert max(max(palms_off_the_floor(sk, q, t)) for q, t in zip(rotations, root)) < 3
 
 
-def filled_body(spacing=0.008):
-    """The skin of the shipped cover filled on a lattice, each cell bound like its nearest vertex: without the skin
-    more than half of the body stays open.
-
-    Points (n, 3), joints and weights (n, 4): enough for the centre of mass of a posed figure of uniform density.
-    """
-    from scipy import ndimage
-    from scipy.spatial import cKDTree
-
-    from pipeline import voxel
-
-    gltf, accessor = verify.read_glb(DIST / json.loads(META.read_text(encoding="utf-8"))["cover"]["files"]["glb"])
-    (skin,) = (p for p in gltf["meshes"][0]["primitives"] if p["extras"]["layer"] == "skin")
-    F = accessor(skin["indices"]).reshape(-1, 3).astype(np.int64)
-    V, J, W = (accessor(skin["attributes"][name]) for name in ("POSITION", "JOINTS_0", "WEIGHTS_0"))
-    V, J, W = V.astype(np.float64), J.astype(np.int64), W.astype(np.float64)
-    grid = voxel.Grid.around(V.min(0), V.max(0), spacing, pad=2)
-    cells = grid.world(np.argwhere(ndimage.binary_fill_holes(voxel.voxelize(V, F, grid))))
-    nearest = cKDTree(V).query(cells)[1]
-    return cells, J[nearest], W[nearest]
-
-
 @built
-@needs_cover  # a tenth of the weight, without which its centre lies 1 mm outside
 def test_the_handstand_push_up_keeps_the_palms_flat_and_the_weight_over_them(shipped):
     meta, sk = shipped
     rotations, root = verify.glb_clips(DIST / "human-muscle-rig.glb")["handstand_push_up"]
-    cells, joints, weights = filled_body()
+    centre = masses.Mass(sk).centre
     palm = meta["anchors"]["flat_palm_r"], meta["anchors"]["flat_palm_l"]
     fingers = []
     for q, t in zip(rotations, root):
         assert max(palms_off_the_floor(sk, q, t)) < 3
         world = pose.world_matrices(sk, q, t)
         on = [world[sk.index(a["joint"]), :3, :3] @ a["offset"] + world[sk.index(a["joint"]), :3, 3] for a in palm]
-        centre = pose.skin(cells, joints, weights, pose.skin_matrices(sk, world)).mean(0)
-        assert np.linalg.norm((centre - np.mean(on, axis=0))[[0, 2]]) < 0.03  # nothing else holds the figure
+        assert np.linalg.norm((centre(world) - np.mean(on, axis=0))[[0, 2]]) < 0.03  # nothing else holds the figure
         reach = world[sk.index("middle_01_r"), :3, 3] - world[sk.index("hand_r"), :3, 3]
         fingers.append(np.degrees(np.arctan2(reach[0], reach[2])))
     assert np.ptp(np.unwrap(fingers, period=360)) < 6  # the hands do not turn on the floor
@@ -228,50 +203,34 @@ def chin_up(request):
     meta, sk = _skeleton_from(path)
     bar = next(p for p in meta["setups"]["pullup_bar"]["props"] if p["id"] == "bar")
     file = folder / meta["files"]["glb"]
-    meshes = {False: verify.read_glb(file)}
-    if "cover" in meta:
-        meshes[True] = verify.read_glb(folder / meta["cover"]["files"]["glb"])
-    return sk, bar, meshes, verify.glb_clips(file)["chin_up"]
+    return sk, bar, skinned_vertices(*verify.read_glb(file)), verify.glb_clips(file)["chin_up"]
 
 
-def skinned_vertices(meshes, skin):
-    """Rest positions (n, 3), joints and weights (n, 4) of the skin, or of the full model's layers beneath it: the
-    grip of the hand beneath and that of the visible skin are tested apart."""
-    gltf, accessor = meshes[skin]
+def skinned_vertices(gltf, accessor):
+    """Rest positions (n, 3), joints and weights (n, 4) of the figure's layers."""
     V, J, W = [], [], []
     for primitive in gltf["meshes"][0]["primitives"]:
-        if skin and primitive["extras"]["layer"] != "skin":  # beside it in its file: the fat
-            continue
         V.append(accessor(primitive["attributes"]["POSITION"]).astype(np.float64))
         J.append(accessor(primitive["attributes"]["JOINTS_0"]).astype(np.int64))
         W.append(accessor(primitive["attributes"]["WEIGHTS_0"]).astype(np.float64))
     return np.concatenate(V), np.concatenate(J), np.concatenate(W)
 
 
-@pytest.mark.parametrize("skin", [False, pytest.param(True, marks=needs_cover)])
-def test_through_the_chin_up_no_finger_or_thumb_is_pressed_into_the_bar(chin_up, skin):
-    sk, bar, meshes, (rotations, roots) = chin_up
-    V, J, W = skinned_vertices(meshes, skin)
+def test_through_the_chin_up_no_finger_or_thumb_is_pressed_into_the_bar(chin_up):
+    sk, bar, (V, J, W), (rotations, roots) = chin_up
     digits = [j for j, name in enumerate(sk.names) if name.startswith(("index", "middle", "ring", "little", "thumb"))]
-    if skin:
-        digits.extend([sk.index("hand_r"), sk.index("hand_l")])  # the palm touches the bar too
     own = (W * np.isin(J, digits)).sum(axis=1) > 0.5
     V, J, W = V[own], J[own], W[own]
     for q, root in zip(rotations, roots):
         P = pose.skin(V, J, W, pose.skin_matrices(sk, pose.world_matrices(sk, q, root))) - bar["at"]
         depth = bar["radius"] - np.linalg.norm(P[:, 1:], axis=1)  # the bar lies along x
-        assert depth.max() < (0.003 if skin else 0.002)  # the pads of the fingers, 4 mm of fat, give way
-        if skin:
-            for side in (-1, 1):
-                assert depth[side * V[:, 0] > 0].max() > -0.0005  # still holding the bar
+        assert depth.max() < 0.002
 
 
-@pytest.mark.parametrize("skin", [False, pytest.param(True, marks=needs_cover)])
-def test_the_thumb_closes_beneath_the_bar_and_comes_up_its_far_side(chin_up, skin):
+def test_the_thumb_closes_beneath_the_bar_and_comes_up_its_far_side(chin_up):
     # with one rotation at its base and the last two bones as one piece, the thumb ran up the far side beside
     # the index finger, its tip 11 mm above the top of the bar
-    sk, bar, meshes, (rotations, roots) = chin_up
-    V, J, W = skinned_vertices(meshes, skin)
+    sk, bar, (V, J, W), (rotations, roots) = chin_up
     for side in ("_r", "_l"):
         last = sk.index("thumb_03" + side)
         own = np.flatnonzero((W * (J == last)).sum(axis=1) > 0.5)

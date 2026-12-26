@@ -97,51 +97,6 @@ def triangle_tree(V, F):
     return BVHTree.FromPolygons(V.tolist(), F.tolist(), all_triangles=True)
 
 
-def between(P, outer, inner):
-    """The faces between two closed lines of points in the plane (n, 2), one round the other, given by their points in
-    order: none crosses a line or another, and all turn counterclockwise."""
-    import bpy  # noqa: F401
-    from mathutils.geometry import delaunay_2d_cdt
-
-    points = np.concatenate([outer, inner])
-    m, n = len(outer), len(inner)
-    edges = [(k, (k + 1) % m) for k in range(m)] + [(m + k, m + (k + 1) % n) for k in range(n)]
-    placed, _, faces, _, _, _ = delaunay_2d_cdt(P[points].tolist(), edges, [], 0, 1e-9)
-    if len(placed) != len(points):
-        raise ValueError("The lines cross each other or themselves")
-    F = points[np.array(faces)]
-    a, b, c = P[F].transpose(1, 0, 2)
-    middle = (a + b + c) / 3
-    F = F[_within(middle, P[outer]) & ~_within(middle, P[inner])]
-    a, b, c = P[F].transpose(1, 0, 2)
-    turned = (b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0] < 0
-    F[turned] = F[turned][:, ::-1]
-    return F
-
-
-def _within(P, line):
-    """Which points of the plane lie within a closed line."""
-    a, b = line, np.roll(line, -1, axis=0)
-    x, y = P[:, :1], P[:, 1:]
-    rises = (a[:, 1] > y) != (b[:, 1] > y)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        meets = a[:, 0] + (y - a[:, 1]) / (b[:, 1] - a[:, 1]) * (b[:, 0] - a[:, 0])
-    return (rises & (x < meets)).sum(axis=1) % 2 == 1
-
-
-def crossing(V, F, asked=None):
-    """The points of faces that cross another face without sharing a point with it; with `asked` (per face or per
-    corner) only of pairs with such a face among them."""
-    tree = triangle_tree(V, F)
-    pairs = np.asarray(tree.overlap(tree), dtype=np.int64).reshape(-1, 2)
-    if asked is not None:
-        asked = np.asarray(asked).reshape(len(F), -1).any(axis=1)
-        pairs = pairs[asked[pairs].any(axis=1)]
-    a, b = F[pairs[:, 0]], F[pairs[:, 1]]
-    apart = ~(a[:, :, None] == b[:, None, :]).any(axis=(1, 2))
-    return np.unique(np.concatenate([a[apart], b[apart]]))
-
-
 def edges_of(F):
     """The edges of the faces (k, 2), each once, and which of them the three of every face are, 01, 12 and 20."""
     E = np.sort(np.stack([F, np.roll(F, -1, axis=1)], axis=2).reshape(-1, 2), axis=1)
@@ -149,16 +104,13 @@ def edges_of(F):
     return E[first], which.reshape(-1, 3)
 
 
-def refine(V, F, inside, longer=0.0, pairs=False):
+def refine(V, F, inside):
     """Split the faces with a corner where `inside` once into four, their neighbours into two or three, so that no
-    edge has a point in its middle on one side only; edges not `longer` stay whole. Returns (vertices, faces), with
-    `pairs` also the two points that each new one lies between."""
+    edge has a point in its middle on one side only. Returns (vertices, faces)."""
     edges, which = edges_of(F)
     split = np.zeros(len(edges), bool)
     split[which[inside[F].any(axis=1)].ravel()] = True
-    split &= np.linalg.norm(V[edges[:, 1]] - V[edges[:, 0]], axis=1) > longer
-    out = halved(V, F, edges, which, split)
-    return (*out, edges[split]) if pairs else out
+    return halved(V, F, edges, which, split)
 
 
 def halved(V, F, edges, which, split):
@@ -192,46 +144,6 @@ def halved(V, F, edges, which, split):
                   np.where(first[:, None], np.stack([p, m_qr, m_rp], 1), np.stack([m_rp, q, m_qr], 1))]  # fmt: skip
     i, j = edges[split].T
     return np.concatenate([V, (V[i] + V[j]) / 2]), np.concatenate(faces)
-
-
-def evened(V, F, inside, rounds=20):
-    """The faces with edges turned to the other diagonal of their two faces where the angles opposite to them add up to
-    more than two right ones, so that none stays long and thin: edges between points `inside`, on both sides alike of a
-    mesh that is its own mirror image. Returns (vertices, faces)."""
-    F = F.copy()
-    right = inside & (V[:, 0] < -1e-9)
-
-    def angle(tip, a, b):
-        p, q = V[a] - V[tip], V[b] - V[tip]
-        return np.arctan2(np.linalg.norm(np.cross(p, q), axis=1), (p * q).sum(axis=1))
-
-    for _ in range(rounds):
-        edges, faces = adjacent(F)
-        here = right[edges].all(axis=1)
-        (a, b), faces = edges[here].T, faces[here]
-        tips = F[faces].sum(axis=2) - (a + b)[:, None]
-        wide = angle(tips[:, 0], a, b) + angle(tips[:, 1], a, b)
-        known, taken, turned = set(map(tuple, edges.tolist())), set(), 0
-        for k in np.argsort(-wide, kind="stable")[: (wide > np.pi + 0.02).sum()]:
-            one, two = faces[k]
-            p, q = tips[k].tolist()
-            if one in taken or two in taken or p == q or (min(p, q), max(p, q)) in known:
-                continue
-            i, j = a[k], b[k]
-            at = F[one].tolist().index(i)
-            if F[one][(at + 1) % 3] != j:
-                i, j = j, i
-            new = np.array([(p, i, q), (q, j, p)])
-            out = np.cross(V[new[:, 1]] - V[new[:, 0]], V[new[:, 2]] - V[new[:, 0]])
-            if (out @ np.cross(V[j] - V[i], V[p] - V[i]) <= 0).any():
-                continue
-            F[one], F[two] = new
-            taken |= {one, two}
-            known.add((min(p, q), max(p, q)))
-            turned += 1
-        if not turned:
-            break
-    return symmetrize_x(V, F)
 
 
 def rim(F, n):
@@ -283,21 +195,6 @@ def surface_points(V, F, spacing):
         points.append(np.einsum("kc,tcx->tkx", share, corners[steps == n]).reshape(-1, 3))
         faces.append(np.repeat(np.flatnonzero(steps == n), len(share)))
     return np.concatenate(points), np.concatenate(faces)
-
-
-def stretches(V, P, F):
-    """How many times its length every face has where it is drawn out most and least when its points go from V to P:
-    (faces, 2). A face without an area has 1."""
-    a, b = V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]
-    along = a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-12)
-    normal = np.cross(a, b)
-    across = np.cross(normal / np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12), along)
-    flat = np.stack([np.stack([(a * e).sum(axis=1), (b * e).sum(axis=1)], axis=1) for e in (along, across)], axis=1)
-    whole = np.linalg.norm(normal, axis=1) > 2e-10
-    out = np.ones((len(F), 2))
-    moved = np.stack([P[F[whole, 1]] - P[F[whole, 0]], P[F[whole, 2]] - P[F[whole, 0]]], axis=2)
-    out[whole] = np.linalg.svd(moved @ np.linalg.inv(flat[whole]), compute_uv=False)
-    return out
 
 
 def shell_faces(F):

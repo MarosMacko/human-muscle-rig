@@ -6,7 +6,7 @@ import sys
 from pipeline import kept, runtime, sources, status
 
 KEPT = {name: (1, 0, None) for name in ("geometry", *status.KEPT_BY_ALL[:2])} | {"runtime": (7, 0, None)}
-ALL = "uv run python -m pipeline all" + ("" if status.COVERED else " --no-cover")  # as the tests themselves are run
+ALL = "uv run python -m pipeline all"
 
 
 def test_status_collect_reports_body_and_items(monkeypatch):

@@ -29,7 +29,7 @@
   <a href="https://svelte.dev"><img alt="Svelte" src="https://img.shields.io/badge/Svelte-c75a2a"></a>
 </p>
 
-350 structures (muscles, bones, tendons and fasciae, eyes, and the skin, hair and fat over them) on a skeleton of 128 joints. Bend a joint and they follow; pick a muscle and it lights up. You pose the figure by setting joint angles, and an app makes its movements the same way. Exercises and routines belong to the app that uses the model. The last release, 1.1.1, has 261 structures and 76 joints; skin, fat, the face and the finer shoulder are not in it yet.
+328 structures (muscles, bones, tendons and fasciae, eyes) on a skeleton of 128 joints. Bend a joint and they follow; pick a muscle and it lights up. You pose the figure by setting joint angles, and an app makes its movements the same way. Exercises and routines belong to the app that uses the model. The last release, 1.1.1, has 261 structures and 76 joints; the face and the finer shoulder are not in it yet.
 
 ## Try it
 
@@ -56,13 +56,7 @@ The figures at the top, from left to right:
 | **Stretch** | Which muscles a pose lengthens, and how far, is computed from the pose. |
 | **X-ray** | The bones and chosen structures stay solid behind the translucent rest. |
 
-There are a man and a woman, on the same joints and with the same examples. Over their muscles lie fat, skin, hair and a face, for apps that want them:
-
-<p align="center">
-  <img src="docs/img/bodies.jpg" alt="The man from the front, once his muscles and once his skin, with a face and short hair; and the woman from behind, her muscles, her fat, and her skin with her hair tied back" width="100%">
-</p>
-
-Skin and the eleven depots of fat are as thick as published measurements have them, from point to point where the anatomy beneath allows. By itself the figure has a smooth head. [Skin, fat and hair](docs/integration/skin-and-face.md) and [the face](docs/integration/skin-and-face.md#face) are files of their own beside it, and each body has [its own files](docs/integration/female-body.md), so that an app loads only what it shows.
+There are a man and a woman, on the same joints and with the same examples. By itself the figure has a smooth head. [The face](docs/integration/face.md) is a file of its own beside it, and each body has [its own files](docs/integration/female-body.md), so that an app loads only what it shows.
 
 Everything comes as GLB (web, Android) and USDZ (RealityKit) with JSON metadata, attached to each [release](https://github.com/robin38n/human-muscle-rig/releases); the steps below build it yourself. There is also a lighter figure for slower devices. It is no longer developed, as the full model is not that large and developing both is redundant work; releases from 2.0.0 on leave it out.
 
@@ -90,7 +84,6 @@ uv run pytest
 - Unchanged stages are reused; `--fresh` redoes everything (`all --fresh --body both`: for both bodies, hers from what his has just made). A stage runs again when code it ran, a file it read or what made a model it took changed: an edit of comments or formatting, to a function that ran nowhere or to a constant that nothing it ran uses leaves it (`build/kept/`, [ADR 4.5](docs/adr/04.5-pipeline.md)). With nothing changed, `all` takes its build, renders and checks as the last run left them and prints that run's results.
 - `status` (`--body female`, `--json`) reports which stages and kept results are fresh or stale without modifying files.
 - Fast iteration: `all --no-runtime` skips web/RealityKit checks; `verify --only <filters>` runs only matching checks (`--list` shows cached/stale status; `--no-record` skips `build/verify/values.json`).
-- `--no-cover` (with `build`, `all`, `render`, `verify` and `test`) leaves out the skin and the fat, for work on what lies beneath them: making them takes over two thirds of a build. What a release takes has them ([ADR 4.5](docs/adr/04.5-pipeline.md)).
 - Tests in parallel on any platform: `uv run python -m pipeline test` (every file, or those named, several at a time).
 - Blender's reference renders and its import check run only with `--blender`.
 - Single stages: `geometry`, `build`, `render`, `verify`. `preview --only <ids>` renders chosen structures on the bones.

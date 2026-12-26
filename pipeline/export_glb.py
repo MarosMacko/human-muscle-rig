@@ -12,17 +12,15 @@ import numpy as np
 from PIL import Image
 
 from . import model as model_module
-from . import pose, reduce
+from . import reduce
 
 FLOAT, UBYTE, USHORT, UINT = 5126, 5121, 5123, 5125
 ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER = 34962, 34963
 LINEAR, CLAMP = 9729, 33071
-LAYER_PRIM = {"muscles": "Muscles", "bones": "Bones", "connective": "Connective", "shell": "Shell", "fat": "Fat",
-              "skin": "Skin", "hair": "Hair", "head_skin": "HeadSkin", "body": "Body", "face_muscles": "FaceMuscles",
-              "face_bones": "FaceBones", "face_connective": "FaceConnective", "face_shell": "FaceShell"}  # fmt: skip
-# drawn from both sides: a deep fold shows the inside of the lighter model's one surface, lashes and locks are sheets
-BOTH_SIDES = {"body", "hair"}
-NOTHING = np.zeros(0, np.uint32), np.zeros((0, 3)), np.zeros((0, 3))  # what a morph does to a part without morphs
+LAYER_PRIM = {"muscles": "Muscles", "bones": "Bones", "connective": "Connective", "shell": "Shell", "body": "Body",
+              "face_muscles": "FaceMuscles", "face_bones": "FaceBones", "face_connective": "FaceConnective",
+              "face_shell": "FaceShell"}  # fmt: skip
+BOTH_SIDES = {"body"}  # drawn from both sides: a deep fold shows the inside of the lighter model's one surface
 SHORT_INDICES = 65_536  # a primitive with fewer vertices takes 16-bit indices (65,535 itself is primitive restart)
 ROUGHNESS, METALLIC = 0.8, 0.0  # of the body's materials, in every format
 
@@ -61,23 +59,6 @@ class _Buffer:
         self.accessors.append(accessor)
         return len(self.accessors) - 1
 
-    def sparse(self, count, points, values):
-        """An accessor of `count` vectors that are nothing but at `points`, in their order."""
-        if not len(points):  # the format asks for one
-            points, values = np.zeros(1, np.uint32), np.zeros((1, 3))
-        values = np.ascontiguousarray(values, "<f4")
-        ends = np.concatenate([values, np.zeros((int(len(points) < count), 3))])  # the others count as well
-        self.accessors.append({
-            "componentType": FLOAT, "count": count, "type": "VEC3",
-            "min": [float(v) for v in ends.min(0)], "max": [float(v) for v in ends.max(0)],
-            "sparse": {
-                "count": len(points),
-                "indices": {"bufferView": self.view(points.astype("<u4").tobytes()), "componentType": UINT},
-                "values": {"bufferView": self.view(values.tobytes())},
-            },
-        })  # fmt: skip
-        return len(self.accessors) - 1
-
     def pooled(self, array, component, kind, bounds=False):
         """An accessor into one buffer view shared by all of them (`flush` writes it): many small arrays cost no
         buffer view each."""
@@ -100,11 +81,11 @@ class _Buffer:
                 accessor["bufferView"] = view
 
 
-def _animation(buf, sk, clip, morphs, mesh):
+def _animation(buf, sk, clip):
     """One animation: every joint is keyed, so playing a clip never depends on what was played before, but only
     at the frames its rotation needs (reduce.py): a joint that stays where it is has one key. Arrays that repeat
     (the times of channels with the same keys, the rotation of every joint at rest) are written once, and a sampler
-    that repeats serves all its channels. What the poses take of the `morphs` goes to the node `mesh`, every frame."""
+    that repeats serves all its channels."""
     times, samplers, channels, found = clip["times"], [], [], {}
 
     def sampler(key_times, values, kind):
@@ -129,9 +110,6 @@ def _animation(buf, sk, clip, morphs, mesh):
     keys = reduce.translation_keys(clip["root_translation"])
     index = sampler(times[keys], sk.offsets[0] + clip["root_translation"][keys], "VEC3")
     channels.append({"sampler": index, "target": {"node": 0, "path": "translation"}})
-    if morphs:
-        index = sampler(times, pose.clip_weights(sk, clip, morphs).reshape(-1), "SCALAR")
-        channels.append({"sampler": index, "target": {"node": mesh, "path": "weights"}})
     return {"name": clip["name"], "samplers": samplers, "channels": channels}
 
 
@@ -184,19 +162,12 @@ def write(path, m, clips, info):
         }
         short = len(layer.V) < SHORT_INDICES
         indices = layer.F.astype("<u2" if short else "<u4").reshape(-1)
-        # all parts of a mesh have the same targets: those of a layer without morphs do nothing
-        targets = [
-            {"POSITION": buf.sparse(len(layer.V), morph.points, morph.moves),
-             "NORMAL": buf.sparse(len(layer.V), morph.points, morph.turns)}
-            for morph in layer.morphs or [model_module.Morph(morph.name, morph.rule, *NOTHING) for morph in m.morphs]
-        ]  # fmt: skip
         primitives.append(
             {
                 "attributes": attributes,
                 "indices": buf.accessor(indices, USHORT if short else UINT, "SCALAR", ELEMENT_ARRAY_BUFFER),
                 "material": len(materials),
                 "extras": {"layer": name},
-                **({"targets": targets} if targets else {}),
             }
         )
         materials.append(
@@ -219,11 +190,8 @@ def write(path, m, clips, info):
         "inverseBindMatrices": buf.accessor(inverse_bind, FLOAT, "MAT4"),
     }
 
-    animations = [_animation(buf, sk, clip, m.morphs, mesh_node) for clip in clips]
+    animations = [_animation(buf, sk, clip) for clip in clips]
     buf.flush()
-    mesh, morphs = {"name": info["name"], "primitives": primitives}, m.morphs
-    if morphs:
-        mesh |= {"weights": [0.0] * len(morphs), "extras": {"targetNames": [morph.name for morph in morphs]}}
 
     image_view = buf.view(palette_png(model_module.palette_image()))
     gltf = {
@@ -231,7 +199,7 @@ def write(path, m, clips, info):
         "scene": 0,
         "scenes": [{"name": info["name"], "nodes": [0, mesh_node]}],
         "nodes": nodes,
-        "meshes": [mesh],
+        "meshes": [{"name": info["name"], "primitives": primitives}],
         "skins": [skin],
         "materials": materials,
         "textures": [{"sampler": 0, "source": 0, "name": "palette"}],

@@ -18,20 +18,18 @@ describe("what the viewer loads of a body", () => {
   const meta = {
     files,
     variants: { lite: { files: { glb: "a.lite.glb", glbMeshopt: "a.lite.meshopt.glb" } } },
-    cover: { files: { glb: "a.cover.glb", glbMeshopt: "a.cover.meshopt.glb", usdz: "a.cover.usdz" } },
     face: { files: { glb: "a.face.glb", glbMeshopt: "a.face.meshopt.glb", usdz: "a.face.usdz" } },
     complete: { files: { glb: "a.complete.glb", usdz: "a.complete.usdz" } },
     setups: { wall: { files: { glb: "a.wall.glb", usdz: "a.wall.usdz" } } },
   };
 
-  it("is every file its metadata names for the web, the face's and the skin's among them", () => {
+  it("is every file its metadata names for the web, the face's among them", () => {
     const online = [
       "a.meshopt.glb",
       "a.json",
       "a.md",
       "a.lite.meshopt.glb",
       "a.face.meshopt.glb",
-      "a.cover.meshopt.glb",
       "a.motion.json",
       "a.wall.glb",
     ];
@@ -72,7 +70,6 @@ describe("what the page asks for before its script", () => {
     expect(asked({ "hmr.body": "female" }, "?body=male")).toEqual(asked());
     const own = files(hers).filter((file) => file !== `${hers}.meshopt.glb`);
     expect(asked({}, "?body=female&glb=human-muscle-rig.female.glb")).toEqual(own);
-    expect(asked({ "hmr.head": "cropped" })).toEqual(files(his));
     expect(asked({ "hmr.head": "plain" })).toEqual(files(his).slice(0, -1));
   });
 
@@ -82,7 +79,7 @@ describe("what the page asks for before its script", () => {
     (id) => {
       const meta = JSON.parse(readFileSync(built(id), "utf8"));
       const names = [`${filesOf(id).name}.json`, meta.files.glbMeshopt];
-      if (meta.face) names.push(meta.face.files.glbMeshopt); // not of a model built with `--no-cover`
+      if (meta.face) names.push(meta.face.files.glbMeshopt);
       expect(asked({ "hmr.body": id }).slice(1)).toEqual(expect.arrayContaining(names));
       expect(servedFiles(meta, filesOf(id).name, { publish: true })).toEqual(expect.arrayContaining(names));
     },

@@ -18,19 +18,17 @@ def layer(name, cells):
 
 
 def whole():
-    """(the full model with a face, the smooth head, what covers both), of a few structures."""
+    """(the full model with a face, the smooth head) of a few structures."""
     known = {s.id: s for s in catalog.load()}
-    ids = ["masseter", "biceps_brachii_long", "mandible", "upper_teeth", "eyeball", "skin", "lips"]
+    ids = ["masseter", "biceps_brachii_long", "mandible", "upper_teeth", "eyeball"]
     found = {sid: model.Instance(sid, known[sid], known[sid].cell, "m") for sid in ids}
     cell = {sid: i.cell for sid, i in found.items()}
     full = model.Model(None, {
         "muscles": layer("muscles", [cell["masseter"], cell["biceps_brachii_long"], cell["masseter"]]),
         "bones": layer("bones", [cell["mandible"], cell["upper_teeth"]]),
         "shell": layer("shell", [cell["eyeball"]]),
-    }, [found[sid] for sid in ids[:5]])  # fmt: skip
-    head = SimpleNamespace(layers={"head": layer("head", [480]), "head_skin": layer("head_skin", [cell["skin"]])})
-    cover = SimpleNamespace(skeleton=None, layers={"skin": layer("skin", [cell["skin"], cell["lips"]])})
-    return full, head, cover, cell
+    }, list(found.values()))  # fmt: skip
+    return full, SimpleNamespace(layers={"head": layer("head", [480])}), cell
 
 
 def places(m):
@@ -39,7 +37,7 @@ def places(m):
 
 
 def test_the_face_goes_into_parts_of_its_own_and_the_smooth_head_into_its_place():
-    full, head, cover, cell = whole()
+    full, head, cell = whole()
     assert [i.id for i in pack.of_face(full.instances)] == ["masseter", "upper_teeth", "eyeball"]
     figure, face = pack.figure(full, head), pack.face(full)
     assert places(figure) == {"muscles": [3.0], "bones": [0.0], "shell": [0.0]}
@@ -50,21 +48,14 @@ def test_the_face_goes_into_parts_of_its_own_and_the_smooth_head_into_its_place(
         assert all(la.F.max() == len(la.V) - 1 for la in m.layers.values())
 
 
-def test_the_cover_has_the_smooth_head_s_skin_and_the_complete_model_all_but_that_head():
-    full, head, cover, _ = whole()
-    assert list(pack.over(cover, head).layers) == ["skin", "head_skin"]
-    complete = pack.complete(full, cover)
-    assert places(complete) == places(full) | {"skin": [0.0, 3.0]}
-
-
 def test_the_smooth_head_stands_for_no_part_of_the_neck():
     gone = catalog.of_a_face()
-    assert {"masseter", "tongue", "eyeball", "auricle", "skin_head", "hair", "subcutaneous_fat_head"} <= gone
-    assert gone.isdisjoint({"sternocleidomastoid", "skull", "mandible", "skin", "subcutaneous_fat_neck", "head"})
+    assert {"masseter", "tongue", "eyeball", "auricle"} <= gone
+    assert gone.isdisjoint({"sternocleidomastoid", "skull", "mandible", "head"})
 
 
-def test_no_joint_is_there_for_the_cover_or_the_face_alone(m):
-    """So that an app that loads neither poses no joint for them."""
+def test_no_joint_is_there_for_the_face_alone(m):
+    """So that an app that does not load it poses no joint for it."""
     parents, needed = m.skeleton.parents, np.zeros(len(m.skeleton.names), bool)
     face = [i.cell for i in pack.of_face(m.instances)]
     for own in m.layers.values():

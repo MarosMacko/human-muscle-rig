@@ -4,7 +4,7 @@ The steps are those of `rays._crossings` and `rays._nearest`, in the same precis
 writes itself on the lines that go through it, and on each line the least of depth, front before back and number stays.
 So the rays come out as they do there, one by one and in the same order (tests/test_gpu.py).
 
-Only the checks ask here. What the build makes with rays (the lighter model, the cover) is made in NumPy on every
+Only the checks ask here. What the build makes with rays (the lighter model) is made in NumPy on every
 machine, so that no file of a release depends on a card.
 
 The card is used where Warp (the dependency group `gpu`, which uv installs on Windows) finds one. Without it, with

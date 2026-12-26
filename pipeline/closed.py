@@ -1,5 +1,5 @@
 """One closed surface that is its own mirror image, from a solid on the right half of the lattice: what the lighter
-model (lite.py) and the skin (cover.py) are made of. Solids filled and joined, their surface, its decimation on both
+model (lite.py) and the head without a face (plain.py) are made of. Solids filled, their surface, its decimation on both
 sides alike and the repair of what that folds.
 """
 
@@ -10,7 +10,6 @@ from skimage import measure
 
 from . import lattice, meshops, voxel
 
-SLIT_ROUND = 0.004  # metres: how round the edges are along which a slit opens
 RELAX = 6  # rounds of relaxing the notches that decimation folds into narrow grooves
 SMOOTH = 0.8  # Gaussian sigma in voxels of the surface's distance field, as the geometry stage
 PAD = 16  # mirrored slices beyond the midline, so the smoothing sees the left side
@@ -34,28 +33,12 @@ def largest(occ):
     return labels == sizes.argmax()
 
 
-def either(a, b, blend):
-    """The larger of two fields, rounded where they are less than `blend` apart: of two solids negative inside what lies
-    in both, with a round edge."""
-    near = np.maximum(blend - np.abs(a - b), 0)
-    return np.maximum(a, b) + near * near / (4 * blend)
-
-
-def surface(grid, occ, smoothing, log=print, slits=(), off=None):
-    """Closed triangle mesh of the solid at the lattice's resolution, both body sides. `slits`: [(a block of the
-    lattice, metres into a slit at its cells, negative beside it)] to cut from the solid, their edges round. `off`:
-    metres outside of a surface that the solid was made from, which its own then follows between the cells, where it
-    still does."""
+def surface(grid, occ, smoothing, log=print):
+    """Closed triangle mesh of the solid at the lattice's resolution, both body sides."""
     h = grid.h
     padded = np.concatenate([occ, occ[::-1][:PAD]], axis=0)
     far = voxel.felt(max([SMOOTH, *(sigma for *_, sigma in smoothing)]))
     field = voxel.sdf(padded, h, smooth=0, reach=far, depth=far)
-    if off is not None:
-        exact = np.concatenate([off, off[::-1][:PAD]], axis=0)
-        same = ~voxel.grown((exact <= 0) != padded, 2)
-        same &= (np.abs(exact) < 2 * h) & (np.abs(exact - field) < 1.5 * h)
-        field[same] = exact[same]
-        del exact, same
     smooth = voxel.smoothed(field, SMOOTH)
     for block, weight, sigma in smoothing:
         stop = block[0].stop + (PAD if block[0].stop == occ.shape[0] else 0)
@@ -69,8 +52,6 @@ def surface(grid, occ, smoothing, log=print, slits=(), off=None):
         strong -= (sigma - SMOOTH) * h * 0.35
         smooth[wide] = (1 - w) * smooth[wide] + w * strong
     del field
-    for block, into in slits:
-        smooth[block] = either(smooth[block], into, SLIT_ROUND)
     g = voxel.Grid(grid.lo, padded.shape, h)
     # a lattice point right on the surface would give the triangles round it vertices that the welding merges
     level, tiny = lattice.SURFACE_OFFSET, 0.01 * h

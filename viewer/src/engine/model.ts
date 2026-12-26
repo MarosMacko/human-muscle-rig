@@ -1,17 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import {
-  type Head,
-  type Meta,
-  type Mode,
-  type MorphRule,
-  type Pose,
-  type Quat,
-  type Variant,
-  type Vec3,
-  withoutOn,
-} from "./meta";
+import { type Head, type Meta, type Mode, type Pose, type Quat, type Variant, type Vec3, withoutOn } from "./meta";
 import { SOFT_LAYERS } from "./palette";
 
 /** The three.js layer of what throws a shadow (shade.ts), besides being drawn. */
@@ -28,12 +18,10 @@ interface Materials {
 
 export interface ModelLayer extends Materials {
   id: string;
-  /** The layer it is shown with: itself, or the one a part of the face, the hair or the smooth head's skin goes with. */
+  /** The layer it is shown with: itself, or the one a part of the face goes with. */
   of: string;
-  /** Beside the figure's own layers (`face`, `cover` of the metadata): left out of its lowest point. */
-  cover: boolean;
-  /** The rules of its mesh's morph targets, in their order. */
-  morphs: MorphRule[];
+  /** Beside the figure's own layers (`face` of the metadata): left out of its lowest point. */
+  beside: boolean;
   mesh: THREE.SkinnedMesh;
   visible: boolean;
   veiled: boolean;
@@ -64,8 +52,7 @@ function layerOf(
   { id, with: of = id }: { id: string; with?: string },
   mesh: THREE.SkinnedMesh,
   materials: Materials,
-  cover: boolean,
-  morphs: MorphRule[] = [],
+  beside: boolean,
 ): ModelLayer {
   mesh.boundingSphere = sphereAtRest(mesh);
   mesh.frustumCulled = false;
@@ -74,10 +61,9 @@ function layerOf(
   return {
     id,
     of,
-    cover,
-    morphs,
+    beside,
     mesh,
-    visible: !cover,
+    visible: !beside,
     veiled: false,
     ...materials,
     prepassMesh: twin(mesh, materials.depthOnly),
@@ -153,20 +139,10 @@ export function placeAtRest({ skeleton: { bones, boneInverses }, bindMatrix }: T
 // The sphere the renderer sorts a mesh by, from the bounds in the file: without one it would pose every vertex to find it.
 const sphereAtRest = (mesh: THREE.SkinnedMesh) => mesh.geometry.boundingSphere!.clone().applyMatrix4(placeAtRest(mesh));
 
-/** A file that lies beside the figure's, and the layers that its parts are: the face, or what covers both. */
+/** A file that lies beside the figure's, and the layers that its parts are: the face (`Meta.face`). */
 export interface Beside {
-  part: "face" | "cover";
   file: string;
-  layers: { id: string; index: number; with?: string; doubleSided?: boolean }[];
-  morphs?: MorphRule[];
-}
-
-/** What lies beside the figure in files of its own. */
-export function besides({ face, cover }: Meta): Beside[] {
-  const found: Beside[] = [];
-  if (face) found.push({ part: "face", file: face.files.glbMeshopt, layers: face.layers });
-  if (cover) found.push({ part: "cover", file: cover.files.glbMeshopt, layers: cover.layers, morphs: cover.morphs });
-  return found;
+  layers: { id: string; index: number; with?: string }[];
 }
 
 /** The parts of such a file. */
@@ -185,8 +161,7 @@ export async function loadBeside(
 /** The `parts` of a file beside the figure's as more layers of the full model, on its bones and hidden until asked for. */
 export function addBeside(
   model: Model,
-  meta: Meta,
-  { layers, morphs }: Beside,
+  { layers }: Beside,
   parts: THREE.SkinnedMesh[],
   palette: THREE.Texture,
   veilPalette: THREE.Texture,
@@ -198,28 +173,9 @@ export function addBeside(
     const skeleton = new THREE.Skeleton(bones, mesh.skeleton.boneInverses); // a compressed file has its scale in its own
     beside.add(mesh);
     mesh.bind(skeleton, mesh.bindMatrix);
-    const materials = makeMaterials(palette, veilPalette, layer.doubleSided);
-    model.layers[layer.id] = layerOf(layer, mesh, materials, true, morphs);
+    model.layers[layer.id] = layerOf(layer, mesh, makeMaterials(palette, veilPalette), true);
   }
-  // in one order, whichever file was there first: the veils are drawn by it
-  const own = [...meta.layers].sort((a, b) => a.index - b.index);
-  const order = [...own, ...besides(meta).flatMap((b) => b.layers)].map((l) => l.id);
-  model.layers = Object.fromEntries(order.filter((id) => model.layers[id]).map((id) => [id, model.layers[id]]));
   applyVisibility(model);
-  takeMorphs(model);
-}
-
-/** Give the skin of raised arms what joints alone cannot: how much of each morph target the pose shown takes. */
-function takeMorphs(model: Model) {
-  for (const { mesh, morphs } of Object.values(model.layers)) {
-    morphs.forEach(({ joint, against, row, column }, i) => {
-      const a = model.boneByName.get(against)!.matrixWorld.elements;
-      const b = model.boneByName.get(joint)!.matrixWorld.elements;
-      const [r, c] = [4 * row, 4 * column]; // where these columns of the two begin
-      const entry = a[r] * b[c] + a[r + 1] * b[c + 1] + a[r + 2] * b[c + 2];
-      mesh.morphTargetInfluences![i] = entry - (row === column ? 1 : 0);
-    });
-  }
 }
 
 /**
@@ -291,7 +247,7 @@ export function litAsItsFront(shader: { fragmentShader: string }) {
 
 // `map` carries the mode in its alpha (0 = not drawn by the cutout material); `veilMap` is opaque throughout.
 function makeMaterials(map: THREE.Texture, veilMap: THREE.Texture, doubleSided = false): Materials {
-  const side = doubleSided ? THREE.DoubleSide : THREE.FrontSide; // a fold of the lighter surface shows its own colour, a lock its underside
+  const side = doubleSided ? THREE.DoubleSide : THREE.FrontSide; // a fold of the lighter surface shows its own colour
   const opaque = new THREE.MeshStandardMaterial({ map, roughness: 0.75, metalness: 0, side });
   const cutout = new THREE.MeshStandardMaterial({ map, roughness: 0.75, metalness: 0, alphaTest: 0.5, side });
   // Translucent pass: drawn after a colour-less depth pre-pass so a layer never blends with itself.
@@ -328,10 +284,9 @@ export const sampleLayer = (doubleSided = false) =>
 export const layersIn = ({ layers }: Model, material: (layer: ModelLayer) => THREE.Material): THREE.Group =>
   new THREE.Group().add(...Object.values(layers).map((l) => new THREE.SkinnedMesh(l.mesh.geometry, material(l))));
 
-// Same geometry, skeleton and morphs as `mesh`, drawn with another material.
+// Same geometry and skeleton as `mesh`, drawn with another material.
 function twin(mesh: THREE.SkinnedMesh, material: THREE.Material): THREE.SkinnedMesh {
   const copy = new THREE.SkinnedMesh(mesh.geometry, material);
-  copy.morphTargetInfluences = mesh.morphTargetInfluences;
   copy.position.copy(mesh.position);
   copy.quaternion.copy(mesh.quaternion);
   copy.scale.copy(mesh.scale);
@@ -357,17 +312,16 @@ function applyVisibility(model: Model) {
   }
 }
 
-// normal: everything opaque, or with `cut` every layer omits the cells hidden by fat, including bones.
+// normal: everything opaque.
 // isolate: only soft layers use the cutout.
 // xray: the same, plus every soft layer once more as a translucent veil (depth pre-pass, then blended);
 // at opacity 0 there is no veil, so it is drawn exactly like isolate.
-export function setMode(model: Model, mode: Mode, opacity: number, cut = false) {
+export function setMode(model: Model, mode: Mode, opacity: number) {
   const slots = [...new Set(Object.values(model.layers).map((l) => l.of))]; // one veil for what is shown together
   for (const l of Object.values(model.layers)) {
     const soft = SOFT_LAYERS.has(l.of);
     l.veil.opacity = opacity;
-    const cutout = mode === "normal" ? cut : soft;
-    l.mesh.material = cutout ? l.cutout : l.opaque;
+    l.mesh.material = soft && mode !== "normal" ? l.cutout : l.opaque;
     l.veiled = soft && mode === "xray" && opacity > 0;
     if (soft && mode !== "normal" && !l.veiled)
       l.mesh.layers.disable(SHADE_LAYER); // what is not there throws no shadow
@@ -400,7 +354,6 @@ export function setPose(model: Model, clip: string | null, time: number, pose: P
   }
   model.scene.updateMatrixWorld(true);
   for (const l of Object.values(model.layers)) l.mesh.skeleton.update();
-  takeMorphs(model);
 }
 
 /**
@@ -446,11 +399,11 @@ export function currentPose(model: Model): Pose {
   return { rotations, rootTranslation: model.root.position.clone().sub(model.rest[i].p).toArray() as Vec3 };
 }
 
-/** Height of the lowest point of the posed figure, from every 11th vertex of every layer but the cover's. */
+/** Height of the lowest point of the posed figure, from every 11th vertex of every layer but the face's. */
 export function lowestPoint(model: Model): number {
   let lowest = Infinity;
-  for (const { mesh, cover } of Object.values(model.layers)) {
-    if (cover) continue; // the pipeline places the figure by the layers beneath (ADR 44)
+  for (const { mesh, beside } of Object.values(model.layers)) {
+    if (beside) continue; // the pipeline places the figure with its smooth head (ADR 45)
     const count = mesh.geometry.attributes.position.count;
     for (let i = 0; i < count; i += 11) {
       mesh.getVertexPosition(i, _v);
@@ -473,11 +426,9 @@ export function restPosition(model: Model, layer: string, vertex: number): Vec3 
   };
   model.rest.forEach((r, i) => put(i, [r.p, r.q, r.s]));
   model.scene.updateMatrixWorld(true);
-  takeMorphs(model);
   const mesh = model.layers[layer].mesh;
   const out = mesh.localToWorld(mesh.getVertexPosition(vertex, new THREE.Vector3())).toArray() as Vec3;
   saved.forEach((s, i) => put(i, s));
   model.scene.updateMatrixWorld(true);
-  takeMorphs(model);
   return out;
 }

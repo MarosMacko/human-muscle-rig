@@ -4,11 +4,11 @@ For an app that does more than recolour single muscles: how structures are liste
 
 ## Structures and groups
 
-The mesh has one part per layer, in the order of `layers[].index`: `muscles`, `bones`, `connective` (tendons, fasciae, cartilages, larynx) and `shell` (the smooth head; on the lighter model head, hands and feet as smooth forms). What makes a face lies in files of its own ([Skin and face](skin-and-face.md)), and so do skin and fat. The complete files have the same four layers, there with the face in place of the smooth head, and then `fat`, `skin` and `hair` (`complete.layers`). Each layer has its own material; all materials sample the same palette texture.
+The mesh has one part per layer, in the order of `layers[].index`: `muscles`, `bones`, `connective` (tendons, fasciae, cartilages, larynx) and `shell` (the smooth head; on the lighter model head, hands and feet as smooth forms). What makes a face lies in files of its own ([Face](face.md)). The complete files have the same four layers, there with the face in place of the smooth head (`complete.layers`). Each layer has its own material; all materials sample the same palette texture.
 
 This describes the full model; the lighter one has one part, `Body`, and shares everything else ([The lighter model](lighter-model-and-patches.md)).
 
-Every highlightable structure is listed in `structures[]` with a stable `id`, its `layer`, its palette `cell`, `side`, `group` and names in Latin, English and German. Paired structures exist as `<base>_r` and `<base>_l`; `mirror` names the twin. A structure of the layers `fat`, `skin` and `hair` lies in the cover's files, one with `part` in the face's, any other in the figure's.
+Every highlightable structure is listed in `structures[]` with a stable `id`, its `layer`, its palette `cell`, `side`, `group` and names in Latin, English and German. Paired structures exist as `<base>_r` and `<base>_l`; `mirror` names the twin. A structure with `part` lies in the face's files, any other in the figure's.
 
 `groups[]` collects structures under training terms (`abs`, `lats`, …) and maps terms of free-exercise-db and react-native-body-highlighter onto them. A structure has one `group` of its own, but a group's `structures` list can hold more: gluteus medius is a glute and also listed under `hip_abductors`. Highlight a group by painting every cell in its list. `region` (`upper_body`, `core`, `lower_body`, `whole_body`) is there for sorting a muscle list.
 
@@ -25,17 +25,9 @@ factor(row) = shadeMin + (1 - shadeMin) * row / (rows - 1)
 pixel(row, cell) = cellColor * factor(row)
 ```
 
-A cell's default colour is the `defaultColor` of its structure where that has one (the parts of the eye, lips, brows, lashes, scalp and nails), else that of the layer whose `cells` range, or one of whose `moreCells` ranges, contains it. Sample the texture with **linear filtering and no mipmaps**; four-pixel cells make that exact along `u`, and `v` has to interpolate.
+A cell's default colour is the `defaultColor` of its structure where that has one (the parts of the eye), else that of the layer whose `cells` range, or one of whose `moreCells` ranges, contains it. Sample the texture with **linear filtering and no mipmaps**; four-pixel cells make that exact along `u`, and `v` has to interpolate.
 
 The samples for three.js and RealityKit are in [the guide](../INTEGRATION.md#highlight-a-muscle).
-
-**Skin, hair and eyes** have shades of their own, which an app that shows no skin can pass over. A structure's `shadeMin` stands by channel in the place of the palette's, and with `fades` its colour is full at the share `from` of the rows and passes into that of the structure `into` at the last one, so that lips, brows and hair end softly in the skin. Highlighted, a structure goes by the formula above.
-
-```
-s = row / (rows - 1);  from = 1 without fades
-pixel(row, cell) = cellColor * (shadeMin + (1 - shadeMin) * min(s / from, 1))
-pixel(row, cell) += (intoColor - pixel(row, cell)) * max(s - from, 0) / (1 - from)
-```
 
 ## Camera
 

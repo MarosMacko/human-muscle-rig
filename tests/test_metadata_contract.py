@@ -10,8 +10,6 @@ import pytest
 from pipeline import build, catalog, limits, metadata, model, pose
 from pipeline.paths import DIST
 
-from .shapes import needs_cover
-
 META = DIST / "human-muscle-rig.json"
 
 
@@ -221,21 +219,15 @@ def part(i, index, shown_with=None, **extra):
 
 
 def with_a_face():
-    """The stub with a smooth head, a face that can take its place and a skin over both."""
+    """The stub with a smooth head and a face that can take its place."""
     data = stub()
     data["structures"] += [
         structure("head", 480, "shell"),
         structure("chewer", 420, part="face_muscles"),
-        structure("cheek", 505, "skin"),
     ]
     files = {"glb": "a.glb", "glbMeshopt": "b.glb", "usdz": "c.usdz"}
     data["face"] = {"files": files, "layers": [part("face_muscles", 0, "muscles")], "replaces": ["head"]}
-    data["cover"] = {
-        "files": files,
-        "layers": [part("skin", 0), part("head_skin", 1, "skin", replaces=["cheek"])],
-        "morphs": [],
-    }
-    data["complete"] = {"files": {"glb": "d.glb", "usdz": "e.usdz"}, "layers": ["muscles", "shell", "skin"]}
+    data["complete"] = {"files": {"glb": "d.glb", "usdz": "e.usdz"}, "layers": ["muscles", "shell"]}
     data["compatibility"] = {"skeletonSha256": metadata.skeleton_key(data)}
     return data
 
@@ -245,8 +237,7 @@ def with_a_face():
     [
         (lambda d: None, None),
         (lambda d: d["face"].update(replaces=["nose"]), "not structures"),
-        (lambda d: d["cover"]["layers"][1].update(replaces=["nose"]), "not structures"),
-        (lambda d: d["structures"][-2].update(part="face_bones"), "no parts of the face's file"),
+        (lambda d: d["structures"][-1].update(part="face_bones"), "no parts of the face's file"),
         (lambda d: d.pop("face"), "no parts of the face's file"),
         (lambda d: d["face"].pop("replaces"), "required property"),
         (lambda d: d["complete"].update(layers=[]), "non-empty|too short"),
@@ -263,25 +254,20 @@ def test_the_metadata_says_which_file_holds_a_structure_and_what_gives_way_to_it
 
 
 @built
-@needs_cover
-def test_the_figure_has_a_smooth_head_and_face_skin_and_fat_lie_in_files_of_their_own():
-    # an app that draws every part of the figure's files shows the muscles with a quiet head, not a skin over them
+def test_the_figure_has_a_smooth_head_and_the_face_lies_in_files_of_its_own():
+    # an app that draws every part of the figure's files shows the muscles with a quiet head
     data = json.loads(META.read_text(encoding="utf-8"))
     own = ["muscles", "bones", "connective", "shell"]
-    parts = {key: [(layer["id"], layer.get("with")) for layer in data[key]["layers"]] for key in ("face", "cover")}
     assert [layer["id"] for layer in data["layers"]] == own
-    assert parts["face"] == [(f"face_{name}", name) for name in own]
-    assert parts["cover"] == [("fat", None), ("skin", None), ("hair", "skin"), ("head_skin", "skin")]
-    assert data["complete"]["layers"] == [*own, "fat", "skin", "hair"]
+    parts = [(layer["id"], layer["with"]) for layer in data["face"]["layers"]]
+    assert parts == [(f"face_{name}", name) for name in own]
+    assert data["complete"]["layers"] == own
     by_id = {s["id"]: s for s in data["structures"]}
     head, face = by_id["head"], {sid for sid, s in by_id.items() if "part" in s}
     assert (head["cell"], head["layer"], head["variants"]) == (480, "shell", ["full", "lite"])
     assert data["face"]["replaces"] == ["head"] and all(by_id[i]["part"] == f"face_{by_id[i]['layer']}" for i in face)
     shell = [sid for sid, s in by_id.items() if s["layer"] == "shell" and "full" in s["variants"]]
     assert set(shell) - face == {"head"} and "eyeball_r" in face
-    given_way = {sid for layer in data["cover"]["layers"] for sid in layer.get("replaces", ())}
-    assert {"skin_head", "scalp", "lips", "hair", "eyelashes", "subcutaneous_fat_head"} <= given_way
-    assert {by_id[sid]["layer"] for sid in given_way} == {"fat", "skin", "hair"}
 
 
 @built

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from scipy.spatial import cKDTree
 
-from pipeline import drape, laid, meshops, native, pose, rays, rig
+from pipeline import laid, meshops, native, pose, rays, rig
 from pipeline.checks import body
 from pipeline.paths import BODIES, build_of
 
@@ -74,7 +74,7 @@ def test_a_laid_muscle_neither_sinks_into_what_is_beneath_nor_stands_off_it():
             "ends": [{"bones": ["spine"], "within": 0.003, "joints": ["trunk"]},
                      {"bones": ["humerus"], "within": 0.003, "joints": ["arm_r"]}]}  # fmt: skip
     specs = [{}] + [{"arm_r": {"swing": a}, "between_r": {"swing": a / 2}} for a in (-60, -30, 30)]
-    M = np.array([drape.matrices(sk, spec) for spec in specs])
+    M = np.array([pose.matrices(sk, spec) for spec in specs])
     P, faces = trunk()
     under = [(P, faces, np.tile([1.0, 0.0, 0.0], (len(P), 1)))]
     out = laid.weights(sk, spec, [(V, F)], W, under, bone, M)
@@ -160,7 +160,7 @@ def test_no_broad_muscle_stands_off_the_body_like_a_wing_or_lets_the_ribs_throug
             {"abduction": 90, "horizontal": 60}]  # fmt: skip
     specs = [{"upper_arm": arm} for arm in arms]
     specs.append({"upper_arm": {"flexion": 160, "rotation": -60}, "shoulder": {"elevation": 21}})
-    stack = np.array([drape.matrices(sk, spec) for spec in specs])
+    stack = np.array([pose.matrices(sk, spec) for spec in specs])
     for spec, ((share, name), (through, other)) in zip(specs, lying(stack)):
         assert share <= body.LYING_LIMIT, (spec, name, round(share, 3))
         assert through <= body.THROUGH_LIMIT, (spec, other, round(through, 3))
@@ -182,7 +182,7 @@ def test_the_deltoid_keeps_its_bulk_all_round_the_shoulder(built):
         ({"upper_arm": {"abduction": 80}}, (0.85, 0.8, 0.85)),
         ({"scapula": {"elevation": -5}, "upper_arm": {"flexion": -130, "abduction": 8}}, (0.6, 0.55, 0.35)),
     ):
-        V = pose.skin(rest, layer.joints, layer.weights, drape.matrices(sk, spec))
+        V = pose.skin(rest, layer.joints, layer.weights, pose.matrices(sk, spec))
         left = [meshops.volume(V, F) / meshops.volume(rest, F) for F in faces]
         assert (np.array(left) >= least).all(), (spec, np.round(left, 2))
 
@@ -205,7 +205,7 @@ def test_the_chest_stays_closed_under_raised_arms(built):
         {"shoulder": {"elevation": 21}, "upper_arm": {"flexion": 11, "abduction": 143, "rotation": 53}},
         {"upper_arm": {"flexion": 160, "abduction": 10, "rotation": -20}},
     ):
-        V = pose.skin(rest, layer.joints, layer.weights, drape.matrices(sk, spec))
+        V = pose.skin(rest, layer.joints, layer.weights, pose.matrices(sk, spec))
         assert np.median(np.linalg.norm(V[upper] - V[lower], axis=1)) < 0.008, spec
         assert meshops.volume(V, faces) > 0.85 * meshops.volume(rest, faces), spec
 
@@ -221,7 +221,7 @@ def test_the_chest_goes_round_the_head_of_the_humerus_to_a_raised_arm(built):
         {"shoulder": {"elevation": 21}, "upper_arm": {"flexion": 11, "abduction": 143, "rotation": 53}},
         {"upper_arm": {"abduction": 148, "rotation": 45}},
     ):
-        M = drape.matrices(sk, spec)
+        M = pose.matrices(sk, spec)
         P = pose.skin(V, joints, weights, M)
         head = [(M[j] @ np.append(sk.positions[j], 1))[:3] for j in map(sk.index, ("upper_arm_r", "upper_arm_l"))]
         near = (np.linalg.norm(P[F].mean(axis=1)[:, None] - head, axis=2) < 0.04).any(axis=1) & bone
@@ -238,7 +238,7 @@ def test_the_check_finds_a_muscle_that_stands_off(built):
     joints = np.full((len(own.V), 1), sk.index("spine_03"), np.uint16)
     joints[own.V[:, 1] > np.quantile(own.V[:, 1], 0.67)] = sk.index("upper_arm_r")
     lying.muscles[k] = name, pose.Skinned(sk, own.V, joints, np.ones((len(own.V), 1))), *rest
-    (share, found), _ = lying(drape.matrices(sk, {"upper_arm_r": {"abduction": 120}})[None])[0]
+    (share, found), _ = lying(pose.matrices(sk, {"upper_arm_r": {"abduction": 120}})[None])[0]
     assert found == "latissimus_dorsi_r" and share > 3 * body.LYING_LIMIT
 
 
@@ -249,7 +249,7 @@ def test_the_check_finds_what_comes_through_a_muscle(built):
     name, own, *rest = lying.muscles[k]
     inward = own.V * [-1, 0, -1]
     inward /= np.linalg.norm(inward, axis=1, keepdims=True)
-    still = drape.matrices(sk, {})[None]
+    still = pose.matrices(sk, {})[None]
     assert lying(still)[0][1][0] < 0.01  # as it is nothing comes through at rest
     lying.muscles[k] = name, pose.Skinned(sk, own.V + 0.015 * inward, own.joints, own.weights), *rest
     _, (share, found) = lying(still)[0]

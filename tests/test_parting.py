@@ -55,6 +55,13 @@ def parted():
     return body, meshes, parting.part(body, meshes, SHOULDER, ELBOW, lambda *_: None), before
 
 
+def _crosses_itself(V, F):
+    """Whether two faces cross that share no point."""
+    tree = meshops.triangle_tree(V, F)
+    a, b = F[np.asarray(tree.overlap(tree), dtype=np.int64).reshape(-1, 2)].transpose(1, 0, 2)
+    return not (a[:, :, None] == b[:, None, :]).any(axis=(1, 2)).all()
+
+
 @with_blender
 def test_arm_and_flank_give_way_to_each_other_under_the_fold_and_not_above_it():
     body, meshes, out, before = parted()
@@ -73,8 +80,7 @@ def test_arm_and_flank_give_way_to_each_other_under_the_fold_and_not_above_it():
         assert face.any() and np.allclose(way * by[face, 0], parting.ROOM, atol=0.0012), sid
         assert np.abs(by[V[:, 1] > ABOVE]).max() < 1e-4  # where the two run into each other
         assert np.linalg.norm(by, axis=1).max() < 2 * parting.ROOM
-        faces = out[sid][0][2]
-        assert not len(meshops.crossing(out[sid][0][1], faces)), sid
+        assert not _crosses_itself(*out[sid][0][1:]), sid
 
 
 def test_what_lies_deeper_moves_less():

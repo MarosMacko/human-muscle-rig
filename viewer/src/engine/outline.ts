@@ -25,7 +25,7 @@ export class Outline {
     this.#points = points;
   }
 
-  /** Of a model as it was loaded, standing at rest: every layer but the cover's. */
+  /** Of a model as it was loaded, standing at rest: every layer but the face's. */
   static of(model: Model, meta: Meta): Outline {
     const index = new Map(meta.joints.map((j, i) => [j.name, i]));
     const count = WAYS.length;
@@ -33,8 +33,8 @@ export class Outline {
     const farthest = new Map<number, THREE.Vector3>(); // by joint and way
     const rest = meta.joints.map((j) => new THREE.Vector3(...j.position));
     model.scene.updateMatrixWorld(true);
-    for (const { mesh, cover } of Object.values(model.layers)) {
-      if (cover) continue;
+    for (const { mesh, beside } of Object.values(model.layers)) {
+      if (beside) continue;
       const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
       const joints = mesh.skeleton.bones.map((b) => index.get(b.name)!);
       const place = placeAtRest(mesh);

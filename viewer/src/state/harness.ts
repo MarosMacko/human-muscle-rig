@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, vi } from "vitest";
 import type { DebugState } from "../debug";
 import { examples, meta, restedSurfaces } from "../engine/built";
 import type { Surface } from "../engine/holds";
-import { type Meta, type MotionFile, type Variant, layersOf } from "../engine/meta";
+import { type Meta, type MotionFile, type Variant } from "../engine/meta";
 import type { Model } from "../engine/model";
 import { createPaletteTexture } from "../engine/palette";
 import type { Picker } from "../engine/pick";
@@ -20,8 +20,6 @@ import type { Shelved } from "./files";
 export { examples, meta };
 // what the figure rests with, for the motion files and the holds of the own pose
 export const surfaces = restedSurfaces();
-/** Whether that model has the skin and the fat, which the pipeline leaves out with `--no-cover`. */
-export const covered = !!meta?.cover;
 
 class NoObserver {
   observe() {}
@@ -96,8 +94,8 @@ function figure(meta: Meta, layers: { id: string; with?: string }[]): Model {
     [0, 0, 0, 1, ...new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 1).toArray()],
   );
   const own = new Set<string>(["body", ...meta.layers.map((l) => l.id)]);
-  // The cover hangs below the one contact vertex, which is 5 cm above the floor.
-  const fake = (cover = false) => ({
+  // The face hangs below the one contact vertex, which is 5 cm above the floor.
+  const fake = (beside = false) => ({
     visible: true,
     layers: new THREE.Layers(),
     skeleton: { bones, update() {} },
@@ -113,16 +111,16 @@ function figure(meta: Meta, layers: { id: string; with?: string }[]): Model {
         skinWeight: new THREE.Float32BufferAttribute([1, 0, 0, 0], 4),
       },
     },
-    getVertexPosition: (_: number, v: THREE.Vector3) => v.set(0, cover ? -0.02 : 0.05, 0),
+    getVertexPosition: (_: number, v: THREE.Vector3) => v.set(0, beside ? -0.02 : 0.05, 0),
     localToWorld: (v: THREE.Vector3) => v,
   });
   return {
     scene,
     layers: Object.fromEntries(
       layers.map(({ id, with: of = id }) => {
-        const cover = !own.has(id);
-        const meshes = { mesh: fake(cover), prepassMesh: fake(), veilMesh: fake() };
-        return [id, { id, of, cover, morphs: [], visible: true, ...meshes, opaque: {}, cutout: {}, veil: {} }];
+        const beside = !own.has(id);
+        const meshes = { mesh: fake(beside), prepassMesh: fake(), veilMesh: fake() };
+        return [id, { id, of, beside, visible: true, ...meshes, opaque: {}, cutout: {}, veil: {} }];
       }),
     ),
     bones,
@@ -146,7 +144,7 @@ export function figureParts(
   more: Partial<FigureParts> = {},
 ) {
   const figures = {
-    full: figure(meta, [...layersOf(meta), ...(meta.face?.layers ?? [])]),
+    full: figure(meta, [...meta.layers, ...(meta.face?.layers ?? [])]),
     lite: figure(meta, [{ id: "body" }]),
   };
   const on = () => (["full", "lite"] as const).filter((v) => figures[v].scene.visible && figures[v].scene.parent); // on stage

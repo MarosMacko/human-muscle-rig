@@ -71,13 +71,12 @@ def test_a_tool_that_fails_is_logged_with_all_it_printed(tmp_path):
 def test_a_library_the_viewer_bundles_takes_no_part_in_its_shots_and_skin_checks(monkeypatch, tmp_path):
     monkeypatch.setenv("VIEWER_LIBRARY", str(tmp_path))
     monkeypatch.setattr(runtime, "node_version", lambda: "v0")
-    monkeypatch.setattr(runtime, "covered", lambda: True)
     keys = []
     monkeypatch.setattr(runtime, "_run_subtasks", lambda tasks, *_, **__: keys.append([kept.key(*t[2]) for t in tasks]))
     runtime.web(log=lambda *_: None)
     (tmp_path / "a.json").write_text("{}", encoding="utf-8")
     runtime.web(log=lambda *_: None)
-    assert len(keys[0]) == 8 and keys[0] == keys[1]
+    assert len(keys[0]) == 7 and keys[0] == keys[1]
 
 
 def test_the_skin_checks_are_kept_by_all_they_run_of_the_viewer():

@@ -22,7 +22,7 @@ from scipy import ndimage, sparse
 from scipy.interpolate import PchipInterpolator, RBFInterpolator
 from scipy.sparse.linalg import cg
 
-from . import bodies, bp3d, geometry, lattice, meshops, parallel, rig, skin, voxel
+from . import bodies, bp3d, catalog, geometry, lattice, meshops, parallel, rig, skin, voxel
 from .lattice import Body, H
 from .paths import BODIES, BUILD, build_of
 
@@ -528,7 +528,7 @@ def _fit(tissue, meshes, number, limb, wanted, log):
 
 
 def _build(log=print):
-    geometry.save(*carry_over(geometry.structures_built(), log))
+    geometry.save(*carry_over(catalog.load(), log))
 
 
 def carry_over(structures, log=print):

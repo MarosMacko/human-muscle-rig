@@ -34,7 +34,6 @@ NOISE = {
     "pressed": 1e-3, "loop": 1e-4, "off": 1e-4, "slide": 1e-4, "roll": 0.05, "inside": 4e-4, "outside": 1e-4,
     "grip": 0.05, "grip_slide": 1e-4, "balance": 5.5e-3, "balance_held": 1e-4, "strap": 1e-4, "band_short": 1e-4,
     "band_over": 1e-4, "band_body": 1e-4, "band_props": 1e-4, "standing_off": 0.015, "come_through": 0.013,
-    "cover_skin": 5e-4, "cover_fat": 5e-4,
 }  # fmt: skip
 DIGITS = 6
 

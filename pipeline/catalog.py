@@ -6,19 +6,15 @@ from dataclasses import dataclass
 from . import tables
 from .paths import CATALOG
 
-COVER = ("fat", "skin", "hair")  # the layers over the model's own (cover.py): the skin, the fat beneath it and the hair
 # parts of the files that are no choice of their own, but shown with a layer (pack.py)
-SHOWN_WITH = {"face_muscles": "muscles", "face_bones": "bones", "face_connective": "connective", "face_shell": "shell",
-              "hair": "skin", "head_skin": "skin"}  # fmt: skip
-LAYERS = ("muscles", "bones", "connective", "shell", *COVER)
+SHOWN_WITH = {"face_muscles": "muscles", "face_bones": "bones", "face_connective": "connective",
+              "face_shell": "shell"}  # fmt: skip
+LAYERS = ("muscles", "bones", "connective", "shell")
 CELL_RANGES = {  # the cells of each layer; a second range is one that was free when the first was used up
     "bones": ((0, 112),),
     "muscles": ((128, 384), (420, 480)),
     "connective": ((384, 420),),
     "shell": ((480, 496),),
-    "fat": ((496, 504), (112, 120)),
-    "skin": ((504, 512), (120, 124)),
-    "hair": ((124, 128),),
 }
 PALETTE_CELLS = 512
 LANGUAGES = ("la", "en", "de")
@@ -57,8 +53,6 @@ class Structure:
     own_mesh: bool = False  # keeps the source's surface, as the bones do, instead of being meshed from the lattice
     under_skin_mm: float = 0.0  # what the source lets reach its skin is drawn in to lie at least this far under it
     color: tuple | None = None  # default colour, sRGB 0-255, where it is not the layer's
-    shade: tuple | None = None  # share of its colour left where it is darkest, by channel, where not model.SHADE_MIN
-    fades: tuple | None = None  # (structure, share): from this share of its shades up it passes into that one's colour
     triangle_mm2: float = 0.0  # mean size of its triangles on the full model (0 = its layer's, geometry.TRI_AREA)
     cover_mm: float = 0.0  # a sheet lying on its neighbours wins the voxels it shares with them to this depth
     join_mm: float = 0.0  # parts at most this far apart are joined by what lies between them
@@ -86,10 +80,10 @@ def load(path=CATALOG / "structures.yaml"):
 
 @functools.cache
 def of_a_face():
-    """The ids of the structures that a head without a face stands for (`plain` in catalog/skin.yaml)."""
-    spec, every = tables.read(CATALOG / "skin.yaml")["plain"]["replaces"], load()
+    """The ids of the structures that a head without a face stands for (`face` in catalog/structures.yaml)."""
+    spec, every = tables.read(CATALOG / "structures.yaml")["face"], load()
     if unknown := set(spec["structures"]) - {s.id for s in every}:
-        raise ValueError(f"plain: no structure {sorted(unknown)[0]!r}")
+        raise ValueError(f"face: no structure {sorted(unknown)[0]!r}")
     return {s.id for s in every if s.group in spec["groups"] or s.id in spec["structures"]}
 
 
@@ -110,8 +104,6 @@ def _structures(path):
             own_mesh=entry.pop("own_mesh", False),
             under_skin_mm=entry.pop("under_skin_mm", 0.0),
             color=tuple(entry.pop("color")) if "color" in entry else None,
-            shade=tuple(entry.pop("shade")) if "shade" in entry else None,
-            fades=tuple(entry.pop("fades")) if "fades" in entry else None,
             triangle_mm2=entry.pop("triangle_mm2", 0.0),
             cover_mm=entry.pop("cover_mm", 0.0),
             join_mm=entry.pop("join_mm", 0.0),
@@ -138,7 +130,7 @@ def _structures(path):
             raise ValueError(f"{s.id}: names must cover {LANGUAGES}")
         if not s.variants or set(s.variants) - set(VARIANTS):
             raise ValueError(f"{s.id}: variants must be some of {VARIANTS}")
-        if not s.parts and not s.generate and "full" in s.variants and s.layer not in COVER:
+        if not s.parts and not s.generate and "full" in s.variants:
             raise ValueError(f"{s.id}: needs parts or a generator")
         structures.append(s)
     layer_of = {s.id: s.layer for s in structures}
@@ -152,18 +144,6 @@ def _structures(path):
 def colors():
     """{palette cell: default colour} of the structures that have one of their own."""
     return {cell: s.color for s in load() if s.color for _, cell, _ in s.instances}
-
-
-def shades():
-    """{palette cell: (share of its colour left where it is darkest, by channel, or None; the cell into whose colour it
-    passes, or None; from which share of its shades up)} of the structures that do not darken as the rest."""
-    first = {s.id: s.cell for s in load()}
-    return {
-        cell: (s.shade, first[s.fades[0]] if s.fades else None, s.fades[1] if s.fades else 1.0)
-        for s in load()
-        if s.shade or s.fades
-        for _, cell, _ in s.instances
-    }
 
 
 def groups():

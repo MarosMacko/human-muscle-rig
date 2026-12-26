@@ -195,7 +195,7 @@ def test_the_version_is_one():
     "page, heading, source",
     [("motion-files", "In Swift", "Motion"), ("animation", "Compact clip files", "Compact"),
      ("prop-looks", "Finish: what it is made of", "Rings"), ("equipment", "Rings", "Rings"),
-     ("equipment", "A band", "Rings"), ("testing-a-port", "In Swift", "Ports"), ("skin-and-face", "Morphs", "Cover")],
+     ("equipment", "A band", "Rings"), ("testing-a-port", "In Swift", "Ports")],
 )  # fmt: skip
 def test_the_swift_of_the_guide_is_what_the_realitykit_check_compiles(page, heading, source):
     """Every line of Swift under a heading of a page of the guide, in its order, is in the file of tools/rkcheck that

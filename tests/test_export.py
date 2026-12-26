@@ -48,9 +48,9 @@ def test_glb_takes_16_bit_indices_below_65536_vertices(tmp_path, monkeypatch):
     assert (accessor(indices).reshape(-1, 3) == m.layers["muscles"].F).all()
 
 
-def test_the_lighter_model_and_the_hair_are_drawn_from_both_sides(tmp_path):
+def test_the_lighter_model_alone_is_drawn_from_both_sides(tmp_path):
     m = tiny_model()
-    both = {"body": True, "hair": True, "muscles": False, "face_muscles": False, "fat": False, "skin": False}
+    both = {"body": True, "muscles": False, "face_muscles": False}
     parts = {name: dataclasses.replace(m.layers["muscles"], name=name) for name in both}
     export_glb.write(tmp_path / "parts.glb", model.Model(m.skeleton, parts), [], INFO)
     materials = verify.read_glb(tmp_path / "parts.glb")[0]["materials"]

@@ -201,7 +201,7 @@ def _shot(shot, shown, instances, m, clips, motion, width, height, surfaces=None
 
 
 def reference(m, clips):
-    """Skinned vertex positions, joint rotations and what is taken of each morph at sampled clip times."""
+    """Skinned vertex positions, and joint rotations at sampled clip times."""
     rng = np.random.default_rng(0)
     picks = {
         name: np.sort(rng.choice(len(layer.V), min(VERTICES_PER_LAYER, len(layer.V)), replace=False))
@@ -219,8 +219,6 @@ def reference(m, clips):
                     "rootTranslation": np.round(root, 7).tolist(),
                 }
             )
-            if rules := [morph.rule for morph in m.morphs]:
-                joint_samples[-1]["morphs"] = np.round(pose.morph_weights(rules, matrices), 7).tolist()
             for name, layer in m.layers.items():
                 vertex_samples.append(
                     {
@@ -335,7 +333,7 @@ def write(release, motion=None, attachments=None):
             json.dump(data, f)
 
     with ThreadPoolExecutor(max_workers=2, initializer=trace.heirs()) as pool:
-        held = ("full", "lite", "face", *(("cover", "complete") if release.cover else ()))
+        held = ("full", "lite", "face", "complete")
         refs = [pool.submit(write_ref, variant) for variant in held]
         shot_data = shots(release, motion=motion, attachments=attachments)
         with open(out / "shots.json", "w", encoding="utf-8") as f:

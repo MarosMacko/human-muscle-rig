@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.spatial import cKDTree
 
-from pipeline import drape, meshops, pose
+from pipeline import meshops, pose
 from pipeline.paths import BODIES, build_of
 
 
@@ -42,7 +42,7 @@ def test_the_tensor_keeps_its_belly_with_the_hip_bent_and_turned_in(built):
         ({"abduction": 80, "rotation": 30}, 0.5),
         ({"flexion": 115}, 0.65),
     ):
-        V = pose.skin(rest, layer.joints, layer.weights, drape.matrices(built.skeleton, {"thigh": thigh}))
+        V = pose.skin(rest, layer.joints, layer.weights, pose.matrices(built.skeleton, {"thigh": thigh}))
         assert meshops.volume(V, F) > least * meshops.volume(rest, F), thigh
 
 

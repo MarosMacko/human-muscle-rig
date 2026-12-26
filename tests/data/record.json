@@ -4,8 +4,6 @@
    "full": {
     "balance_held": -0.02574,
     "come_through": 0.051793,
-    "cover_fat": 0.004569,
-    "cover_skin": 0.0,
     "crossing": 0.011557,
     "distorted": 0.005503,
     "flipped": 0.005,
@@ -45,8 +43,6 @@
    "full": {
     "balance": 0.086275,
     "come_through": 0.053393,
-    "cover_fat": 0.005272,
-    "cover_skin": 0.0,
     "crossing": 0.004797,
     "distorted": 0.002039,
     "flipped": 0.002039,
@@ -82,8 +78,6 @@
    "full": {
     "balance": 0.033866,
     "come_through": 0.041227,
-    "cover_fat": 0.0035,
-    "cover_skin": 3.9e-05,
     "crossing": 0.008947,
     "distorted": 0.005162,
     "flipped": 0.004642,
@@ -119,8 +113,6 @@
    "full": {
     "balance": 0.047075,
     "come_through": 0.017495,
-    "cover_fat": 0.000297,
-    "cover_skin": 0.0,
     "crossing": 0.005866,
     "distorted": 0.00349,
     "flipped": 0.002824,
@@ -156,8 +148,6 @@
    "full": {
     "balance": 0.191276,
     "come_through": 0.039047,
-    "cover_fat": 0.003086,
-    "cover_skin": 0.0,
     "crossing": 0.011806,
     "distorted": 0.006962,
     "flipped": 0.004991,
@@ -193,8 +183,6 @@
    "full": {
     "balance": 0.223245,
     "come_through": 0.01829,
-    "cover_fat": 0.002479,
-    "cover_skin": 4.6e-05,
     "crossing": 0.008699,
     "distorted": 0.001689,
     "flipped": 0.001032,
@@ -230,8 +218,6 @@
    "full": {
     "balance": 0.047066,
     "come_through": 0.050548,
-    "cover_fat": 0.003435,
-    "cover_skin": 0.0,
     "crossing": 0.003952,
     "distorted": 0.000222,
     "flipped": 9e-05,
@@ -267,8 +253,6 @@
    "full": {
     "balance": 0.042963,
     "come_through": 0.043775,
-    "cover_fat": 0.004237,
-    "cover_skin": 0.0,
     "crossing": 0.011582,
     "distorted": 0.005819,
     "flipped": 0.00459,
@@ -314,8 +298,6 @@
    "full": {
     "balance": 0.030856,
     "come_through": 0.032671,
-    "cover_fat": 0.002428,
-    "cover_skin": 0.0,
     "crossing": 0.006512,
     "distorted": 0.003959,
     "flipped": 0.003942,
@@ -347,8 +329,6 @@
   "pose bar_grip": {
    "full": {
     "come_through": 0.0,
-    "cover_fat": 0.00016,
-    "cover_skin": 0.0,
     "crossing": 0.000447,
     "distorted": 0.000154,
     "flipped": 6.8e-05,
@@ -373,8 +353,6 @@
    "full": {
     "balance_held": -1.5e-05,
     "come_through": 0.0308,
-    "cover_fat": 0.002561,
-    "cover_skin": 0.0,
     "crossing": 0.006661,
     "distorted": 0.005503,
     "flipped": 0.005,
@@ -410,8 +388,6 @@
   "pose chin_up_mid": {
    "full": {
     "come_through": 0.036907,
-    "cover_fat": 0.003258,
-    "cover_skin": 0.0,
     "crossing": 0.007879,
     "distorted": 0.002287,
     "flipped": 0.002082,
@@ -435,8 +411,6 @@
   "pose chin_up_top": {
    "full": {
     "come_through": 0.044436,
-    "cover_fat": 0.004083,
-    "cover_skin": 0.0,
     "crossing": 0.011557,
     "distorted": 0.00122,
     "flipped": 0.001382,
@@ -461,8 +435,6 @@
    "full": {
     "balance": 0.090206,
     "come_through": 0.042017,
-    "cover_fat": 0.00438,
-    "cover_skin": 0.0,
     "crossing": 0.004797,
     "distorted": 0.002039,
     "flipped": 0.002039,
@@ -495,8 +467,6 @@
    "full": {
     "balance": 0.028723,
     "come_through": 0.048003,
-    "cover_fat": 0.00377,
-    "cover_skin": 0.0,
     "crossing": 0.007431,
     "distorted": 0.003234,
     "flipped": 0.002688,
@@ -539,8 +509,6 @@
    "full": {
     "balance": 0.038591,
     "come_through": 0.015221,
-    "cover_fat": 0.000157,
-    "cover_skin": 0.0,
     "crossing": 0.006015,
     "distorted": 0.001259,
     "flipped": 0.000892,
@@ -572,8 +540,6 @@
   "pose flat_hand": {
    "full": {
     "come_through": 0.0,
-    "cover_fat": 0.000119,
-    "cover_skin": 0.0,
     "crossing": 0.0,
     "distorted": 0.0,
     "flipped": 0.0,
@@ -598,8 +564,6 @@
    "full": {
     "balance": 0.226603,
     "come_through": 0.063685,
-    "cover_fat": 0.004129,
-    "cover_skin": 0.0,
     "crossing": 0.009246,
     "distorted": 0.00311,
     "flipped": 0.001476,
@@ -632,8 +596,6 @@
    "full": {
     "balance": 0.242659,
     "come_through": 0.04836,
-    "cover_fat": 0.005136,
-    "cover_skin": 0.0,
     "crossing": 0.012303,
     "distorted": 0.002065,
     "flipped": 0.00215,
@@ -676,8 +638,6 @@
    "full": {
     "balance": 0.049204,
     "come_through": 0.046963,
-    "cover_fat": 0.003232,
-    "cover_skin": 0.0,
     "crossing": 0.005518,
     "distorted": 0.002018,
     "flipped": 0.001647,
@@ -720,8 +680,6 @@
    "full": {
     "balance": 0.049278,
     "come_through": 0.027411,
-    "cover_fat": 0.00278,
-    "cover_skin": 0.0,
     "crossing": 0.009246,
     "distorted": 0.005145,
     "flipped": 0.004881,
@@ -753,8 +711,6 @@
   "pose handstand_push_up_bottom": {
    "full": {
     "come_through": 0.020841,
-    "cover_fat": 0.002823,
-    "cover_skin": 0.0,
     "crossing": 0.008351,
     "distorted": 0.002142,
     "flipped": 0.001766,
@@ -778,8 +734,6 @@
   "pose handstand_push_up_top": {
    "full": {
     "come_through": 0.03358,
-    "cover_fat": 0.002833,
-    "cover_skin": 0.0,
     "crossing": 0.008947,
     "distorted": 0.005162,
     "flipped": 0.004642,
@@ -803,8 +757,6 @@
   "pose human_flag": {
    "full": {
     "come_through": 0.017329,
-    "cover_fat": 0.002049,
-    "cover_skin": 0.0,
     "crossing": 0.008699,
     "distorted": 0.004607,
     "flipped": 0.003063,
@@ -841,8 +793,6 @@
    "full": {
     "balance": 0.049946,
     "come_through": 0.01471,
-    "cover_fat": 3.7e-05,
-    "cover_skin": 0.0,
     "crossing": 0.005468,
     "distorted": 0.003857,
     "flipped": 0.003268,
@@ -875,8 +825,6 @@
    "full": {
     "balance": 0.035665,
     "come_through": 0.032709,
-    "cover_fat": 0.002273,
-    "cover_skin": 0.0,
     "crossing": 0.007108,
     "distorted": 0.00395,
     "flipped": 0.004078,
@@ -909,8 +857,6 @@
    "full": {
     "balance": 0.038782,
     "come_through": 0.038422,
-    "cover_fat": 0.002479,
-    "cover_skin": 0.0,
     "crossing": 0.005194,
     "distorted": 0.002368,
     "flipped": 0.002662,
@@ -943,8 +889,6 @@
    "full": {
     "balance": 0.272054,
     "come_through": 0.035406,
-    "cover_fat": 0.002036,
-    "cover_skin": 0.000161,
     "crossing": 0.009991,
     "distorted": 0.00773,
     "flipped": 0.006928,
@@ -977,8 +921,6 @@
    "full": {
     "balance": 0.191275,
     "come_through": 0.015332,
-    "cover_fat": 0.002251,
-    "cover_skin": 0.0,
     "crossing": 0.011135,
     "distorted": 0.006962,
     "flipped": 0.004991,
@@ -1010,8 +952,6 @@
   "pose pike_bottom": {
    "full": {
     "come_through": 0.039306,
-    "cover_fat": 0.002535,
-    "cover_skin": 0.0,
     "crossing": 0.011706,
     "distorted": 0.005836,
     "flipped": 0.004224,
@@ -1035,8 +975,6 @@
   "pose pike_top": {
    "full": {
     "come_through": 0.015332,
-    "cover_fat": 0.002251,
-    "cover_skin": 0.0,
     "crossing": 0.011135,
     "distorted": 0.006962,
     "flipped": 0.004991,
@@ -1061,8 +999,6 @@
    "full": {
     "balance": 0.024947,
     "come_through": 0.041397,
-    "cover_fat": 0.002529,
-    "cover_skin": 0.0,
     "crossing": 0.006934,
     "distorted": 0.00116,
     "flipped": 0.000614,
@@ -1095,8 +1031,6 @@
    "full": {
     "balance": 0.223245,
     "come_through": 0.013382,
-    "cover_fat": 0.001738,
-    "cover_skin": 0.0,
     "crossing": 0.0085,
     "distorted": 0.001689,
     "flipped": 0.001032,
@@ -1128,8 +1062,6 @@
   "pose push_up_bottom": {
    "full": {
     "come_through": 0.016993,
-    "cover_fat": 0.001948,
-    "cover_skin": 0.0,
     "crossing": 0.008699,
     "distorted": 0.001391,
     "flipped": 0.000887,
@@ -1153,8 +1085,6 @@
   "pose push_up_top": {
    "full": {
     "come_through": 0.013382,
-    "cover_fat": 0.001738,
-    "cover_skin": 0.0,
     "crossing": 0.0085,
     "distorted": 0.001689,
     "flipped": 0.001032,
@@ -1179,8 +1109,6 @@
    "full": {
     "balance": 0.044998,
     "come_through": 0.0,
-    "cover_fat": 0.0,
-    "cover_skin": 0.0,
     "crossing": 0.0,
     "distorted": 0.0,
     "flipped": 0.0,
@@ -1213,8 +1141,6 @@
    "full": {
     "balance_held": -0.000748,
     "come_through": 0.03037,
-    "cover_fat": 0.003222,
-    "cover_skin": 0.0,
     "crossing": 0.007655,
     "distorted": 0.005,
     "flipped": 0.00395,
@@ -1253,8 +1179,6 @@
    "full": {
     "balance_held": -0.023166,
     "come_through": 0.011273,
-    "cover_fat": 0.0,
-    "cover_skin": 0.0,
     "crossing": 0.002883,
     "distorted": 0.000188,
     "flipped": 9.4e-05,
@@ -1293,8 +1217,6 @@
    "full": {
     "balance": 0.047074,
     "come_through": 0.042999,
-    "cover_fat": 0.003433,
-    "cover_skin": 0.0,
     "crossing": 0.003952,
     "distorted": 0.000218,
     "flipped": 9e-05,
@@ -1327,8 +1249,6 @@
    "full": {
     "balance": 0.047074,
     "come_through": 0.043416,
-    "cover_fat": 0.003435,
-    "cover_skin": 0.0,
     "crossing": 0.003952,
     "distorted": 0.000222,
     "flipped": 9e-05,
@@ -1361,8 +1281,6 @@
    "full": {
     "balance": 0.020642,
     "come_through": 0.027449,
-    "cover_fat": 0.003455,
-    "cover_skin": 0.0,
     "crossing": 0.007705,
     "distorted": 0.005299,
     "flipped": 0.002619,
@@ -1394,8 +1312,6 @@
   "pose squat_50": {
    "full": {
     "come_through": 0.03542,
-    "cover_fat": 0.003769,
-    "cover_skin": 0.0,
     "crossing": 0.01019,
     "distorted": 0.004224,
     "flipped": 0.00291,
@@ -1420,8 +1336,6 @@
    "full": {
     "balance": 0.049757,
     "come_through": 0.038045,
-    "cover_fat": 0.003915,
-    "cover_skin": 0.0,
     "crossing": 0.011383,
     "distorted": 0.005819,
     "flipped": 0.00459,
@@ -1464,8 +1378,6 @@
    "full": {
     "balance": 0.060157,
     "come_through": 0.01518,
-    "cover_fat": 0.00044,
-    "cover_skin": 0.0,
     "crossing": 0.006363,
     "distorted": 0.001143,
     "flipped": 0.000785,
@@ -1508,8 +1420,6 @@
    "full": {
     "balance": 0.047075,
     "come_through": 0.017495,
-    "cover_fat": 0.000103,
-    "cover_skin": 0.0,
     "crossing": 0.00251,
     "distorted": 0.0,
     "flipped": 1.7e-05,
@@ -1542,8 +1452,6 @@
    "full": {
     "balance": 0.12331,
     "come_through": 0.0,
-    "cover_fat": 0.0,
-    "cover_skin": 0.0,
     "crossing": 0.003281,
     "distorted": 0.00198,
     "flipped": 0.001997,
@@ -1576,8 +1484,6 @@
    "full": {
     "balance": 0.045484,
     "come_through": 0.014715,
-    "cover_fat": 7.5e-05,
-    "cover_skin": 0.0,
     "crossing": 0.004822,
     "distorted": 0.001212,
     "flipped": 0.000512,
@@ -1610,8 +1516,6 @@
    "full": {
     "balance": 0.119793,
     "come_through": 0.03939,
-    "cover_fat": 0.003774,
-    "cover_skin": 0.0,
     "crossing": 0.007183,
     "distorted": 0.003379,
     "flipped": 0.002594,

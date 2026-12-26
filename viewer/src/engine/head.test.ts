@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
 import type { Head, Meta } from "./meta";
-import { type Model, addBeside, besides, deepCells, leaveOut } from "./model";
+import { type Model, addBeside, deepCells, leaveOut } from "./model";
 
-// The head with its face, cropped or the plain one, and structures taken away: which faces of the full model's meshes are
+// The head with its face or the plain one, and structures taken away: which faces of the full model's meshes are
 // drawn, and which structures lie deep.
 const CELLS = 16;
 const meta = {
@@ -12,11 +12,8 @@ const meta = {
     { id: "head", cell: 2 },
     { id: "eye", cell: 3, part: "face_shell" },
     { id: "neck", cell: 4 },
-    { id: "hair", cell: 5 },
-    { id: "eyelashes", cell: 6 },
   ],
   face: { files: {}, layers: [], replaces: ["head"] },
-  cover: { files: {}, layers: [{ id: "hair" }, { id: "head_skin", replaces: ["hair", "eyelashes"] }] },
 } as unknown as Meta;
 
 // a mesh with one face for each cell, in that shade
@@ -48,61 +45,28 @@ it("leaves out the head that is not chosen and what is hidden, and draws them ag
   expect(drawn()).toEqual({ ...whole, shell: [] });
 });
 
-it("takes the layers of files beside its own in one order, whichever of them is there first", () => {
-  const layers = [
-    { id: "bones", index: 1 },
-    { id: "muscles", index: 0 },
-  ];
-  const parted = {
-    ...{ ...meta, layers },
-    face: { files: { glbMeshopt: "a.face.glb" }, layers: [{ id: "face_muscles", index: 0, with: "muscles" }] },
-    cover: {
-      files: { glbMeshopt: "a.cover.glb" },
-      layers: [
-        { id: "fat", index: 0 },
-        { id: "skin", index: 1 },
-      ],
-      morphs: [],
-    },
-  } as unknown as Meta;
-  expect(besides({ ...parted, face: undefined, cover: undefined })).toEqual([]);
-  const [face, cover] = besides(parted);
-  expect([face, cover].map(({ part, file }) => [part, file])).toEqual([["face", "a.face.glb"], ["cover", "a.cover.glb"]]); // prettier-ignore
+it("takes the parts of the face on its own bones, hidden until they are asked for", () => {
   const skinned = () => {
     const mesh = new THREE.SkinnedMesh(layer("", [3])[1].mesh.geometry);
     mesh.geometry.computeBoundingSphere();
     mesh.bind(new THREE.Skeleton([Object.assign(new THREE.Bone(), { name: "pelvis" })]));
     return mesh;
   };
-  const added = (...files: (typeof cover)[]) => {
-    const own = skinned();
-    new THREE.Group().add(own);
-    const model = {
-      layers: { muscles: { mesh: own, morphs: [], prepassMesh: {}, veilMesh: {} } },
-      boneByName: new Map([["pelvis", own.skeleton.bones[0]]]),
-    } as unknown as Model;
-    const texture = new THREE.Texture();
-    for (const file of files) addBeside(model, parted, file, file.layers.map(skinned), texture, texture);
-    return Object.values(model.layers).map(({ id, of, cover, visible }) => [id, of, cover, visible]);
-  };
-  const joined = [["face_muscles", "muscles", true, false], ["fat", "fat", true, false], ["skin", "skin", true, false]]; // prettier-ignore
-  expect(added(cover, face).slice(1)).toEqual(joined);
-  expect(added(face, cover).slice(1)).toEqual(joined);
+  const own = skinned();
+  new THREE.Group().add(own);
+  const [pelvis] = own.skeleton.bones;
+  const model = {
+    layers: { muscles: { mesh: own, prepassMesh: {}, veilMesh: {} } },
+    boneByName: new Map([["pelvis", pelvis]]),
+  } as unknown as Model;
+  const face = { file: "a.face.glb", layers: [{ id: "face_muscles", index: 0, with: "muscles" }] };
+  addBeside(model, face, [skinned()], new THREE.Texture(), new THREE.Texture());
+  const { id, of, beside, visible, mesh } = model.layers.face_muscles;
+  expect([id, of, beside, visible]).toEqual(["face_muscles", "muscles", true, false]);
+  expect(mesh.skeleton.bones[0]).toBe(pelvis);
 });
 
 it("finds what lies deep by the shade baked into it", () => {
   const model = { layers: Object.fromEntries([layer("muscles", [3, 4], 0.1), layer("bones", [4], 0.9)]) };
   expect([...deepCells(model as unknown as Model, meta)]).toEqual([3]); // the other is dark on one side alone
-});
-
-it("leaves out the hair alone on the cropped head, not the lashes that lie in its part", () => {
-  const { hair } = Object.fromEntries([layer("hair", [5, 6, 5])]);
-  const model = { layers: { hair } } as unknown as Model;
-  const drawn = () => [...(hair.mesh.geometry.index!.array as Uint16Array)];
-  leaveOut(model, meta, "cropped");
-  expect(drawn()).toEqual([3, 4, 5]);
-  leaveOut(model, meta, "plain");
-  expect(drawn()).toEqual([]);
-  leaveOut(model, meta, "face");
-  expect(drawn()).toHaveLength(9);
 });

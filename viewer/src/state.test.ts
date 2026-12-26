@@ -82,77 +82,21 @@ describe.skipIf(!meta)("the full and the lighter model", () => {
     expect(v.state().layers.bones).toBe(false);
   });
 
-  describe.skipIf(!m?.cover)("skin and fat", () => {
-    it.each([true, false])("places the body on the underlying layers with skin shown = %s", (skin) => {
-      const { v } = viewer(m);
-      v.setLayers({ skin, fat: skin });
-      expect(v.figure.placer.pose(v.figure.rig.solve({}), {}).root[1]).toBeCloseTo(-0.05);
-    });
-
-    it("cuts out covered bones in solid mode alone and restores them in x-ray", () => {
-      const { v, figures, palette } = viewer(m);
-      const { bones, fat, skin } = figures.full.layers;
-      expect([fat.mesh.visible, skin.mesh.visible]).toEqual([false, false]);
-      v.setLayers({ fat: true });
-      expect(bones.mesh.material).toBe(bones.cutout);
-      expect(palette.image.data![cellOf(m, "humerus_r") * m.palette.cellPixels * 4 + 3]).toBe(0);
-      v.setMode("xray");
-      expect(bones.mesh.material).toBe(bones.opaque);
-      v.setMode("normal");
-      v.setLayers({ skin: true });
-      expect([bones.mesh.visible, fat.mesh.visible, skin.mesh.visible]).toEqual([false, false, true]);
-    });
-
-    it("shows the hair with the skin, on the head it belongs to, and as no layer to choose", () => {
-      const { v, figures } = viewer(m);
-      const { hair } = figures.full.layers;
-      expect([Object.keys(v.layers).includes("hair"), hair.mesh.visible]).toEqual([false, false]);
-      v.setLayers({ fat: true });
-      expect(hair.mesh.visible).toBe(false);
-      v.setLayers({ skin: true });
-      expect(hair.mesh.visible).toBe(true);
-      v.setHead("plain");
-      expect(hair.mesh.visible).toBe(false);
-      v.setHead("cropped"); // its part stays for the lashes (engine/head.test.ts)
-      expect(hair.mesh.visible).toBe(true);
-      v.setCompare(true);
-      expect(hair.mesh.visible).toBe(false);
-    });
-
-    it("makes the whole lighter model pickable after viewing fat and restores the full model's mask", () => {
-      const { v, palette, pickers } = viewer(m);
-      const alpha = () => palette.image.data![cellOf(m, "latissimus_dorsi_r") * m.palette.cellPixels * 4 + 3];
-      v.setLayers({ fat: true });
-      expect(alpha()).toBe(0);
-      v.setVariant("lite");
-      expect(pickers.lite.sync).toHaveBeenCalledWith(palette);
-      expect(alpha()).toBe(255);
-      v.setVariant("full");
-      expect(alpha()).toBe(0);
-    });
-  });
-
   describe.skipIf(!m?.face)("the head without a face", () => {
     const face = ["face_muscles", "face_bones", "face_connective", "face_shell"];
     // what is shown of the parts that go with a layer; which head the figure's own part has is in engine/head.test.ts
-    const shown = ({ layers }: Model) =>
-      [...m.face!.layers, ...m.cover!.layers].filter((l) => l.with && layers[l.id].mesh.visible).map((l) => l.id);
+    const shown = ({ layers }: Model) => m.face!.layers.filter((l) => layers[l.id].mesh.visible).map((l) => l.id);
 
-    it.skipIf(!m?.cover)("has none of the face's parts, and skin of its own where the skin shows", () => {
+    it("has none of the face's parts, each of which shows with its layer", () => {
       const { v, figures } = viewer(m);
       expect([v.figure.head, shown(figures.full)]).toEqual(["face", face]);
       v.setHead("plain");
       expect([v.figure.head, shown(figures.full)]).toEqual(["plain", []]);
-      v.setLayers({ fat: true });
-      expect(shown(figures.full)).toEqual([]);
-      v.setLayers({ skin: true });
-      expect(shown(figures.full)).toEqual(["head_skin"]);
-      v.setCompare(true); // beside the lighter model, whose head is always plain, without the cover
+      v.setCompare(true); // beside the lighter model, whose head is always plain
       expect(shown(figures.full)).toEqual([]);
       v.setCompare(false);
       v.setHead("face");
-      expect(shown(figures.full)).toEqual(["hair"]); // the skin hides what is beneath it
-      v.setLayers({ skin: false, muscles: false });
+      v.setLayers({ muscles: false });
       expect(shown(figures.full)).toEqual(face.slice(1));
     });
 
@@ -565,7 +509,7 @@ describe.skipIf(!meta)("what the panel and the keys ask of the viewer", () => {
     v.setHighlight([cellOf(m, "rectus_abdominis_r")]);
     v.setHidden([cellOf(m, "soleus_r"), cellOf(m, "soleus_l")]);
     v.setMode("xray", 0.6);
-    v.setLayers({ skin: true, bones: false });
+    v.setLayers({ bones: false });
     v.setUseShown(true);
     v.setOtherSide(true);
     v.setScene({ centre: "on" });

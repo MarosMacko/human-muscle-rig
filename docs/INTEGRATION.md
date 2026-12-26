@@ -14,8 +14,7 @@ One flat folder, every name beginning with `human-muscle-rig` (`…` below). Tak
 |---|---|---|---|---|---|
 | `human-muscle-rig` | the figure: muscles, bones, tendons and fasciae, a smooth head | 8.2 MB | 1.9 MB | 7.6 MB | 206,696 |
 | `….face` | muscles of face and jaw, eyes, teeth, ears; lies beside the figure | 1.6 MB | 0.3 MB | 0.9 MB | 47,732 |
-| `….cover` | skin, hair and fat; lies beside the figure | 25.2 MB | 5.3 MB | 19.7 MB | 274,566 |
-| `….complete` | all three in one file | 34.7 MB | – | 28.1 MB | 521,968 |
+| `….complete` | the figure with its face, in one file | 9.8 MB | – | 8.7 MB | 250,812 |
 | `….lite` | the lighter model, which ends with 1.x; also `.lite.noclips.usdz` (1.5 MB) | 2.2 MB | 0.7 MB | 3.5 MB | 39,320 |
 
 Beside the models:
@@ -70,7 +69,7 @@ function paint(cell, [r, g, b], alpha = 255, floor = shadeMin) {
   palette.needsUpdate = true;
 }
 
-const layerColor = new Map([...meta.layers, ...meta.cover.layers].map((l) => [l.id, l.defaultColor]));
+const layerColor = new Map(meta.layers.map((l) => [l.id, l.defaultColor]));
 const colorOf = new Map(meta.structures.map((s) => [s.id, s.defaultColor ?? layerColor.get(s.layer)]));
 for (const s of meta.structures) paint(s.cell, colorOf.get(s.id));
 for (const p of meta.patches) paint(p.cell, colorOf.get(p.covering));
@@ -189,13 +188,9 @@ A clip or pose that needs a bar, a wall or rings names a `setup`. Load the file 
 
 Which muscles an exercise works is the app's own data. Paint them in the role's colour: `drives`, `assists`, `holds` or `stretched`, the darker the harder. What a pose stretches can be computed from `attachments`: [Roles and stretch](integration/roles-and-stretch.md).
 
-## Skin and fat
-
-Load the cover beside the figure, give it the same joint transforms every frame and the same palette, and draw skin and fat from outside alone. With the skin shown draw no other layer; with the fat leave out what it hides (`coveredBy`). The skin of a raised arm needs the weights of its morph targets set in every frame. All of it, and the cells that change the colour of skin, hair and eyes: [Skin, fat, hair and face](integration/skin-and-face.md).
-
 ## Face
 
-The figure has a smooth head. For a face load its file beside the figure and leave out the structures that `face.replaces` names: [Face](integration/skin-and-face.md#face).
+The figure has a smooth head. For a face load its file beside the figure, give it the same joint transforms every frame and the same palette, and leave out the structures that `face.replaces` names: [Face](integration/face.md).
 
 ## Patches
 
@@ -226,7 +221,7 @@ Releases follow SemVer on the metadata: a major version may rename structures or
 | Page | What is in it | Who needs it |
 |---|---|---|
 | [Highlighting, camera and display modes](integration/display.md) | structures, palette layout, camera range, isolate and x-ray | an app with more than plain highlights |
-| [Skin, fat, hair and face](integration/skin-and-face.md) | loading them, what to leave out, morphs, colours of a person | an app that shows more than muscles |
+| [Face](integration/face.md) | loading it, what to leave out | an app that shows the muscles of the face |
 | [Playing clips](integration/animation.md) | keys in the files, one timeline, compact clip files | an app that scrubs clips or plays many |
 | [Poses and clips](integration/poses.md) | angles to rotations, the six rules, mirroring | an app that poses at runtime |
 | [Motion files](integration/motion-files.md) | the format, its Swift types | authors of poses; an app that reads them |

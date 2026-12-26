@@ -57,9 +57,9 @@ describe("shownOn", () => {
     const face = { files: {}, layers: [], replaces: ["tlf"] }; // as if the fascia were the smooth head
     const structures = meta.structures.map((s) => (s.id === "gluteus_r" ? { ...s, part: "face_muscles" } : s));
     const withFace = { ...meta, face, structures } as unknown as Meta;
-    const heads = (["face", "cropped", "plain"] as const).map((head) => shownOn(withFace, "full", head));
-    expect(heads.map((shown) => shown.has("tlf"))).toEqual([false, false, true]);
-    expect(heads.map((shown) => shown.has("gluteus_r"))).toEqual([true, true, false]);
+    const heads = (["face", "plain"] as const).map((head) => shownOn(withFace, "full", head));
+    expect(heads.map((shown) => shown.has("tlf"))).toEqual([false, true]);
+    expect(heads.map((shown) => shown.has("gluteus_r"))).toEqual([true, false]);
     expect([...shownOn(meta, "full", "plain")]).toEqual([...shownOn(meta, "full")]); // files without a face
   });
 });
