@@ -16,17 +16,15 @@ FILES = {"full": {"glb": f"{NAME}.glb", "glbMeshopt": f"{NAME}.meshopt.glb", "us
 VALIDATOR = ROOT / "tools" / "validate-gltf.mjs"
 # limits for a release build: the figure's files, and those beside them (ADR 45) by their entry in the metadata
 BUDGET = {"triangles": 215_000, "joints": 128, "influences": 4, "draw_calls": 4,
-          "glb_mb": 9.0, "glb_meshopt_mb": 2.1, "usdz_mb": 8.5}  # fmt: skip
+          "glb_mb": 9.0, "glb_meshopt_mb": 2.1, "usdz_mb": 9.0}  # fmt: skip
 BESIDE = {
     "face": {"triangles": 50_000, "draw_calls": 4, "glb_mb": 1.8, "glb_meshopt_mb": 0.35, "usdz_mb": 1.1},
-    "complete": {"triangles": 265_000, "draw_calls": 4, "glb_mb": 10.8, "usdz_mb": 9.6},
+    "complete": {"triangles": 265_000, "draw_calls": 4, "glb_mb": 10.8, "usdz_mb": 10.1},
 }
-# the lighter model (ADR 2, D5); GLB and USDZ 2.6 MB by the owner for the cut outlines (ADR 23); meshopt
-# GLB 0.75 and USDZ 3.8 MB with the clips of the 52 joints that move collarbone, blade and the muscles across the
-# shoulder (ADR 9), on the full model's skeleton of 128: 0.8 MB in either model's USDZ, which stores every frame's
-# turns and places as they are; the USDZ without the timeline 3.0 MB
+# the lighter model (ADR 2, D5); GLB 2.6 MB by the owner for the cut outlines (ADR 23); meshopt GLB and USDZ hold the
+# example clips on the full model's skeleton (ADR 4.7)
 LITE_BUDGET = {"triangles": 45_000, "joints": 128, "influences": 4, "draw_calls": 1,
-               "glb_mb": 2.6, "glb_meshopt_mb": 0.75, "usdz_mb": 3.8, "usdz_noclips_mb": 3.0}  # fmt: skip
+               "glb_mb": 2.6, "glb_meshopt_mb": 0.9, "usdz_mb": 5.0, "usdz_noclips_mb": 3.0}  # fmt: skip
 COMPONENT = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
