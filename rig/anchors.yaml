@@ -21,11 +21,11 @@
 
 anchors:
   # The middle of a bar that the closed hand holds: in the hollow between the palm and the bent fingers.
-  # Fitted with bar_grip for a bar of 14 mm radius, leaving room for the soft tissue of the closed hand.
+  # Fitted with bar_grip on both bodies for a bar of 14 mm radius, which every part of the closed hand stands 2 mm off.
   # Another bar or grip needs its own fit; the check "anchors and props" tells how far off it is.
   palm:
     joint: hand
-    at: [-0.0253, -0.0568, 0.0507]
+    at: [-0.0247, -0.0639, 0.0456]
     region: [hand, index_01, index_02, index_03, middle_01, middle_02, middle_03, ring_01, ring_02, ring_03,
              little_01, little_02, little_03, thumb_01, thumb_02, thumb_03]
   # The middle of the open hand where it lies flat on the floor or a box: under the middle of the palm, on the

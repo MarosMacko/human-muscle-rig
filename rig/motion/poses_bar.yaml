@@ -8,24 +8,24 @@
 
 poses:
   bar_grip:                         # the hand closed round a bar of 14 mm radius, the thumb beneath it
-    # Fitted together with the palm point in anchors.yaml for the skin of both hands on both bodies.
-    index_01: {flexion: 60}
-    index_02: {flexion: 38}
-    index_03: {flexion: 29}
-    middle_01: {flexion: 55}
-    middle_02: {flexion: 65}
-    middle_03: {flexion: 15}
-    ring_01: {flexion: 62}
-    ring_02: {flexion: 51}
-    ring_03: {flexion: 13}
-    little_01: {flexion: 44}
-    little_02: {flexion: 56}
-    little_03: {flexion: 26}
+    # Fitted together with the palm point in anchors.yaml, for a bar that lies along the knuckles.
+    index_01: {flexion: 75}
+    index_02: {flexion: 51}
+    index_03: {flexion: 49}
+    middle_01: {flexion: 69}
+    middle_02: {flexion: 81}
+    middle_03: {flexion: 31}
+    ring_01: {flexion: 63}
+    ring_02: {flexion: 72}
+    ring_03: {flexion: 35}
+    little_01: {flexion: 43}
+    little_02: {flexion: 60}
+    little_03: {flexion: 47}
     # the thumb out of the palm and turned so that it closes round the underside of the bar, against it, and comes
     # up the far side beside the index finger
-    thumb_01: {flexion: -19, abduction: 38, rotation: 19}
-    thumb_02: {flexion: 49}
-    thumb_03: {flexion: 45}
+    thumb_01: {flexion: -12, abduction: 33, rotation: 1}
+    thumb_02: {flexion: 37}
+    thumb_03: {flexion: 48}
   # Hanging with the palms towards the face, let go: the weight draws the shoulders up beside the head (`shoulder`), the legs
   # together a little in front.
   chin_up_hang:
@@ -33,6 +33,22 @@ poses:
     base: bar_grip
     setup: pullup_bar
     hold: {palm: bar}
+    # the bar lies 13 degrees off the knuckles
+    index_01: {flexion: 69}
+    index_02: {flexion: 62}
+    index_03: {flexion: 36}
+    middle_01: {flexion: 70}
+    middle_02: {flexion: 79}
+    middle_03: {flexion: 39}
+    ring_01: {flexion: 68}
+    ring_02: {flexion: 60}
+    ring_03: {flexion: 48}
+    little_01: {flexion: 59}
+    little_02: {flexion: 36}
+    little_03: {flexion: 60}
+    thumb_01: {flexion: -3, abduction: 27, rotation: -5}
+    thumb_02: {flexion: 25}
+    thumb_03: {flexion: 47}
     root: {flexion: -6.4}
     spine: {flexion: [2, 2, 2, 1, 1]}
     neck: {flexion: -5.1}
