@@ -115,7 +115,7 @@ def setup_paths(kind):
 def with_full(kind):
     """Paths of the files of one kind (glb or usdz) that go with the full model: those beside it and the setups."""
     meta = _metadata()
-    return [*(DIST / meta[key]["files"][kind] for key in BESIDE), *setup_paths(kind).values()]
+    return [*(DIST / meta[key]["files"][kind] for key in BESIDE if key in meta), *setup_paths(kind).values()]
 
 
 def check_gltf_validator(variant="full"):
