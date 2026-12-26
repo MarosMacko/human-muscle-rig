@@ -361,9 +361,20 @@ describe.skipIf(!meta || !examples || !surfaces)("clips made in the viewer", { t
     // the key stops on a frame: the own pose is that frame, but for what the solver leaves a knee turned to its limit
     const frame = Math.round(1.6 * 30);
     const shown = v.figure.rig.solve(v.figure.own.angles!);
-    const [q, root] = [v.maker.made!.frames.rotations[frame], v.maker.made!.frames.rootTranslation[frame]];
-    expect(Math.max(...v.figure.rig.joints.map((j) => degrees(shown[j.index], q[j.index])))).toBeLessThan(0.5);
-    expect(Math.hypot(...v.figure.own.rootTranslation.map((x, i) => x - root[i]))).toBeLessThan(5e-3);
+    const offFrame = (frame: number) => {
+      const q = v.figure.rig.solve(v.figure.own.angles!);
+      const { rotations, rootTranslation } = v.maker.made!.frames;
+      return {
+        turned: Math.max(...v.figure.rig.joints.map((j) => degrees(q[j.index], rotations[frame][j.index]))),
+        moved: Math.hypot(...v.figure.own.rootTranslation.map((x, i) => x - rootTranslation[frame][i])),
+      };
+    };
+    expect(offFrame(frame).turned).toBeLessThan(0.5);
+    expect(offFrame(frame).moved).toBeLessThan(5e-3);
+    v.maker.goToKey(0); // standing, no joint at its limit
+    expect(offFrame(0).turned).toBeLessThan(0.02);
+    expect(offFrame(0).moved).toBeLessThan(1e-3);
+    v.maker.goToKey(2);
 
     const feet = FEET.map((anchor) => anchorAt(v, anchor, shown, v.figure.own.rootTranslation));
     v.setTab("joints");
