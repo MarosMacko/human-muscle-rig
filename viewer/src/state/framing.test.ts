@@ -429,7 +429,7 @@ describe.skipIf(!meta)("the figure in the picture", () => {
       v.navigate({ kind: "zoom", factor: 4 });
       rest();
       expect(whole()).toBe(false);
-      v.selectPose("side_split");
+      v.selectPose("front_split");
       v.navigate({ kind: "previous" });
       rest();
       expect([whole(), view.sight.azimuth]).toEqual([true, expect.closeTo(Math.PI / 2)]);

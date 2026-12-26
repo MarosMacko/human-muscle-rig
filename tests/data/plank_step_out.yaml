@@ -2,8 +2,18 @@
 # side, set down there and taken by the floor, then lifted and set back where it was. The flexion with a decimal is
 # fitted so that the ball comes down on the floor; the stance check judges the unheld foot as it comes down.
 poses:
+  straight:                        # the plank, its feet square to the shins
+    base: flat_hand
+    hold: {flat_palm: floor, ball: floor}
+    root: {flexion: 72}
+    scapula: {protraction: 5}
+    upper_arm: {flexion: 69.1, abduction: 4.6, rotation: -31.4}
+    radius: {supination: -144.5}
+    hand: {flexion: -91.1, deviation: -2.5}
+    thigh: {rotation: -25}
+    toes: {extension: 69.1}
   plank_foot_up:                   # the right leg lifted behind, held on the palms and the left ball
-    base: plank
+    base: straight
     hold: {flat_palm: floor, ball_l: floor}
     thigh_r: {flexion: -12}
     foot_r: {dorsiflexion: 15}     # the ankles of the lifted poses bent so that the foot comes down without sliding
@@ -12,18 +22,18 @@ poses:
     thigh_r: {flexion: -10, abduction: 15}
     foot_r: {dorsiflexion: 30}
   plank_foot_out:                  # the right foot a step out to the side, its ball on the floor
-    base: plank
+    base: straight
     thigh_r: {flexion: 0.6, abduction: 15}
 clips:
   plank_step_out:
     loop: true
     check_at: [0.6, 1.8, 3.6]
     keys:
-      - [0.0, plank, {let_go: [ball_r]}]
+      - [0.0, straight, {let_go: [ball_r]}]
       - [0.6, plank_foot_up]
       - [1.2, plank_foot_over]
       - [1.8, plank_foot_out]
       - [2.4, plank_foot_out, {let_go: [ball_r]}]
       - [3.0, plank_foot_over]
       - [3.6, plank_foot_up]
-      - [4.2, plank]
+      - [4.2, straight]

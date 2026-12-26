@@ -449,8 +449,9 @@ def intensity(ratio):
     return min((ratio - STRETCHED) / (FULL - STRETCHED), 1.0)
 
 
-def write_fixture(path, skeleton, paths, motion):
-    """The stretch of every shipped pose, from the paths as the metadata lists them, for the viewer's tests."""
-    by_id = sorted(ratios(skeleton, paths, np.array([motion.local(name)[0] for name in motion.public])).items())
-    poses = {name: {sid: round(ratio[k], 6) for sid, ratio in by_id} for k, name in enumerate(motion.public)}
+def write_fixture(path, skeleton, paths, placed):
+    """The stretch of every shipped pose, from the paths as the metadata lists them, for the viewer's tests. `placed`:
+    the rotations of each as its holds put it, by name."""
+    by_id = sorted(ratios(skeleton, paths, np.array(list(placed.values()))).items())
+    poses = {name: {sid: round(ratio[k], 6) for sid, ratio in by_id} for k, name in enumerate(placed)}
     path.write_text(json.dumps({"threshold": STRETCHED, "full": FULL, "poses": poses}, indent=1) + "\n")

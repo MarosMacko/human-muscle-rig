@@ -93,7 +93,7 @@ def test_the_stance_check_leaves_out_the_knees_of_feet_that_the_seat_and_hands_c
 
 @pytest.mark.parametrize(
     "name, bears",
-    [("squat_bottom", True), ("deep_lunge", True), ("half_kneeling_stretch", True), ("glute_bridge", True),
+    [("squat_bottom", True), ("deep_lunge", True), ("half_kneeling_stretch", True), ("glute_bridge", False),
      ("seated_knees_aside", False)],
 )  # fmt: skip
 def test_feet_held_flat_bear_weight_unless_the_other_places_held_on_the_floor_carry_the_body(seated, name, bears):

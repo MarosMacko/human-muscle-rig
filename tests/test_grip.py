@@ -83,7 +83,7 @@ def test_a_hang_with_the_bar_along_the_fingers_fails(models, tmp_path):
     held = ("anchors and props", "anchors and props, lite")
     for name in held:
         detail = results[name]["detail"]
-        assert detail.startswith("pose hang_along_fingers: bar into thumb_02") and "where it holds by 17." in detail, (
+        assert detail.startswith("pose hang_along_fingers: bar into thumb_02") and "where it holds by 16." in detail, (
             detail
         )
     assert set(failed(results)) == {"grip on a bar", *held}, results

@@ -1,6 +1,6 @@
 # Examples as people do them
 
-The first examples stopped halfway: the squat well above level thighs, the push-ups in the air, the back leg of the lunge half straight, and in the crunch the feet came off the floor. All eight clips and the 22 stills that show an exercise now go the whole way, at the pace a person takes, and say which muscles work when. They lie in [`motion/basics.json`](../../motion/basics.json), and the viewer shows them in place of those in the model files ([ADR 15](../adr/15-poses-and-clips-as-data.md)).
+The first examples stopped halfway: the squat well above level thighs, the push-ups in the air, the back leg of the lunge half straight, and in the crunch the feet came off the floor. All eight clips and the 22 stills that show an exercise now go the whole way, at the pace a person takes, and say which muscles work when. The viewer online shows them from [`motion/released/basics.json`](../../motion/released/basics.json) until a release has them as its examples ([ADR 15](../adr/15-poses-and-clips-as-data.md)).
 
 | Him / her | before | after |
 |---|---|---|

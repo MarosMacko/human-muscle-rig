@@ -5,23 +5,38 @@
 # the hand. The ring turns with the hand: its tube lies along the line of the hand that a bar would.
 
 poses:
-  ring_hang:                        # hanging from the rings, let go as in `chin_up_hang`, the palms turned forward
+  ring_hang:                        # hanging, let go as in `chin_up_hang`, the palms half turned
     public: true
-    base: chin_up_hang
+    base: bar_grip
     setup: rings
-    hold: {palm_r: ring_r, palm_l: ring_l}
-    root: {flexion: -2.6}
-    upper_arm: {flexion: 162.5, abduction: 14.6, rotation: -57.8}
-    radius: {supination: -123.6}
-    hand: {flexion: -13.7, deviation: -23.8}
-  # Supported on straight arms, the hands beside the hips with the palms in, closed round the rings. A ring that hung
-  # straight from its strap would run through the wrist and forearm above the hand; leaning 20 degrees out it lies
-  # beside them, and the straps run up outside the arms.
+    hold: {palm_r: {prop: ring_r, swing: [0.05, 0]}, palm_l: {prop: ring_l, swing: [-0.05, 0]}}
+    root: {flexion: -1.1}
+    spine: {flexion: [1, 1, 1, 0, 0]}
+    neck: {flexion: -3.8}
+    shoulder: {elevation: 21}
+    scapula: {elevation: 1.4, protraction: 1, upward: -3}
+    upper_arm: {flexion: 179.9, abduction: 4.1, rotation: -37.5}
+    forearm: {flexion: -7}
+    radius: {supination: -41.2}
+    hand: {flexion: -2.2, deviation: -17.7}
+    thigh: {flexion: 3.8, abduction: -2, rotation: -12}
+    shin: {flexion: 2}
+    foot: {dorsiflexion: -42}
+  # Supported on straight arms beside the hips, closed round the rings. A ring that hung straight from its strap would run
+  # through the wrist and forearm above the hand; leaning 20 degrees out it lies beside them, and the straps run up outside.
   ring_support:
     public: true
     base: bar_grip
     setup: rings
-    hold: {palm_r: {prop: ring_r, swing: [0.04, 0.0], tilt: 20}, palm_l: {prop: ring_l, swing: [-0.04, 0.0], tilt: 20}}
-    upper_arm: {flexion: -12, abduction: -1.1}
-    radius: {supination: -80}
-    hand: {flexion: 0, deviation: -15}
+    hold: {palm_r: {prop: ring_r, swing: [0.04, 0], tilt: 20}, palm_l: {prop: ring_l, swing: [-0.04, 0], tilt: 20}}
+    root: {flexion: -1.2}
+    spine: {flexion: 1.6}
+    neck: {flexion: -1}
+    scapula: {elevation: -9.8, protraction: 5.5}
+    upper_arm: {flexion: -0.7, abduction: -3.7, rotation: 5.5}
+    forearm: {flexion: -7}
+    radius: {supination: -64}
+    hand: {flexion: 0.5, deviation: -18.1}
+    thigh: {flexion: 7, abduction: -2, rotation: 4}
+    shin: {flexion: 4}
+    foot: {dorsiflexion: -35}

@@ -60,7 +60,7 @@ def test_a_clip_pinned_from_its_first_key_starts_where_its_poses_hold_puts_it_an
     alone, at = placing.place_pose(m, motion, "plank")  # the first frame is the plank as it is shown by itself
     assert np.abs(root[0] - at).max() < 1e-5 and degrees_between(q[0], alone).max() < 1e-3
     # before, the floor rule set it down on its lowest point: 822 mm off balance in the first frame
-    assert "least 223" in results["balance"]["detail"]
+    assert "least 243" in results["balance"]["detail"]
 
 
 def test_an_arm_let_go_reaches_in_that_frame_and_lets_its_bend_go_by_the_next_key(m, tmp_path):
@@ -180,11 +180,11 @@ LOW_LANDING = """
 clips:
   low_landing:                      # a hop off the straight legs that lands with the knees bent halfway
     keys:
-      - [0.0, squat_stand]
-      - [0.4, squat_50]
-      - [0.6, squat_stand, {let_go: [heel, ball]}]
-      - [0.9, squat_50]
-      - [1.3, squat_stand]
+      - [0.0, hop_stand]
+      - [0.4, hop_low]
+      - [0.6, hop_stand, {let_go: [heel, ball]}]
+      - [0.9, hop_low]
+      - [1.3, hop_stand]
 """
 
 
@@ -192,7 +192,7 @@ def test_a_hop_comes_down_with_its_centre_of_mass_where_it_left_whatever_pose_it
     sk = m.skeleton
     own = tmp_path / "low.yaml"
     own.write_text(LOW_LANDING)
-    motion = motion_of(m, own)
+    motion = motion_of(m, DATA / "hop.yaml", own)
     _, rotations, lift = motion.sample("low_landing")
     q, root = placing.place_clip(m, motion, "low_landing", rotations, lift)
     up, down = 18, 27  # the last frame on the floor and the first again, at 0.6 and 0.9 s

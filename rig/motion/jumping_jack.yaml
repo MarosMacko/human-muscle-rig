@@ -1,0 +1,327 @@
+# The jumping jack (see poses.yaml and clips.yaml for how poses and clips are written): from the balls of the feet with the
+# knees bent into the air and down on them with the legs open and the arms overhead, and back. The ankles stretch until the
+# toes leave the floor and give as they land. Its keys lie close where the feet leave and meet the floor, so that the balls
+# keep their place on it.
+
+poses:
+  jack_hands:                       # loosely open
+    fingers_01: {flexion: 14}
+    fingers_02: {flexion: 18}
+    fingers_03: {flexion: 8}
+    thumb_02: {flexion: 8}
+    thumb_03: {flexion: 10}
+  jack_1:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 3.6}
+    spine: {flexion: 1.2}
+    neck: {flexion: -2.4}
+    scapula: {elevation: -0.9, protraction: 2}
+    upper_arm: {flexion: 10.8, abduction: -1.9, rotation: -0.8}
+    forearm: {flexion: 3.8}
+    radius: {supination: -73}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 19.8, abduction: -2.4, rotation: 4.2}
+    shin: {flexion: 45, rotation: -26.4}
+    foot: {dorsiflexion: 29.1, inversion: 4.1}
+    toes: {extension: 2.7}
+  jack_2:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 2.8}
+    spine: {flexion: 0.8}
+    neck: {flexion: -1.9}
+    scapula: {elevation: -0.5, protraction: 2}
+    upper_arm: {flexion: 11.3, abduction: 13.2, rotation: 2.1, horizontal: -0.2}
+    forearm: {flexion: 3}
+    radius: {supination: -67}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 15.3, abduction: -2.3, rotation: 3.2}
+    shin: {flexion: 37.7, rotation: -23.9}
+    foot: {dorsiflexion: 21.4, inversion: 4.9}
+    toes: {extension: 6.8}
+  jack_3:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 2}
+    spine: {flexion: 0.4}
+    neck: {flexion: -1.3}
+    scapula: {elevation: -0.1, protraction: 2}
+    upper_arm: {flexion: 10.4, abduction: 21.1, rotation: 3.3, horizontal: -0.3}
+    forearm: {flexion: 2.6}
+    radius: {supination: -62.6}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 8.6, abduction: -2.2, rotation: 0.9}
+    shin: {flexion: 26.6, rotation: -19.6}
+    foot: {dorsiflexion: 10.9, inversion: 5.4}
+    toes: {extension: 11.7}
+  jack_4:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 1.4}
+    neck: {flexion: -0.8}
+    scapula: {elevation: 0.6, protraction: 2}
+    upper_arm: {flexion: 10.8, abduction: 31.2, rotation: 3.8, horizontal: -0.3}
+    forearm: {flexion: 2.1}
+    radius: {supination: -57.4}
+    hand: {flexion: 5.2}
+    thigh: {flexion: -0.8, abduction: -1.2, rotation: -1.7}
+    shin: {flexion: 8.5, rotation: -12.7}
+    foot: {dorsiflexion: -8.8, inversion: 4.5}
+    toes: {extension: 21}
+  jack_5:
+    base: jack_hands
+    root: {flexion: 0.9}
+    neck: {flexion: -0.6}
+    scapula: {elevation: 1.4, protraction: 2}
+    upper_arm: {flexion: 13.8, abduction: 42.8, rotation: 4.2, horizontal: 0.3}
+    forearm: {flexion: 1.7}
+    radius: {supination: -55.4}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 3, abduction: 0.7, rotation: 2.7}
+    shin: {flexion: 13.2, rotation: -10.6}
+    foot: {dorsiflexion: -22.6, inversion: 1.5}
+    toes: {extension: 20.2}
+  jack_6:
+    base: jack_hands
+    root: {flexion: 0.8}
+    neck: {flexion: -0.5}
+    scapula: {elevation: 4.1, protraction: 2}
+    upper_arm: {flexion: 8.4, abduction: 76.5, rotation: 15.5, horizontal: 7.8}
+    forearm: {flexion: 2.8}
+    radius: {supination: -60.3}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 4.7, abduction: 6.5, rotation: 2.3}
+    shin: {flexion: 15.9, rotation: -12.3}
+    foot: {dorsiflexion: -24.5, inversion: -3.1}
+    toes: {extension: 10.1}
+  jack_7:
+    base: jack_hands
+    root: {flexion: 1}
+    spine: {flexion: 0.1}
+    neck: {flexion: -0.8}
+    scapula: {elevation: 6.3, protraction: 2}
+    upper_arm: {flexion: -9.1, abduction: 107.2, rotation: 61.8, horizontal: 4.1}
+    forearm: {flexion: 5.6}
+    radius: {supination: -56.9}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 3.5, abduction: 11.6, rotation: 0.8}
+    shin: {flexion: 15, rotation: -14.1}
+    foot: {dorsiflexion: -20.3, inversion: -4.7}
+    toes: {extension: 20.1}
+  jack_8:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 1.66}
+    spine: {flexion: 0.1}
+    neck: {flexion: -1}
+    scapula: {elevation: 6.7, protraction: 2}
+    upper_arm: {flexion: -8.7, abduction: 118.6, rotation: 77.9, horizontal: 3.1}
+    forearm: {flexion: 7.3}
+    radius: {supination: -53.2}
+    hand: {flexion: 5.2}
+    thigh: {flexion: -2.1, abduction: 14.1, rotation: -4.2}
+    shin: {flexion: 6, rotation: -12.5}
+    foot: {dorsiflexion: -3, inversion: 21.1}
+    toes: {extension: 19.2}
+  jack_9:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 2.1}
+    spine: {flexion: 0.5}
+    neck: {flexion: -1.4}
+    scapula: {elevation: 6.9, protraction: 2}
+    upper_arm: {flexion: -5.7, abduction: 128.2, rotation: 85.7, horizontal: 2.4}
+    forearm: {flexion: 8.8}
+    radius: {supination: -50.1}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 8.8, abduction: 13.9, rotation: 1}
+    shin: {flexion: 26.4, rotation: -23.1}
+    foot: {dorsiflexion: 17.2, inversion: 21.6}
+    toes: {extension: 9.9}
+  jack_10:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 2.9}
+    spine: {flexion: 0.9}
+    neck: {flexion: -2}
+    scapula: {elevation: 7, protraction: 2}
+    upper_arm: {flexion: -1.8, abduction: 137.6, rotation: 88.8, horizontal: 2}
+    forearm: {flexion: 9.8}
+    radius: {supination: -48.4}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 15.5, abduction: 14.5, rotation: 2.5}
+    shin: {flexion: 37.4, rotation: -27.4}
+    foot: {dorsiflexion: 27.3, inversion: 21.1}
+    toes: {extension: 4.9}
+  jack_out:                         # landed, the knees giving
+    public: true
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 3.6}
+    spine: {flexion: 1.2}
+    neck: {flexion: -2.4}
+    scapula: {elevation: 7, protraction: 2}
+    upper_arm: {flexion: 2.4, abduction: 149.8, rotation: 88.8, horizontal: 1.6}
+    forearm: {flexion: 10.6}
+    radius: {supination: -48}
+    hand: {flexion: 5.3}
+    thigh: {flexion: 20, abduction: 14.9, rotation: 2.7}
+    shin: {flexion: 44.5, rotation: -29.4}
+    foot: {dorsiflexion: 34.7, inversion: 20.6}
+    toes: {extension: 0.8}
+  jack_12:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 2.9}
+    spine: {flexion: 0.8}
+    neck: {flexion: -1.9}
+    scapula: {elevation: 7, protraction: 2}
+    upper_arm: {flexion: -0.9, abduction: 143.7, rotation: 89.1, horizontal: 1.8}
+    forearm: {flexion: 10.3}
+    radius: {supination: -48}
+    hand: {flexion: 5.3}
+    thigh: {flexion: 15.5, abduction: 14.5, rotation: 2.4}
+    shin: {flexion: 37.6, rotation: -27.4}
+    foot: {dorsiflexion: 27.4, inversion: 21.1}
+    toes: {extension: 5}
+  jack_13:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 2}
+    spine: {flexion: 0.5}
+    neck: {flexion: -1.3}
+    scapula: {elevation: 7, protraction: 2}
+    upper_arm: {flexion: -5, abduction: 134.6, rotation: 87.9, horizontal: 2.2}
+    forearm: {flexion: 9.6}
+    radius: {supination: -48.7}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 8.8, abduction: 13.9, rotation: 0.9}
+    shin: {flexion: 26.7, rotation: -23.1}
+    foot: {dorsiflexion: 17.4, inversion: 21.7}
+    toes: {extension: 9.9}
+  jack_14:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 1.66}
+    spine: {flexion: 0.1}
+    neck: {flexion: -1}
+    scapula: {elevation: 6.8, protraction: 2}
+    upper_arm: {flexion: -8.5, abduction: 121.8, rotation: 80.6, horizontal: 2.9}
+    forearm: {flexion: 7.8}
+    radius: {supination: -51.9}
+    hand: {flexion: 5.2}
+    thigh: {flexion: -2.3, abduction: 14.1, rotation: -4.4}
+    shin: {flexion: 5.7, rotation: -12.3}
+    foot: {dorsiflexion: -3.1, inversion: 21.1}
+    toes: {extension: 19.2}
+  jack_15:
+    base: jack_hands
+    root: {flexion: 1.1}
+    neck: {flexion: -0.8}
+    scapula: {elevation: 6.3, protraction: 2}
+    upper_arm: {flexion: -9.4, abduction: 107.8, rotation: 63.1, horizontal: 3.9}
+    forearm: {flexion: 5.7}
+    radius: {supination: -56.7}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 2.2, abduction: 11.2, rotation: 0.5}
+    shin: {flexion: 12.2, rotation: -12.9}
+    foot: {dorsiflexion: -22.5, inversion: -4.1}
+    toes: {extension: 20.1}
+  jack_16:
+    base: jack_hands
+    root: {flexion: 0.9}
+    neck: {flexion: -0.6}
+    scapula: {elevation: 4.3, protraction: 2}
+    upper_arm: {flexion: 4.3, abduction: 79.8, rotation: 19.7, horizontal: 8.1}
+    forearm: {flexion: 3}
+    radius: {supination: -59.6}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 4.8, abduction: 5.4, rotation: 2.5}
+    shin: {flexion: 16, rotation: -12}
+    foot: {dorsiflexion: -24.5, inversion: -2.2}
+    toes: {extension: 10.1}
+  jack_17:
+    base: jack_hands
+    root: {flexion: 0.9}
+    neck: {flexion: -0.5}
+    scapula: {elevation: 1.5, protraction: 2}
+    upper_arm: {flexion: 13.7, abduction: 43.2, rotation: 4.5, horizontal: 0.4}
+    forearm: {flexion: 1.7}
+    radius: {supination: -55.6}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 4.4, abduction: 0.1, rotation: 2.9}
+    shin: {flexion: 16, rotation: -11.2}
+    foot: {dorsiflexion: -20.6, inversion: 2}
+    toes: {extension: 20.2}
+  jack_18:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 1.4}
+    neck: {flexion: -0.8}
+    scapula: {elevation: 0.4, protraction: 2}
+    upper_arm: {flexion: 10.2, abduction: 29.2, rotation: 3.7, horizontal: -0.3}
+    forearm: {flexion: 2.2}
+    radius: {supination: -58.2}
+    hand: {flexion: 5.2}
+    thigh: {flexion: -0.6, abduction: -1.2, rotation: -1.5}
+    shin: {flexion: 8.8, rotation: -12.9}
+    foot: {dorsiflexion: -8.9, inversion: 4.5}
+    toes: {extension: 21}
+  jack_19:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 2}
+    spine: {flexion: 0.4}
+    neck: {flexion: -1.3}
+    scapula: {elevation: -0.2, protraction: 2}
+    upper_arm: {flexion: 9.9, abduction: 18.7, rotation: 2.9, horizontal: -0.3}
+    forearm: {flexion: 2.7}
+    radius: {supination: -63.9}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 8.7, abduction: -2.2, rotation: 1}
+    shin: {flexion: 26.6, rotation: -19.6}
+    foot: {dorsiflexion: 10.9, inversion: 5.4}
+    toes: {extension: 11.7}
+  jack_20:
+    base: jack_hands
+    hold: {ball: floor}
+    root: {flexion: 2.9}
+    spine: {flexion: 0.8}
+    neck: {flexion: -1.9}
+    scapula: {elevation: -0.6, protraction: 2}
+    upper_arm: {flexion: 10.8, abduction: 10.8, rotation: 1.6, horizontal: -0.2}
+    forearm: {flexion: 3.1}
+    radius: {supination: -68.3}
+    hand: {flexion: 5.2}
+    thigh: {flexion: 15.3, abduction: -2.3, rotation: 3.2}
+    shin: {flexion: 37.7, rotation: -23.9}
+    foot: {dorsiflexion: 21.5, inversion: 4.9}
+    toes: {extension: 6.7}
+
+clips:
+  jumping_jack:
+    loop: true
+    check_at: [0.2, 0.5, 0.8]
+    keys:
+      - [0, jack_1, {hold: {ball_r: floor, ball_l: pin}}]
+      - [0.0243, jack_2, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.052, jack_3, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.0877, jack_4, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.1333, jack_5, {pass: true, let_go: [ball]}]
+      - [0.25, jack_6, {pass: true}]
+      - [0.3667, jack_7, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.4123, jack_8, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.448, jack_9, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.4757, jack_10, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.5, jack_out, {hold: {ball_r: floor, ball_l: pin}}]
+      - [0.5243, jack_12, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.552, jack_13, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.5877, jack_14, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.6333, jack_15, {pass: true, let_go: [ball]}]
+      - [0.75, jack_16, {pass: true}]
+      - [0.8667, jack_17, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.9123, jack_18, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.948, jack_19, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [0.9757, jack_20, {pass: true, hold: {ball_r: floor, ball_l: pin}}]
+      - [1, jack_1, {hold: {ball_r: floor, ball_l: pin}}]

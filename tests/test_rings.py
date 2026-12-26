@@ -137,9 +137,9 @@ def test_bands_that_are_slack_overstretched_or_run_through_the_body_or_a_prop_fa
     assert failed(results) == ["bands"], results
     detail = results["bands"]["detail"]
     for problem in (
-        "pose band_slack: band slack by 177.6 mm: a band is drawn taut only",
-        "pose band_too_short: band stretched 122.4 mm past its longest",
-        "pose band_through_post: band through post_r by 32.",
+        "pose band_slack: band slack by 190.1 mm: a band is drawn taut only",
+        "pose band_too_short: band stretched 109.9 mm past its longest",
+        "pose band_through_post: band through post_r by 31.",
     ):
         assert problem in detail, detail
     through = re.search(r"pose band_through_body: band through the body by (\d+\.\d) mm", detail)
@@ -154,7 +154,7 @@ def test_a_bar_through_a_limb_or_a_thumb_fails_where_the_body_s_points_read_it_c
     for name in failed(results):
         detail = results[name]["detail"]
         assert detail.startswith("pose thigh_through_bar: bar into thigh_r by 56."), detail
-        assert "pose thumb_through_bar: bar into thumb_0" in detail and "where it holds by 20." in detail, detail
+        assert "pose thumb_through_bar: bar into thumb_0" in detail and "where it holds by 19." in detail, detail
     # each by itself, on both models: the body's points alone read it clear, as the check did before (ADR 42)
     m, light = models
     sk, motion = m.skeleton, solved.motion

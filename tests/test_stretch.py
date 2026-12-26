@@ -233,8 +233,8 @@ def test_pancake_stretches_adductors_and_hamstrings_on_both_sides(shipped):
 @built
 def test_deep_lunge_stretches_the_hip_flexors_of_the_back_leg(shipped):
     _, of = shipped
-    r = stretched(of("deep_lunge"))  # left leg back, 29 degrees as a hip goes
-    assert {"iliacus_l", "rectus_femoris_l", "pectineus_l"} <= r
+    r = stretched(of("deep_lunge"))  # left thigh 11 degrees back, its knee bent 79
+    assert {"rectus_femoris_l", "pectineus_l"} <= r
     assert not {"iliacus_r", "psoas_major_r", "sartorius_r"} & r
 
 

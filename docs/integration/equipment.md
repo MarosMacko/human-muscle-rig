@@ -37,6 +37,7 @@ The root translation of such a clip or pose, and the root's rotation where the h
 | `false_grip_r` | the middle of a bar in the crease of the wrist flexed over it |
 | `flat_palm_r` | the middle of the open hand on the floor |
 | `hand_back_r`, `fist_r` | the back of the hand; the knuckles of a closed fist |
+| `finger_pads_r` | the pads of the loose fingers, resting on the floor beside a seated figure |
 | `fingertip_r` | the end of the middle finger's bone, for fingers that lie on the body |
 | `forearm_r` | the ulnar border of the forearm |
 | `upper_arm_back_r` | the back of the upper arm 60 % of the way to the elbow, which a knee rests on in a tripod headstand |
@@ -44,6 +45,7 @@ The root translation of such a clip or pose, and the root's rotation where the h
 | `foot_edge_r`, `instep_r`, `ankle_r` | the outer edge of the foot; the top of the foot; the outer ankle |
 | `knee_r`, `shin_r` | the front of the knee; the front of the shin |
 | `seat_r` | the sit bone (on `pelvis`) |
+| `buttock_r` | the buttock beneath the sit bone, for sitting between opened legs |
 | `crown`, `forehead` | the top of the head on the midline; the forehead |
 | `head_side_r` | beside the head over the ear, 6 mm off the skin: where `fingertip` lies when the finger touches it |
 | `toes_r`, `upper_back`, `back`, `hips_front`, `body` | regions without a point |

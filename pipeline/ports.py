@@ -22,7 +22,6 @@ EXAMPLES = (
     "human_flag",  # hands on an upright line, the pole
     "squat_stand",  # legs that reach
     "squat_bottom",
-    "pike",  # arms that reach
     "ring_support",  # hands on rings, swung and leaning: where the rings and their straps are drawn
 )
 PINS = {"flat_palm": {"pin": True}, "ball": {"pin": True}}
@@ -127,10 +126,35 @@ def cases(motion):
                 "angles": {"upper_arm_r": {"flexion": 165, "abduction": -5.3}},
                 "reach": ["upper_arm"],
             },
-            "pike_bent": {"base": "pike", "angles": {"forearm_r": {"flexion": 30}, "forearm_l": {"flexion": 30}}},
+            # arms that reach, straight in line with the trunk
+            "pike_straight": {
+                "hold": {"flat_palm": {"prop": "floor"}, "ball": {"prop": "floor"}},
+                "reach": ["upper_arm"],
+                "angles": {
+                    "root": {"flexion": 125},
+                    "fingers_01": {"flexion": -12},
+                    **{
+                        joint + side: angles
+                        for side in ("_r", "_l")
+                        for joint, angles in {
+                            "scapula": {"protraction": 5},
+                            "upper_arm": {"flexion": 153.4, "abduction": 3.9, "rotation": -33.2},
+                            "radius": {"supination": -148},
+                            "hand": {"flexion": -67.1, "deviation": 11.3},
+                            "thigh": {"flexion": 100, "rotation": -10},
+                            "foot": {"dorsiflexion": -20},
+                            "toes": {"extension": 50},
+                        }.items()
+                    },
+                },
+            },
+            "pike_bent": {
+                "base": "pike_straight",
+                "angles": {"forearm_r": {"flexion": 30}, "forearm_l": {"flexion": 30}},
+            },
             # flat feet whose straight legs reach, and arms that reach: the root and the limbs solved together
             "flat_pike": {
-                "base": "pike",
+                "base": "pike_straight",
                 "hold": {"flat_palm": {"prop": "floor"}, "heel": {"prop": "floor"}, "ball": {"prop": "floor"}},
                 "reach": ["thigh", "upper_arm"],
                 "angles": {"foot_r": {"dorsiflexion": 25}, "foot_l": {"dorsiflexion": 25}},
@@ -273,7 +297,7 @@ def cases(motion):
                     "hold": {"flat_palm_l": {"prop": "floor"}, "ball": {"prop": "floor"}},
                     "reach": ["upper_arm_l"],
                 },
-                {"time": 0.6, "pose": "pike"},
+                {"time": 0.6, "pose": "pike_straight"},
             ]
         },
         # all let go: the figure flies from the first frame and lands in the squat, whose hold takes the feet again,
@@ -293,14 +317,14 @@ def cases(motion):
             ]
         },
         # arms that reach: palms pinned where they come down on the floor, with their whole turn
-        "arms_reach": {"keys": [{"time": 0.0, "pose": "pike"}, {"time": 0.3, "pose": "pike_bent"}]},
+        "arms_reach": {"keys": [{"time": 0.0, "pose": "pike_straight"}, {"time": 0.3, "pose": "pike_bent"}]},
         # the arms bent by their reach until a key ends it: they keep their bend in its frame and let it go by the next
         "reach_ends": {
             "keys": [
-                {"time": 0.0, "pose": "pike"},
+                {"time": 0.0, "pose": "pike_straight"},
                 {"time": 0.2, "pose": "pike_bent"},
                 {"time": 0.4, "pose": "pike_bent", "reach": []},
-                {"time": 0.6, "pose": "pike", "reach": []},
+                {"time": 0.6, "pose": "pike_straight", "reach": []},
             ]
         },
         # a hand that reaches a bar: pinned where it comes down along it, free to roll about it

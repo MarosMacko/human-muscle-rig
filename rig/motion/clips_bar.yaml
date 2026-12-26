@@ -1,13 +1,22 @@
 # Clips on the pull-up bar (see clips.yaml for how a clip is written).
 
 clips:
-  chin_up:                          # both poses hold the palms on the bar, so the whole clip does. The arms reach it: the
-    setup: pullup_bar               # shoulders move with the arms, and between the keys the hands turned 4 off the bar
+  # Up in a second and a half, down in nearly three. Both hands hold the bar throughout and the arms reach it.
+  chin_up:
+    setup: pullup_bar
     loop: true
+    check_at: [0.8, 1.5, 3.3]
     keys:
-      - [0.0, chin_up_hang, {reach: [upper_arm]}]
-      - [0.6, chin_up_mid, {pass: true}]
-      - [1.2, chin_up_top]
+      - [0, chin_up_hang, {reach: [upper_arm]}]
+      - [0.2, chin_up_15, {pass: true}]
+      - [0.52, chin_up_50, {pass: true}]
+      - [0.93, chin_up_mid, {pass: true}]
+      - [1.25, chin_up_120, {pass: true}]
       - [1.5, chin_up_top]
-      - [2.15, chin_up_mid, {pass: true}]
-      - [2.8, chin_up_hang]
+      - [2, chin_up_top]
+      - [2.45, chin_up_120, {pass: true}]
+      - [3.05, chin_up_mid, {pass: true}]
+      - [3.8, chin_up_50, {pass: true}]
+      - [4.35, chin_up_15, {pass: true}]
+      - [4.7, chin_up_hang]
+      - [5.5, chin_up_hang]

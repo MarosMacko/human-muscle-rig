@@ -1,48 +1,75 @@
-# The pike push-up (ADR 27; see poses.yaml and clips.yaml for how poses and clips are written): on the
-# hands and the balls of the feet with the hips high, the arms straight and in line with the trunk; the elbows bend
-# back until the head comes down in front of the hands, 9 cm above the floor, and the arms push up again.
+# The pike push-up (ADR 27; see poses.yaml and clips.yaml for how poses and clips are written): on the hands and the balls
+# of the feet with the hips high, the arms straight and in line with the trunk; the elbows bend back until the crown comes
+# down in front of the hands, just over the floor, and the arms push up again.
 #
-# `pike` holds palms and balls on the floor, and the arms reach (`reach`): upper arm, forearm and hand bend so that
-# each palm lies on the floor with its tilt. The clip `pike_push_up` below starts on that pose, with the palms and the
-# balls pinned where it puts them (ADR 37), and the arms reach the pins in every frame. The keys are fitted to the
-# same pins, so that the arms bend little between them; the angles with decimals are fitted to that, and the palms of
-# the top to lie flat.
+# The palms lie on the floor and the balls are pinned where the first key puts them (ADR 37); the arms reach (`reach`) their
+# palms in every frame. The angles with decimals are fitted to that over the frames of the clip.
 
 poses:
-  pike:                             # set down on the hands and the balls of the feet
+  pike:                             # the arms straight, the heels raised
     public: true
-    base: pike_top
+    base: flat_hand
     hold: {flat_palm: floor, ball: floor}
     reach: [upper_arm]              # the arms bend to the held palms
-  pike_top:                         # the hips high, the arms straight, the heels raised
+    root: {flexion: 129.6}
+    pelvis: {flexion: -0.3}
+    spine: {flexion: [0.1, 0.2, 0.4, 0.7, 1]}
+    neck: {flexion: -1}
+    shoulder: {elevation: 5.5}
+    scapula: {elevation: 6.04, protraction: -2.74}
+    upper_arm: {flexion: 133.65, abduction: -0.2, rotation: -16.34}
+    forearm: {flexion: -6.69}
+    radius: {supination: -146.07}
+    hand: {flexion: -88.65, deviation: 4.33}
+    thigh: {flexion: 112.7, abduction: -0.7, rotation: -11}
+    foot: {dorsiflexion: -12, inversion: 3.7}
+    toes: {extension: 30.4}
+  pike_down:
     base: flat_hand
-    root: {flexion: 125}
-    scapula: {protraction: 5}
-    upper_arm: {flexion: 153.4, abduction: 3.9, rotation: -33.2}
-    radius: {supination: -148}
-    hand: {flexion: -67.1, deviation: 11.3}
-    thigh: {flexion: 100, rotation: -10}
-    foot: {dorsiflexion: -20}
-    toes: {extension: 50}
-  pike_bottom:                      # the elbows bent back, the head in front of the hands
-    base: pike_top
-    root: {flexion: 150}
-    scapula: {protraction: -5}
-    upper_arm: {flexion: 127, abduction: 6.8, rotation: -5.7}
-    forearm: {flexion: 76.9}
-    radius: {supination: -154.9}
-    hand: {flexion: -25.1, deviation: 12.6}
-    thigh: {flexion: 102.63, rotation: -10}
-    foot: {dorsiflexion: -22.13}
-    toes: {extension: 60.7}         # the toes stay flat as the feet turn about their balls
-    neck: {flexion: -5}
+    root: {flexion: 135.1}
+    spine: {flexion: 0.5}
+    scapula: {elevation: 7.16, protraction: -3.54}
+    upper_arm: {flexion: 87.26, abduction: -1.05, rotation: -3.79}
+    forearm: {flexion: 50.65}
+    radius: {supination: -129.16}
+    hand: {flexion: -79.59, deviation: -15.08}
+    thigh: {flexion: 101.6, abduction: -0.7, rotation: -13}
+    foot: {dorsiflexion: -5.8, inversion: 6.6}
+    toes: {extension: 43}
+  pike_bottom:                      # the head in front of the hands
+    base: flat_hand
+    root: {flexion: 143.7}
+    spine: {flexion: 0.5}
+    neck: {flexion: 1}
+    scapula: {elevation: 2.45, protraction: -8.64}
+    upper_arm: {flexion: 65.93, abduction: 1.36, rotation: -4.41}
+    forearm: {flexion: 75.07}
+    radius: {supination: -124.8}
+    hand: {flexion: -87.16, deviation: -15}
+    thigh: {flexion: 99.3, abduction: -0.8, rotation: -14.8}
+    foot: {dorsiflexion: -0.6, inversion: 7.9}
+    toes: {extension: 49.7}
+  pike_up:
+    base: flat_hand
+    root: {flexion: 134.4}
+    spine: {flexion: 0.5}
+    scapula: {elevation: 7.29, protraction: -3.83}
+    upper_arm: {flexion: 83.2, abduction: 0.48, rotation: -7.32}
+    forearm: {flexion: 49.13}
+    radius: {supination: -127.02}
+    hand: {flexion: -85.38, deviation: -14.39}
+    thigh: {flexion: 98.9, abduction: -0.7, rotation: -13.3}
+    foot: {dorsiflexion: -5.4, inversion: 6.8}
+    toes: {extension: 44.6}
 
 clips:
   pike_push_up:
     loop: true
-    check_at: [1.1, 2.0, 3.0]
+    check_at: [1, 2, 3]
     keys:
-      - [0.0, pike, {hold: {flat_palm: pin, ball: pin}}]
-      - [2.0, pike_bottom]
+      - [0, pike, {hold: {flat_palm: floor, ball: pin}, reach: [upper_arm]}]
+      - [1.02, pike_down, {pass: true}]
+      - [2, pike_bottom]
       - [2.3, pike_bottom]
-      - [3.8, pike_top]
+      - [2.92, pike_up, {pass: true}]
+      - [3.8, pike]

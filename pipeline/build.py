@@ -520,7 +520,8 @@ def run(log=print):
         "build: shots and references", fixtures.write, release, motion=motion, attachments=raw_attachments
     )
     listed = stretch.listed(m.skeleton, data["structures"])
-    timing.timed("build: stretch.json", stretch.write_fixture, out / "stretch.json", m.skeleton, listed, motion)
+    placed = {name: placing.place_pose(m, motion, name)[0] for name in motion.public}
+    timing.timed("build: stretch.json", stretch.write_fixture, out / "stretch.json", m.skeleton, listed, placed)
     timing.timed("build: holds.json", fixtures.write_holds, out / "holds.json", m, motion, clips)
     timing.timed("build: motion.json", examples.write_fixture, out / "motion.json", m, motion, shown)
     # what `pipeline motion` bakes from the examples: the RealityKit check reads it with the Swift recipe's types

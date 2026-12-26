@@ -25,7 +25,7 @@ Suggested colours, which stay apart from each other, from the highlight red, the
 
 The three activation roles share their light colour, so at the same intensity a stronger role is darker and a muscle barely in use looks the same whatever its role. A fascia lit through `surface` takes the highest intensity among the structures beneath it.
 
-**Example data.** Poses and clips the base has literature for carry `use`: the muscles they use, by role, each with its side and an intensity. It shows the feature with the example movements; your exercises bring their own, in the same form. The sources, the rule for the intensity and a confidence per entry are in `rig/usage.yaml` and [ADR 11](../adr/11-roles-and-stretch.md). Most intensities are derived from the role (drives 0.8, assists 0.5, holds 0.3), measured ones exist for the chin-up only.
+**Example data.** The example clips and the poses that show an exercise carry `use`: the muscles they use, by role, each with its side and an intensity. It shows the feature with the example movements; your exercises bring their own, in the same form. The intensities are this project's estimate from the movement, not measured (`rig/usage.yaml`, [ADR 11](../adr/11-roles-and-stretch.md)).
 
 `use` of the pose `plank`, shortened:
 
