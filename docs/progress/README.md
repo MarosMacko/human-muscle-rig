@@ -2,7 +2,7 @@
 
 What one can see change on the model, by the release that brought it, newest first. All of it is rendered from the model itself. How a thing works today, and why, is in the [design decisions](../adr/README.md); a page here stays as it was written.
 
-## Since the last release
+## 1.2.0 (2026-12-27)
 
 - [Shoulders and back with the arms raised](2026-12-shoulders.md): collarbone and shoulder blade turn as in a body and stay together, and the armpit hardly opens any more.
 - [Examples as people do them](2026-12-better-examples.md): the squat, the lunge and the push-ups go all the way down, and in the crunch the feet stay on the floor.

@@ -29,7 +29,7 @@
   <a href="https://svelte.dev"><img alt="Svelte" src="https://img.shields.io/badge/Svelte-c75a2a"></a>
 </p>
 
-328 structures (muscles, bones, tendons and fasciae, eyes) on a skeleton of 118 joints. Bend a joint and they follow; pick a muscle and it lights up. You pose the figure by setting joint angles, and an app makes its movements the same way. Exercises and routines belong to the app that uses the model. The last release, 1.1.1, has 261 structures and 76 joints; the face and the finer shoulder are not in it yet.
+328 structures (muscles, bones, tendons and fasciae, eyes) on a skeleton of 118 joints. Bend a joint and they follow; pick a muscle and it lights up. You pose the figure by setting joint angles, and an app makes its movements the same way. Exercises and routines belong to the app that uses the model. The last release, 1.2.0, has all of this.
 
 ## Try it
 

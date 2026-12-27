@@ -4,6 +4,51 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Releases follo
 
 ## Unreleased
 
+## 1.2.0 (2026-12-27)
+
+Raised arms that look like a body's, a head with its muscles, and examples and moves as people do them. No structure id, joint name, rest position or palette cell changed, and nothing is gone.
+
+### Before you update: motion has to be baked again
+- The skeleton, the set of joints that moves the model, has 118 joints instead of 76: collarbone and shoulder blade now turn as in a body, which the old joints could not do. Motion baked on 1.1 or before does not fit: on this model its raised arms cross over the head and holes open at the shoulders. Bake it again, or stay on 1.1.1 ([From 1.1 to 1.2](docs/integration/versions.md#from-11-to-12)).
+- An app that plays the files of a release as they are takes all of them from this one: clips of 1.1 do not go with this model.
+- An app that turns the angles of a pose into joints itself needs two more rules ([Six rules beside the angles](docs/integration/poses.md#six-rules-beside-the-angles)).
+- A script that fetches the latest release gets this one: pin `v1.1.1` until the motion is baked again.
+
+### Added: a head with its muscles
+- The muscles of face and jaw, eyes, teeth, tongue, ears and the cartilages of the nose, on both bodies, in files of their own (`.face`) that lie beside the figure and take the place of its smooth head, and in one file with the figure (`.complete`), each as GLB, compressed GLB and USDZ. The figure's own files hold what they did, with the smooth head ([Face](docs/integration/face.md)).
+- A release has two archives for each body: `human-muscle-rig-male-1.2.0.zip` with the figure, and `human-muscle-rig-male-head-muscles-1.2.0.zip` with the figure that has the muscles of its head. The full models are attached one by one as before.
+- Two muscles of the foot, the aponeurosis of its sole, and the hyoid bone. That makes 328 structures, 67 more, and the groups `face_muscles`, `chewing_muscles` and `eyes`.
+
+### Changed: shoulders and back
+- Collarbone and shoulder blade turn with a raised arm as the chain they are in a body, by angles that pins in the bones measured. In 1.1 one joint inside the chest turned the blade: with the arms raised it came up to 11 mm away from the collarbone, which was drawn back 10° too far. Now they stay together and turn as measured ([1.1.1 beside 1.2.0](docs/progress/2026-12-shoulders.md)). In a hang the weight of the body draws the shoulders up beside the head; a pose sets how far (`shoulder.elevation`).
+- Latissimus, trapezius, rhomboids, serratus, the pectoral and the muscles of the blade are laid over what is beneath them for the arm's whole range. The armpit of a raised arm was open onto the bare blade and into the muscles; what one sees of that is down to under a third, by the mean of 133 movements.
+- 118 joints, 42 more: three on either side for collarbone and blade, and 36 that ride on bones and carry the muscles across the shoulder.
+- The ranges of the spine, neck, hip, foot, thumb and the turn of the upper arm follow what bodies reach, some wider and some narrower than before, and the metadata has the rules of what joints leave each other (`jointRules`, `contact`).
+
+### Changed: examples and moves as people do them
+- Squat, lunge, push-ups, crunch, pike and handstand push-up, the splits, the bridge and the rest of the examples follow the depth, the timing and the paths of real repetitions. The moves of `motion/` do too, and say which muscles work and how hard as they go on (`use`, `effort`).
+- A hand closes round a bar or a ring with the same small gap at every finger, 2 mm. A palm that carries weight lies flat.
+- All 17 moves play on both bodies.
+- The setup `doorway`, and places to hold at the fingertips, the pads of the fingers, the side of the head and the buttocks.
+- A stretch counts from standing at ease where that is longer than the rest pose: standing shows no muscle as stretched.
+
+### Changed: the viewer
+- The model's axes stand in place of the cube, a bar at the bottom right has how the figure is looked at, and arrow keys, wheel and swipe turn and zoom as in programs for scans and technical drawings.
+- The muscles in use light up as they work. The repository's own moves stand among the examples.
+- "Reset all" goes back to the opening picture in one step, and can be undone.
+- The figure shows sooner, and the page says how far it is.
+
+### Changed: the pipeline
+- A build takes less time and memory, and an edit makes only what uses it again. On a Mac the graphics card draws the renders.
+- New checks: that broad muscles lie on what is beneath them, in the examples and in motion files; that the muscles of raised arms keep their place; the smooth head; the files beside the figure.
+
+### Deprecated: the lighter model
+- `human-muscle-rig.lite.*` is no longer developed, as the full model is not that large and developing both is redundant work. It stays in every 1.x release; releases from 2.0.0 on leave it out.
+
+### Fixed
+- An arm that reaches does not bend its elbow back past straight.
+- The viewer takes a clip name with accents or a number in front, keeps every file that can be loaded when one cannot, and shows nothing over the figure's head on a small stage.
+
 ## 1.1.1 (2026-12-24)
 
 The hip when it is bent, and two moves that go as a person does them. Structure ids, joints, rest pose, palette and the key of the skeleton are those of 1.1.0: an app swaps the files, and motion baked against 1.1.0 or 1.0.0 fits.

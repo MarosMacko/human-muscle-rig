@@ -4,11 +4,11 @@ For an app that pins a release, keeps motion or muscle lists of its own, or move
 
 The release version follows SemVer on this contract. Major: a structure ID, joint name, the rest pose or the palette layout changed, or how the key of the skeleton is computed, or files were left out. Minor: structures, joints, clips, poses, equipment, files or metadata fields were added. Patch: mesh, weights or shading improved. Palette cells are never renumbered. Pin a version and check the files against `human-muscle-rig.SHA256SUMS`. What each release brought: [CHANGELOG](../../CHANGELOG.md). The male figure's key of the skeleton is the same in 1.0.0, 1.1.0 and 1.1.1, so motion baked against one fits all three.
 
-## From 1.1 to the next release
+## From 1.1 to 1.2
 
-- **Another skeleton, so another key.** 118 joints instead of 76. The 76 keep their names and places, but shoulder blade and collarbone hang on three new ones on either side, `girdle`, `shoulder` (which a pose may turn: a hang and a shrug draw it up) and `acromion`, and 36 more ride on bones to carry the muscles across the shoulder ([Shoulder rhythm, Riders](poses.md#six-rules-beside-the-angles)). Motion baked on 1.1.0 has to be baked again; an app that turns named angles into rotations itself follows the two rules.
+- **Another skeleton, so another key.** 118 joints instead of 76. The 76 keep their names and places, but shoulder blade and collarbone hang on three new ones on either side, `girdle`, `shoulder` (which a pose may turn: a hang and a shrug draw it up) and `acromion`, and 36 more ride on bones to carry the muscles across the shoulder ([Shoulder rhythm, Riders](poses.md#six-rules-beside-the-angles)). Motion baked on 1.1 or before has to be baked again: on this model its raised arms cross over the head and holes open at the shoulders. Files of the two releases do not go together, and an app that turns named angles into rotations itself follows the two rules.
 - **A face**, in files of its own ([Face](face.md)). The figure's files hold the same four layers as before, with the smooth head; the `complete` files hold the figure with its face.
-- **Other ranges** for the spine, neck, hip, thumb and the turn of the upper arm, and rules for what the joints leave each other (`jointRules`, `contact`): a pose inside the old ranges can lie outside of what a body can take ([Limits of a pose](limits.md)).
+- **Other ranges** for the spine, neck, hip, foot, thumb and the turn of the upper arm, and rules for what the joints leave each other (`jointRules`, `contact`): a pose inside the old ranges can lie outside of what a body can take ([Limits of a pose](limits.md)).
 - **Elbows that reach** do not bend back past straight, as knees did not already, and a limb's step drops singular values under 10⁻⁶ of the largest, not 10⁻⁹: with an elbow at that bound the smaller cut sends the arm to the ends of its joints ([Limbs that reach](placing.md#limbs-that-reach)). The turn that brings a figure to its holds drops those under 10⁻³ ([Placing](placing.md)).
 - **A stretch counts from standing at ease,** where that is longer than the rest pose: standing no longer shows the supinator as stretched ([The stretch of a pose](roles-and-stretch.md#the-stretch-of-a-pose)).
 - **Another grip.** The point `palm` lies 5 mm further from the hand and the fingers of `bar_grip` are fitted anew: every part of the hand stands about 2 mm off a bar instead of touching it.
@@ -42,7 +42,7 @@ What moves the key: a joint's name, path, parent or position, the joints' order,
 ```json
 {
  "name": "human-muscle-rig",
- "version": "1.1.1",
+ "version": "1.2.0",
  "commit": "0123456789abcdef0123456789abcdef01234567",
  "modified": false,
  "builtAt": "2026-12-03T21:30:00Z",
