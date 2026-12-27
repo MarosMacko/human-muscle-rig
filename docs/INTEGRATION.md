@@ -8,14 +8,16 @@ Metres, +Y up, +Z is the figure's front, +X its left. The rest pose is the anato
 
 ## The files
 
+A release has two archives for each body: `human-muscle-rig-male-<version>.zip` with the figure and its smooth head, and `human-muscle-rig-male-head-muscles-<version>.zip` with the figure that has the muscles of its head, `complete` below, and its face. The female ones have `female` in their names. Both hold everything else.
+
 One flat folder, every name beginning with `human-muscle-rig` (`…` below). Take one format of each: the compressed GLB for web and Android (needs `EXT_meshopt_compression` and `KHR_mesh_quantization`), the plain GLB for a loader without them, the USDZ for RealityKit and AR Quick Look.
 
 | File | What it holds | `.glb` | `.meshopt.glb` | `.usdz` | Triangles |
 |---|---|---|---|---|---|
-| `human-muscle-rig` | the figure: muscles, bones, tendons and fasciae, a smooth head | 8.2 MB | 1.9 MB | 7.6 MB | 206,696 |
+| `human-muscle-rig` | the figure: muscles, bones, tendons and fasciae, a smooth head | 8.4 MB | 2.0 MB | 8.3 MB | 207,020 |
 | `….face` | muscles of face and jaw, eyes, teeth, ears; lies beside the figure | 1.6 MB | 0.3 MB | 0.9 MB | 47,732 |
-| `….complete` | the figure with its face, in one file | 9.8 MB | – | 8.7 MB | 250,812 |
-| `….lite` | the lighter model, which ends with 1.x; also `.lite.noclips.usdz` (1.5 MB) | 2.2 MB | 0.7 MB | 3.5 MB | 39,320 |
+| `….complete` | the figure with its face, in one file | 10.0 MB | 2.2 MB | 9.4 MB | 251,136 |
+| `….lite` | the lighter model, which ends with 1.x; also `.lite.noclips.usdz` (1.5 MB) | 2.4 MB | 0.8 MB | 4.3 MB | 39,368 |
 
 Beside the models:
 

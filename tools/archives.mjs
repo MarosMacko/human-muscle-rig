@@ -1,0 +1,78 @@
+// The archives of a release: for each body the figure, and beside it the figure with the muscles of its head. Both hold the
+// clips, the equipment and the data, and list the checksums of what is in them.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { filesOf } from "./body.mjs";
+
+/** The list of checksums among a body's files. */
+export const sumsOf = (id) => `${filesOf(id).name}.SHA256SUMS`;
+
+/** What a folder lists of a body, [file, sum], each file held to its sum. */
+function checked(folder, id) {
+  const lines = readFileSync(join(folder, sumsOf(id)), "utf8")
+    .trim()
+    .split("\n");
+  return lines.map((line) => {
+    const [sum, file] = line.split(/\s+/);
+    const found = createHash("sha256")
+      .update(readFileSync(join(folder, file)))
+      .digest("hex");
+    if (found !== sum) throw new Error(`${file} is not the one the release lists`);
+    return [file, sum];
+  });
+}
+
+/** Files of a body out of the folders that list them, put into `target` and listed there. */
+function put(listed, id, target) {
+  mkdirSync(target);
+  for (const [file, , folder] of listed) copyFileSync(join(folder, file), join(target, file));
+  writeFileSync(join(target, sumsOf(id)), listed.map(([file, sum]) => `${sum}  ${file}\n`).join(""));
+}
+
+/** Which of a body's files its two archives hold, by the archive's name. */
+export function archivesOf(id, version, files) {
+  const { name } = filesOf(id);
+  const head = (file) => [".face.", ".complete."].some((part) => file.startsWith(name + part));
+  const figure = (file) => /^(\.lite\..+|(\.meshopt)?\.glb|\.usdz)$/.test(file.slice(name.length));
+  return {
+    [`human-muscle-rig-${id}-${version}`]: files.filter((file) => !head(file)),
+    [`human-muscle-rig-${id}-head-muscles-${version}`]: files.filter((file) => !figure(file)),
+  };
+}
+
+/** Packs the release of a body that lies in `folder` into `out`; returns the names of its archives. */
+export function pack(folder, id, out) {
+  const { version } = JSON.parse(readFileSync(join(folder, `${filesOf(id).name}.json`), "utf8"));
+  const listed = checked(folder, id);
+  const archives = archivesOf(
+    id,
+    version,
+    listed.map(([file]) => file),
+  );
+  return Object.entries(archives).map(([archive, files]) => {
+    const own = listed.filter(([file]) => files.includes(file)).map((entry) => [...entry, folder]);
+    put(own, id, join(out, archive));
+    execFileSync("zip", ["-q", "-r", `${archive}.zip`, archive], { cwd: out });
+    rmSync(join(out, archive), { recursive: true });
+    return `${archive}.zip`;
+  });
+}
+
+/** Puts a body's release together again in `target` from the unpacked archives `folders`; returns how many files. */
+export function unpack(folders, id, target) {
+  const all = new Map();
+  for (const folder of folders) {
+    for (const [file, sum] of checked(folder, id)) {
+      if (all.has(file) && all.get(file)[1] !== sum) throw new Error(`${file} differs between two archives`);
+      all.set(file, [file, sum, folder]);
+    }
+  }
+  put(
+    [...all.keys()].sort().map((file) => all.get(file)),
+    id,
+    target,
+  );
+  return all.size;
+}
