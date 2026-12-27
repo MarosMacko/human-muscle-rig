@@ -42,6 +42,16 @@ export function archivesOf(id, version, files) {
   };
 }
 
+/** Copies the files of a body that are attached one by one as well into `out`, named after the body, which the male one's
+ * own names leave out; returns those names. */
+export function singles(folder, id, out) {
+  return ["glb", "usdz", "SHA256SUMS"].map((end) => {
+    const file = `human-muscle-rig.${id}.${end}`;
+    copyFileSync(join(folder, `${filesOf(id).name}.${end}`), join(out, file));
+    return file;
+  });
+}
+
 /** Packs the release of a body that lies in `folder` into `out`; returns the names of its archives. */
 export function pack(folder, id, out) {
   const { version } = JSON.parse(readFileSync(join(folder, `${filesOf(id).name}.json`), "utf8"));

@@ -1,10 +1,11 @@
-// Packs a release into the archives that are attached to it on GitHub (tools/archives.mjs).
+// Makes what is attached to a release on GitHub, all of it and under its names there: the archives and the files that are
+// attached one by one (tools/archives.mjs, docs/adr/04.4-deliverables.md).
 // Usage: node tools/release-archives.mjs <folder> [--unreleased]   (needs zip)
-//   <folder>       where the archives go, made if it is not there
+//   <folder>       where they go, made if it is not there
 //   --unreleased   from unreleased/, to try it; else from dist/ and dist-<body>/, where a release lies
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { pack } from "./archives.mjs";
+import { pack, singles } from "./archives.mjs";
 import { BODIES, filesOf, root } from "./body.mjs";
 
 const [out] = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
@@ -15,4 +16,5 @@ if (!out) {
 const from = process.argv.includes("--unreleased") ? "dist" : "release";
 mkdirSync(resolve(out), { recursive: true });
 for (const id of BODIES)
-  for (const archive of pack(join(root, filesOf(id)[from]), id, resolve(out))) console.log(archive);
+  for (const make of [pack, singles])
+    for (const file of make(join(root, filesOf(id)[from]), id, resolve(out))) console.log(file);

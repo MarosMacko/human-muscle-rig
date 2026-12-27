@@ -7,7 +7,7 @@ import { expect, it, onTestFinished } from "vitest";
 
 // The archives of a release (tools/archives.mjs), as tools/release-archives.mjs packs and tools/last-release.mjs fetches
 // them.
-const { pack, unpack } = await import(new URL("../../tools/archives.mjs", import.meta.url).href);
+const { pack, singles, unpack } = await import(new URL("../../tools/archives.mjs", import.meta.url).href);
 
 const HER = "human-muscle-rig.female";
 const SHARED = ["NOTICE.md", "clip.squat.json.deflate", "json", "motion.json"];
@@ -39,6 +39,23 @@ it("a body has an archive with the figure and one with the muscles of the head, 
   expect(names).toEqual(["human-muscle-rig-female-9.9.9.zip", "human-muscle-rig-female-head-muscles-9.9.9.zip"]);
   expect(readdirSync(folders[0]).sort()).toEqual(named("SHA256SUMS", ...SHARED, ...FIGURE));
   expect(readdirSync(folders[1]).sort()).toEqual(named("SHA256SUMS", ...SHARED, ...HEAD));
+});
+
+it("a file attached by itself names its body, the male one too", () => {
+  const dir = mkdtempSync(join(tmpdir(), "singles-"));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  for (const [id, name] of [
+    ["male", "human-muscle-rig"],
+    ["female", HER],
+  ]) {
+    const [built, out] = [join(dir, id), join(dir, `${id}-out`)];
+    [built, out].forEach((folder) => mkdirSync(folder));
+    const ends = ["glb", "usdz", "SHA256SUMS"];
+    for (const end of ends) writeFileSync(join(built, `${name}.${end}`), `${id} ${end}`);
+    const files = ends.map((end) => `human-muscle-rig.${id}.${end}`);
+    expect(singles(built, id, out)).toEqual(files);
+    expect(files.map((file) => readFileSync(join(out, file), "utf8"))).toEqual(ends.map((end) => `${id} ${end}`));
+  }
 });
 
 it("both together are the release as it was built, to the byte", () => {
