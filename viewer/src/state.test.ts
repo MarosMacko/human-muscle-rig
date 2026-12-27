@@ -7,7 +7,7 @@ import { FPS } from "./engine/keys";
 import { Materials } from "./engine/props";
 import { ROLE_COLORS, roleColor } from "./engine/roles";
 import type { Viewer } from "./state.svelte";
-import { cellOf, colour, examples, meta, stubBrowser, surfaces, viewer } from "./state/harness";
+import { cellOf, colour, examples, meta, running, stubBrowser, surfaces, viewer } from "./state/harness";
 
 // The Viewer: the models, their display and the comparison, the own pose's holds, and what the panel asks of it. The
 // parts in state/ have their tests beside them.
@@ -226,6 +226,47 @@ describe.skipIf(!meta)("muscles in use and stretched, with their intensity", () 
     const psoas = cellOf(m, "psoas_major_l");
     expect(colour(m, palette, psoas)).toEqual(roleColor("stretched", v.figure.stretched.get(psoas)));
     expect(v.figure.stretched.get(psoas)).toBeLessThan(0.5);
+  });
+});
+
+describe.skipIf(!meta)("the shade on the figure", () => {
+  it("asks less of a graphics card that falls behind, step by step down to the baked one, and says so in a state", () => {
+    const { v, card } = viewer(meta!);
+    const frame = running({ v });
+    frame(16, 30);
+    const turn = (ms: number) => {
+      const seen = new Set<string>();
+      for (let i = 0; i < 80; i++) {
+        v.navigate({ kind: "orbit", left: 0.01, up: 0 });
+        frame(ms);
+        seen.add(v.scene.shading);
+      }
+      return [...seen];
+    };
+    expect(turn(16)).toEqual(["fine"]);
+    expect(turn(50)).toEqual(["fine"]); // held up by the page, as the card is done
+    card.busy = true;
+    expect(turn(50)).toEqual(["fine", "coarse", "baked"]);
+    expect(v.state().scene!.shading).toBe("baked");
+  });
+
+  it("stays as a state has it, however slow the card is", async () => {
+    const { v, card } = viewer(meta!);
+    const frame = running({ v });
+    frame(16, 30);
+    card.busy = true;
+    await v.setState({ scene: { ...v.state().scene!, shading: "fine" } });
+    for (let i = 0; i < 60; i++) (v.navigate({ kind: "orbit", left: 0.01, up: 0 }), frame(50));
+    expect(v.scene.shading).toBe("fine");
+  });
+
+  it("is the baked one in the pictures of the checks", () => {
+    const { v } = viewer(meta!);
+    expect(v.scene.shading).toBe("fine");
+    v.setUiVisible(false);
+    expect(v.scene.shading).toBe("baked");
+    v.setUiVisible(true);
+    expect(v.scene.shading).toBe("fine");
   });
 });
 

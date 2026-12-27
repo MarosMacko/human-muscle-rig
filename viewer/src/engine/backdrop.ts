@@ -1,7 +1,9 @@
 // What stands behind and under the figure: a wall and a floor in the colours of the theme, without an edge between them, as
 // the cove of a photographer's studio; on the floor the shadow of what stands there, and a grid to measure by.
 import * as THREE from "three";
-import { SHADED, fullTriangle } from "./shade";
+import { fullTriangle } from "./aside";
+import type { Shading } from "./occlusion";
+import { SHADED } from "./shade";
 
 export const THEMES = ["light", "dark"] as const;
 export const FLOORS = ["off", "shadow", "grid"] as const;
@@ -16,10 +18,14 @@ export interface Look {
   theme: Theme;
   floor: Floor;
   background: Background;
+  shading: Shading;
 }
 
-/** The picture of the verification shots, and of every view from before there were themes and scene options. */
-export const REFERENCE: Look = { theme: "light", floor: "off", background: "plain" };
+/**
+ * The picture of the verification shots, and of every view from before there were themes and scene options: with the shade
+ * that is baked into the model, which is what they check and what an app shows.
+ */
+export const REFERENCE: Look = { theme: "light", floor: "off", background: "plain", shading: "baked" };
 
 /**
  * The three.js layer of wall and floor. Only the view's own pass draws it (engine/view.ts), so picking,
@@ -114,8 +120,8 @@ const FRAGMENT = /* glsl */ `
     if (ground > 0.0 && over > 0.0) {
       // the light comes from the front and the left: what is higher throws its shadow farther back
       vec4 dark = vec4(
-        fallen(place, 0.0).r * 0.85,
-        fallen(place, 0.025).g * 0.6,
+        fallen(place, 0.0).r * 0.97,
+        fallen(place, 0.025).g * 0.68,
         fallen(place, 0.1).b * 0.45,
         fallen(place, 0.34).a * 0.42
       );

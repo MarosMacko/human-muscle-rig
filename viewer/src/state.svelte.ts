@@ -7,6 +7,8 @@ import { type Head, type Lang, type Mode, type Variant, type ViewSpec } from "./
 import * as model from "./engine/model";
 import type { Opened } from "./engine/motionfile";
 import { type CameraAction, type ScrollUse, type ViewNote, noteOf, sideOf } from "./engine/navigate";
+import { SHADINGS } from "./engine/occlusion";
+import { Pace } from "./engine/pace";
 import { type Pane } from "./engine/panes";
 import { type Picker, createPicker, surfaceAt } from "./engine/pick";
 import type { Angles } from "./engine/rig";
@@ -151,6 +153,7 @@ export class Viewer {
   readonly canvas: HTMLCanvasElement;
   #shown = $state.raw() as Kept; // the body shown
   #kept = new Map<BodyId, Promise<Kept>>(); // each body asked for so far: it is loaded once
+  #pace: Pace | null = new Pace(); // null once a state says how the figure is shaded
   #stage: THREE.Object3D | null; // the scene drawn, which the body shown stands in
   #view: View;
   #framing: Framing; // what the view keeps in the picture (state/framing.ts)
@@ -241,6 +244,7 @@ export class Viewer {
       clearHistory: () => (this.#history.clear(), this.#framing.forget()),
       show: (variant, compare) => this.#show(variant, compare),
       applyLook: () => this.#applyLook(),
+      keepShading: () => (this.#pace = null),
     });
     this.layers = this.#firstLayers();
     this.#applyLook();
@@ -346,7 +350,7 @@ export class Viewer {
   }
 
   /** Floor, background and centre of mass of the stage; remembered. */
-  setScene(options: Partial<look.SceneOptions>) {
+  setScene(options: Partial<Omit<look.SceneOptions, "shading">>) {
     Object.assign(this.scene, options);
     look.remember(options);
     this.#applyLook();
@@ -1027,13 +1031,16 @@ export class Viewer {
     const frame = (now: number) => {
       const seconds = (now - last) / 1000;
       last = now;
+      if (this.#pace?.behind(now / 1000, this.#view.busy)) this.#shadeCoarser();
       if (this.playing && this.figure.clip) this.#play(seconds);
       for (const figure of this.#figures()) figure.tick(now / 1000);
       this.#view.tick(now / 1000);
       this.#framing.tick(seconds);
       this.#holdBent();
-      if (this.#view.state.dirty) this.render();
+      const { dirty } = this.#view.state;
+      if (dirty) this.render();
       this.#nameUnder(now / 1000);
+      this.#pace?.end(dirty, performance.now() / 1000);
       requestAnimationFrame(frame);
     };
     frame(last);
@@ -1160,9 +1167,17 @@ export class Viewer {
   #applyLook() {
     const theme = look.resolveTheme(this.theme);
     document.documentElement.dataset.theme = theme;
-    const { floor, background } = this.scene;
-    this.#view.setLook({ theme, floor, background });
+    const { floor, background, shading } = this.scene;
+    this.#view.setLook({ theme, floor, background, shading });
     for (const figure of this.#figures()) this.#dress(figure);
+  }
+
+  // The graphics card does not keep up: the next shading, which asks less of it, for as long as the page is open.
+  #shadeCoarser() {
+    const next = SHADINGS[SHADINGS.indexOf(this.scene.shading) + 1];
+    if (!next) return;
+    this.scene.shading = next;
+    this.#applyLook();
   }
 
   // The scene as it shows on a figure and its equipment.
