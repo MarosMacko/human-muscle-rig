@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from pipeline import catalog, geometry, voxel
-from pipeline.lattice import H
+from pipeline.lattice import Body, H
 from tests import shapes
 
 SHAPE = (64, 40, 40)
@@ -59,3 +59,20 @@ def test_parts_near_each_other_are_joined_by_what_lies_between_them(lattice):
 def test_parts_a_generator_makes_a_structure_from_claim_nothing_themselves(lattice):
     claimed, source = _claimed(lattice, [((-50, 10, 10), (-40, 30, 20))], generate="x")
     assert not claimed.any() and source.sum() == 10 * 20 * 10
+
+
+def test_a_muscle_that_grows_fills_the_space_it_reaches_but_no_cleft_and_nothing_behind_another():
+    grid = voxel.Grid((-40, 0, 0), (40, 30, 30), H)
+    label = np.zeros(grid.shape, np.uint16)
+    label[10:14], label[18:20] = 1, 2
+    label[:10, :, 15:] = 3
+    label[:10, 14, 15:] = 0  # a cleft one voxel wide
+    nothing = np.zeros(grid.shape, np.float32)
+    index = {"m": 1, "n": 2, "o": 3}
+    body = Body(grid, label, nothing.copy(), np.ones(grid.shape, bool), nothing, index, part=np.zeros_like(label))
+    geometry._spread(body, catalog.Structure(**MUSCLE, grow_mm=10))
+    inner = slice(3, 12)
+    assert (label[3:18, inner, inner] == 1).all()
+    assert (label[:2, inner, inner] == 0).all()
+    assert (label[20:] == 0).all()
+    assert (label[:8, 14, 18:27] == 0).all()

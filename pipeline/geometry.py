@@ -104,6 +104,9 @@ def build_body(structures, log=print):
             body.raw[s.id] = np.zeros(grid.shape, bool)
             body.raw[s.id][sl] = raw
         body.compete(number, sl, np.unravel_index(at, g.shape), d)
+    for s in soft:
+        if s.grow_mm:
+            _spread(body, s)
 
     generated = {s.generate: s for s in structures if s.generate and s.generate not in MADE}
     unknown = set(generated) - {name for name, _ in generate.ORDER}
@@ -211,6 +214,16 @@ def _candidates(body, s):
     d = voxel.sdf(occ, H, smooth=0, reach=GROW[s.layer] / H + 1) - cover
     at = np.flatnonzero((d < GROW[s.layer] - cover) & inside)
     return g, at, d.ravel()[at], raw
+
+
+def _spread(body, s):
+    """Let a structure fill the free space round it as far as its `grow_mm`, but go round no other and into no cleft."""
+    reach = s.grow_mm / 1000 / H
+    near = body.window(*_window(body, (s.id,), (reach + 2) * H))
+    own = near.mask(s.id)
+    free = (near.label == 0) & near.inside & (voxel.distance(own, reach + 1) < reach)
+    filled = ndimage.binary_dilation(own, iterations=round(1.5 * reach), mask=own | free)
+    near.claim(s.id, voxel.opened(filled, voxel.ball(1)))
 
 
 def _join(occ, part, reach):

@@ -24,6 +24,7 @@
 # cover_mm  for a sheet that lies on top of muscles (a fascia): it wins the voxels it shares with them up
 #          to this depth. Without it the muscle shows through wherever the source lets the two overlap.
 # join_mm  parts at most this far apart are joined by what lies between them (soft tissue).
+# grow_mm  how far a muscle that the source has too thin fills the free space round it.
 # smooth   surface smoothing in voxels where the default is too rough.
 # triangle_mm2  mean size of the full model's triangles where the layer's is too coarse: on a flat sheet they would
 #          span from edge to edge and carry the dark lines of both edges across it.
@@ -750,6 +751,8 @@ structures:
     names: {la: Musculus subscapularis, en: Subscapularis, de: Unterschulterblattmuskel}
     variants: [full]
     joints: [scapula, upper_arm]
+    grow_mm: 10
+    cover_mm: 2
     parts:
       - {element: FJ1504, name: right subscapularis}
   - id: biceps_brachii_long

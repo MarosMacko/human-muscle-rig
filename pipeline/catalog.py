@@ -56,6 +56,7 @@ class Structure:
     triangle_mm2: float = 0.0  # mean size of its triangles on the full model (0 = its layer's, geometry.TRI_AREA)
     cover_mm: float = 0.0  # a sheet lying on its neighbours wins the voxels it shares with them to this depth
     join_mm: float = 0.0  # parts at most this far apart are joined by what lies between them
+    grow_mm: float = 0.0  # how far it fills the free space round it, beyond what its layer does (geometry.GROW)
     beside: str | None = None  # the structure at whose lateral edge it begins: nearer the midline it is left out
     joints: tuple = ()  # joints this structure may follow (empty = any)
     surface: tuple = ()  # connective structures that light up with it in the normal view
@@ -107,6 +108,7 @@ def _structures(path):
             triangle_mm2=entry.pop("triangle_mm2", 0.0),
             cover_mm=entry.pop("cover_mm", 0.0),
             join_mm=entry.pop("join_mm", 0.0),
+            grow_mm=entry.pop("grow_mm", 0.0),
             beside=entry.pop("beside", None),
             joints=tuple(entry.pop("joints", ())),
             surface=tuple(entry.pop("surface", ())),
