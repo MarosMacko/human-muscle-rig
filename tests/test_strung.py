@@ -155,9 +155,10 @@ def test_riders_keep_the_turn_of_their_joint(built):
 
 
 # Collarbone and blade against the trunk with the arm raised to about 145, by bone pins, in degrees: the blade turned up
-# 49, tipped back 10 and turned in 33 to 43 (Braman and others 2009), the collarbone drawn back 35 to 44 and up 12 to 23
-# (Ludewig and others 2009, Ebaugh and others 2005); and 8 round that, as far as people differ
-RAISED = {"up": (41, 57), "back": (2, 18), "in": (25, 51), "collar_back": (27, 52), "collar_up": (4, 31)}
+# 49, tipped back 10 and turned in 33 to 43 (Braman and others 2009), or tipped back by 30 from rest, 22 here, and
+# turned out by 24 (McClure and others 2001), the collarbone drawn back 35 to 44 and up 12 to 23 (Ludewig and others
+# 2009, Ebaugh and others 2005); and 8 round that, as far as people differ, 13 for the turn in, as in the eight of 2001
+RAISED = {"up": (41, 57), "back": (2, 30), "in": (20, 51), "collar_back": (27, 52), "collar_up": (4, 31)}
 
 
 def girdle(built, **arm):
