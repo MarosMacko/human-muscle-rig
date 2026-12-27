@@ -181,6 +181,7 @@ def test_the_version_is_one():
         "uv.lock": r'^name = "human-muscle-rig"\nversion = "(.+)"',
         "CHANGELOG.md": r"^## (\d+\.\d+\.\d+)",
         "README.md": r"last release, (\d+\.\d+\.\d+)",
+        "docs/img/release.svg": r"<title>release: v(.+)</title>",
         "docs/progress/README.md": r"^## (\d+\.\d+\.\d+)",
         "docs/integration/versions.md": r'^ "version": "(.+)"',
         ".github/ISSUE_TEMPLATE/bug_report.yml": r"placeholder: (\d+\.\d+\.\d+)",

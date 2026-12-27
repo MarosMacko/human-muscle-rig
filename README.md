@@ -16,8 +16,8 @@
 <p align="center">
   <a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/code-MIT-3d7cc9"></a>
   <a href="LICENSES/CC-BY-4.0.txt"><img alt="Assets: CC BY 4.0" src="https://img.shields.io/badge/assets-CC%20BY%204.0-ef9421"></a>
-  <a href="https://github.com/robin38n/human-muscle-rig/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/robin38n/human-muscle-rig?color=8a8f98"></a>
-  <a href="https://github.com/robin38n/human-muscle-rig/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/robin38n/human-muscle-rig/total?label=downloads&color=1f7a8c"></a>
+  <a href="https://github.com/robin38n/human-muscle-rig/releases/latest"><img alt="Release" src="docs/img/release.svg"></a>
+  <a href="https://github.com/robin38n/human-muscle-rig/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/robin38n/human-muscle-rig/total?label=downloads&color=1f7a8c&cacheSeconds=86400"></a>
 </p>
 
 <p align="center">
