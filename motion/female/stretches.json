@@ -77,8 +77,8 @@
     "little_01_l": {"flexion": -12},
     "thigh_r": {"flexion": 106.7, "abduction": 0.376, "rotation": 1.099},
     "thigh_l": {"flexion": 106.7, "abduction": 0.376, "rotation": 1.099},
-    "shin_r": {"flexion": 92.2, "rotation": -0.548},
-    "shin_l": {"flexion": 92.2, "rotation": -0.548},
+    "shin_r": {"flexion": 92.2, "rotation": -0.547},
+    "shin_l": {"flexion": 92.2, "rotation": -0.547},
     "foot_r": {"dorsiflexion": -59.844, "inversion": -0.813},
     "foot_l": {"dorsiflexion": -59.844, "inversion": -0.813},
     "toes_r": {"extension": -30.228},
@@ -121,8 +121,8 @@
     "thigh_l": {"flexion": 91.6, "abduction": 0.36, "rotation": 1.086},
     "shin_r": {"flexion": 91, "rotation": -0.412},
     "shin_l": {"flexion": 91, "rotation": -0.412},
-    "foot_r": {"dorsiflexion": -59.751, "inversion": -0.851},
-    "foot_l": {"dorsiflexion": -59.751, "inversion": -0.851},
+    "foot_r": {"dorsiflexion": -59.752, "inversion": -0.851},
+    "foot_l": {"dorsiflexion": -59.752, "inversion": -0.851},
     "toes_r": {"extension": -30.239},
     "toes_l": {"extension": -30.239}
    }
@@ -247,8 +247,8 @@
     "thigh_l": {"flexion": 45.812, "abduction": 0.366, "rotation": 1.06},
     "shin_r": {"flexion": 88.7, "rotation": -0.516},
     "shin_l": {"flexion": 88.7, "rotation": -0.516},
-    "foot_r": {"dorsiflexion": -59.83, "inversion": -0.816},
-    "foot_l": {"dorsiflexion": -59.83, "inversion": -0.816},
+    "foot_r": {"dorsiflexion": -59.831, "inversion": -0.816},
+    "foot_l": {"dorsiflexion": -59.831, "inversion": -0.816},
     "toes_r": {"extension": -30.232},
     "toes_l": {"extension": -30.232}
    }
@@ -341,7 +341,7 @@
    "step": true,
    "hold": {"flat_palm": {"prop": "floor"}, "knee": {"prop": "floor"}, "toes": {"prop": "floor"}},
    "angles": {
-    "root": {"flexion": 85.786, "side_bend": 0, "rotation": 0},
+    "root": {"flexion": 85.785, "side_bend": 0, "rotation": 0},
     "pelvis": {"flexion": -20.062},
     "spine_01": {"flexion": -0.7},
     "spine_02": {"flexion": 3.7},
@@ -373,8 +373,8 @@
     "thigh_l": {"flexion": 65.68, "abduction": 0.367, "rotation": 1.083},
     "shin_r": {"flexion": 90.8, "rotation": -0.587},
     "shin_l": {"flexion": 90.8, "rotation": -0.587},
-    "foot_r": {"dorsiflexion": -59.799, "inversion": -0.824},
-    "foot_l": {"dorsiflexion": -59.799, "inversion": -0.824},
+    "foot_r": {"dorsiflexion": -59.799, "inversion": -0.823},
+    "foot_l": {"dorsiflexion": -59.799, "inversion": -0.823},
     "toes_r": {"extension": -30.234},
     "toes_l": {"extension": -30.234}
    }
@@ -698,7 +698,7 @@
     "shin_l": {"flexion": 152.752, "rotation": 2.333},
     "foot_r": {"dorsiflexion": 3.649, "inversion": -0.532},
     "foot_l": {"dorsiflexion": -59.32, "inversion": -2.748},
-    "toes_r": {"extension": 0.464},
+    "toes_r": {"extension": 0.463},
     "toes_l": {"extension": -29.417}
    }
   },
@@ -712,7 +712,7 @@
     "toes_l": {"prop": "wall", "face": "front"}
    },
    "angles": {
-    "root": {"flexion": 30.172, "side_bend": -0.859, "rotation": 1.621},
+    "root": {"flexion": 30.173, "side_bend": -0.859, "rotation": 1.62},
     "pelvis": {"flexion": -10, "side_bend": 0.329},
     "spine_01": {"flexion": 6.853, "side_bend": 1.252, "rotation": 0.357},
     "spine_02": {"flexion": 5.853, "side_bend": 1.252, "rotation": 0.357},
@@ -724,7 +724,7 @@
     "head": {"flexion": -5},
     "scapula_r": {"protraction": 3.48, "elevation": 2.12},
     "scapula_l": {"protraction": 5.5, "elevation": -1.55},
-    "upper_arm_r": {"flexion": 5.259, "abduction": -5.4, "rotation": -23.65},
+    "upper_arm_r": {"flexion": 5.258, "abduction": -5.4, "rotation": -23.65},
     "upper_arm_l": {"flexion": 13.23, "abduction": -7.66, "rotation": -44.57},
     "forearm_r": {"flexion": 86.174},
     "forearm_l": {"flexion": 73.62},
@@ -763,10 +763,10 @@
     "thumb_03_r": {"flexion": 17.1},
     "thumb_03_l": {"flexion": -3.8},
     "thigh_r": {"flexion": 112.005, "abduction": -3.075, "rotation": 7.908},
-    "thigh_l": {"flexion": 7.52, "abduction": 1.514, "rotation": 6.95},
+    "thigh_l": {"flexion": 7.521, "abduction": 1.514, "rotation": 6.95},
     "shin_r": {"flexion": 94.355, "rotation": -23.453},
     "shin_l": {"flexion": 152.301, "rotation": 2.26},
-    "foot_r": {"dorsiflexion": 4.058, "inversion": -0.3},
+    "foot_r": {"dorsiflexion": 4.057, "inversion": -0.3},
     "foot_l": {"dorsiflexion": -59.01, "inversion": -2.73},
     "toes_r": {"extension": 0.505},
     "toes_l": {"extension": -29.4}
@@ -853,7 +853,7 @@
    },
    "angles": {
     "root": {"flexion": 5.166, "side_bend": -0.736, "rotation": 0.905},
-    "pelvis": {"flexion": 3.44, "side_bend": 1.828, "rotation": 1.34},
+    "pelvis": {"flexion": 3.44, "side_bend": 1.829, "rotation": 1.34},
     "spine_01": {"flexion": -9.025, "side_bend": 0.125, "rotation": 0.18},
     "spine_02": {"flexion": -5.345, "side_bend": -1.545, "rotation": 0.32},
     "spine_03": {"flexion": 3.485, "side_bend": 2.415, "rotation": 0.27},
@@ -908,7 +908,7 @@
     "shin_l": {"flexion": 149.224, "rotation": 2.152},
     "foot_r": {"dorsiflexion": 8.51, "inversion": 0.35},
     "foot_l": {"dorsiflexion": -59.45, "inversion": -2.496},
-    "toes_r": {"extension": 0.496},
+    "toes_r": {"extension": 0.495},
     "toes_l": {"extension": -29.41}
    }
   },
@@ -1244,25 +1244,25 @@
     "middle_tip_l": {"anchor": "hand_back_low_r"}
    },
    "angles": {
-    "root": {"flexion": -68.887, "side_bend": 0.002, "rotation": 0.019},
+    "root": {"flexion": -68.975, "side_bend": 0.002, "rotation": 0.023},
     "spine_01": {"flexion": 2, "side_bend": 0, "rotation": 0},
     "spine_02": {"flexion": 0, "side_bend": -0.1, "rotation": -0.1},
     "spine_03": {"flexion": -3.6, "side_bend": -0.1, "rotation": -0.1},
     "spine_04": {"flexion": -1.4, "side_bend": -0.1, "rotation": 0},
     "spine_05": {"flexion": 0.8, "side_bend": 0.4, "rotation": -0.1},
-    "neck_01": {"flexion": 6.515},
-    "neck_02": {"flexion": 6.515},
-    "head": {"flexion": 6.515},
-    "scapula_r": {"protraction": 0.711, "elevation": -1.553},
-    "scapula_l": {"protraction": 1.483, "elevation": -1.158},
-    "upper_arm_r": {"flexion": 137.644, "abduction": 5.196, "rotation": -21.223},
-    "upper_arm_l": {"flexion": 138.441, "abduction": 7.162, "rotation": -22.612},
-    "forearm_r": {"flexion": 119.591},
-    "forearm_l": {"flexion": 120.139},
-    "radius_r": {"supination": -69.43},
-    "radius_l": {"supination": -68.074},
-    "hand_r": {"flexion": 31.68, "deviation": 12.027},
-    "hand_l": {"flexion": 18.636, "deviation": 7.066},
+    "neck_01": {"flexion": 6},
+    "neck_02": {"flexion": 6},
+    "head": {"flexion": 6},
+    "scapula_r": {"protraction": -2.644, "elevation": -0.587},
+    "scapula_l": {"protraction": -1.76},
+    "upper_arm_r": {"flexion": 137.28, "abduction": 5.004, "rotation": -21.401},
+    "upper_arm_l": {"flexion": 138.213, "abduction": 7.159, "rotation": -22.892},
+    "forearm_r": {"flexion": 119.453},
+    "forearm_l": {"flexion": 120.238},
+    "radius_r": {"supination": -69.585},
+    "radius_l": {"supination": -68.305},
+    "hand_r": {"flexion": 31.68, "deviation": 11.895},
+    "hand_l": {"flexion": 18.4, "deviation": 7.37},
     "index_01_r": {"flexion": 37.9},
     "index_01_l": {"flexion": 45},
     "index_02_r": {"flexion": 0},
@@ -1293,14 +1293,14 @@
     "thumb_02_l": {"flexion": 0},
     "thumb_03_r": {"flexion": 2.6},
     "thumb_03_l": {"flexion": -2},
-    "thigh_r": {"flexion": 67.865, "abduction": 0.797, "rotation": 3.891},
-    "thigh_l": {"flexion": 67.872, "abduction": 0.779, "rotation": 3.895},
-    "shin_r": {"flexion": 104.759, "rotation": 3.105},
-    "shin_l": {"flexion": 104.759, "rotation": 3.11},
-    "foot_r": {"dorsiflexion": -39.859, "inversion": -13.059},
-    "foot_l": {"dorsiflexion": -39.869, "inversion": -13.079},
-    "toes_r": {"extension": 0.575},
-    "toes_l": {"extension": 0.575}
+    "thigh_r": {"flexion": 67.766, "abduction": 0.799, "rotation": 3.889},
+    "thigh_l": {"flexion": 67.775, "abduction": 0.776, "rotation": 3.893},
+    "shin_r": {"flexion": 104.735, "rotation": 3.111},
+    "shin_l": {"flexion": 104.734, "rotation": 3.118},
+    "foot_r": {"dorsiflexion": -39.875, "inversion": -13.058},
+    "foot_l": {"dorsiflexion": -39.887, "inversion": -13.081},
+    "toes_r": {"extension": 0.574},
+    "toes_l": {"extension": 0.574}
    }
   },
   "foam_roller_extension_2": {
@@ -1317,26 +1317,25 @@
     "middle_tip_l": {"anchor": "hand_back_low_r"}
    },
    "angles": {
-    "root": {"flexion": -68.432, "side_bend": 0.012, "rotation": 0.022},
-    "pelvis": {"flexion": 0.268},
-    "spine_01": {"flexion": 1.664, "side_bend": -0.03, "rotation": -0.03},
-    "spine_02": {"flexion": -0.276, "side_bend": -0.11, "rotation": -0.06},
-    "spine_03": {"flexion": -3.906, "side_bend": -0.07, "rotation": -0.13},
-    "spine_04": {"flexion": -9.596, "side_bend": -0.09, "rotation": 0},
-    "spine_05": {"flexion": -7.556, "side_bend": 0.32, "rotation": -0.05},
-    "neck_01": {"flexion": 7.976},
-    "neck_02": {"flexion": 7.976},
-    "head": {"flexion": 7.976},
-    "scapula_r": {"protraction": 3.326, "elevation": -4.448},
-    "scapula_l": {"protraction": 3.398, "elevation": -4.848},
-    "upper_arm_r": {"flexion": 136.245, "abduction": 5.022, "rotation": -21.898},
-    "upper_arm_l": {"flexion": 136.993, "abduction": 6.853, "rotation": -23.643},
-    "forearm_r": {"flexion": 118.656},
-    "forearm_l": {"flexion": 118.695},
-    "radius_r": {"supination": -69.768},
-    "radius_l": {"supination": -67.944},
-    "hand_r": {"flexion": 31.399, "deviation": 12.174},
-    "hand_l": {"flexion": 18.4, "deviation": 7.045},
+    "root": {"flexion": -68.544, "side_bend": 0, "rotation": -0.003},
+    "spine_01": {"flexion": 1.806, "side_bend": -0.03, "rotation": -0.03},
+    "spine_02": {"flexion": -0.134, "side_bend": -0.11, "rotation": -0.06},
+    "spine_03": {"flexion": -3.764, "side_bend": -0.07, "rotation": -0.13},
+    "spine_04": {"flexion": -9.454, "side_bend": -0.09, "rotation": 0},
+    "spine_05": {"flexion": -7.414, "side_bend": 0.32, "rotation": -0.05},
+    "neck_01": {"flexion": 6.696},
+    "neck_02": {"flexion": 6.696},
+    "head": {"flexion": 6.696},
+    "scapula_r": {"protraction": -0.385, "elevation": -0.17},
+    "scapula_l": {"elevation": -0.178},
+    "upper_arm_r": {"flexion": 136.611, "abduction": 5.362, "rotation": -21.082},
+    "upper_arm_l": {"flexion": 137.44, "abduction": 7.413, "rotation": -22.823},
+    "forearm_r": {"flexion": 119.77},
+    "forearm_l": {"flexion": 120.148},
+    "radius_r": {"supination": -69.336},
+    "radius_l": {"supination": -67.987},
+    "hand_r": {"flexion": 31.68, "deviation": 11.897},
+    "hand_l": {"flexion": 18.4, "deviation": 7},
     "index_01_r": {"flexion": 37.9},
     "index_01_l": {"flexion": 45},
     "index_02_r": {"flexion": 0},
@@ -1367,14 +1366,14 @@
     "thumb_02_l": {"flexion": 0},
     "thumb_03_r": {"flexion": 2.6},
     "thumb_03_l": {"flexion": -2},
-    "thigh_r": {"flexion": 68.59, "abduction": 1.04, "rotation": 4.085},
-    "thigh_l": {"flexion": 68.59, "abduction": 0.804, "rotation": 3.895},
-    "shin_r": {"flexion": 104.73, "rotation": 3.048},
-    "shin_l": {"flexion": 104.738, "rotation": 3.1},
-    "foot_r": {"dorsiflexion": -39.869, "inversion": -13.233},
-    "foot_l": {"dorsiflexion": -39.87, "inversion": -13.088},
-    "toes_r": {"extension": 0.569},
-    "toes_l": {"extension": 0.578}
+    "thigh_r": {"flexion": 68.198, "abduction": 0.784, "rotation": 3.891},
+    "thigh_l": {"flexion": 68.196, "abduction": 0.769, "rotation": 3.875},
+    "shin_r": {"flexion": 104.723, "rotation": 3.113},
+    "shin_l": {"flexion": 104.723, "rotation": 3.116},
+    "foot_r": {"dorsiflexion": -39.875, "inversion": -13.068},
+    "foot_l": {"dorsiflexion": -39.874, "inversion": -13.054},
+    "toes_r": {"extension": 0.575},
+    "toes_l": {"extension": 0.575}
    }
   }
  },
@@ -1607,20 +1606,20 @@
  "anchors": {
   "on_roller": {
    "joint": "spine_03",
-   "at": [0.0, 0.1291927788391668, -0.16705890065348455],
-   "facing": [0.0, 0.013073142006205195, -0.9999145428275786],
+   "at": [0.0, 0.12919502891450707, -0.16706063663876364],
+   "facing": [0.0, 0.013061309580223042, -0.9999146974577628],
    "region": ["spine_04", "spine_05", "scapula"]
   },
   "buttock_back": {
    "joint": "pelvis",
-   "at": [-0.058221829887479544, -0.07557576504739627, -0.04072942363868502],
-   "facing": [-0.05887567060817854, -0.46387303270554403, -0.8839431344487034],
+   "at": [-0.05822184292599559, -0.07557633874210223, -0.04072945996026543],
+   "facing": [-0.0588770045494541, -0.4638710818872469, -0.8839440693415159],
    "region": ["pelvis", "thigh"],
    "within": 0.0555
   },
   "palm_low": {
    "joint": "hand",
-   "at": [0.009591639444410688, -0.05597203817536767, 0.028499169879898437]
+   "at": [0.009591659467846042, -0.05597186681201394, 0.028499143802866347]
   },
   "ring_pad": {
    "joint": "ring_03",
@@ -1628,11 +1627,11 @@
   },
   "palm_rise": {
    "joint": "hand",
-   "at": [-0.006361252069294554, -0.06184119481017525, 0.028354091495022174]
+   "at": [-0.0063612557945848525, -0.061840911688112565, 0.02835408497576415]
   },
   "middle_tip": {
    "joint": "middle_03",
-   "at": [-0.0021417915748484506, 0.0020656967978883722, 0.0024005007510533027]
+   "at": [-0.0021417925061710252, 0.0020656930725980738, 0.0024005035450210266]
   },
   "skull_palm": {
    "joint": "head",
@@ -1648,7 +1647,7 @@
   },
   "hand_back_low": {
    "joint": "hand",
-   "at": [-0.03941870198529973, -0.07482576670815877, 0.008184611169740563]
+   "at": [-0.03941869826000943, -0.07482572945525579, 0.008184521297112113]
   }
  }
 }
