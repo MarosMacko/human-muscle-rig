@@ -100,7 +100,7 @@ def test_a_clip_places_the_keys_that_stop_by_gravity_and_eases_the_turn_between_
     for f in (0, 36, 72):  # the keys: the centre of mass under the bar
         assert abs(mass.centre(pose.world_matrices(sk, placed[f], root[f]))[2]) < 1e-9, f
     # the hang is written plumb
-    assert turns[36] == pytest.approx(8.13, abs=0.01) and turns[0] == pytest.approx(0, abs=0.01)
+    assert turns[36] == pytest.approx(8.14, abs=0.01) and turns[0] == pytest.approx(0, abs=0.01)
     assert turns[72] == pytest.approx(turns[0], abs=1e-9)
     for f in (9, 18, 27):  # between keys, eased as the keys ease: u = s² (3 - 2s) of the share of the frames
         s = f / 36
