@@ -1,0 +1,29 @@
+{
+  "states": ["1.1.1", "1.2.0"],
+  "rows": [
+    {
+      "label": "Hanging from rings, from the front",
+      "pose": "ring_hang",
+      "layers": ["muscles", "bones", "connective", "shell"],
+      "view": [0, 0],
+      "center": { "1.1.1": [0, 1.67, 0], "1.2.0": [0, 1.6, 0] },
+      "height": 0.75
+    },
+    {
+      "label": "From behind",
+      "pose": "ring_hang",
+      "layers": ["muscles", "bones", "connective", "shell"],
+      "view": [180, 0],
+      "center": { "1.1.1": [0, 1.67, 0], "1.2.0": [0, 1.6, 0] },
+      "height": 0.75
+    },
+    {
+      "label": "Standing on the hands",
+      "pose": "handstand",
+      "layers": ["muscles", "bones", "connective", "shell"],
+      "view": [0, 5],
+      "center": [0, 0.5, 0],
+      "height": 1
+    }
+  ]
+}

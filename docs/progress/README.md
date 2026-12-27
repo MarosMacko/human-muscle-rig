@@ -4,11 +4,8 @@ What one can see change on the model, by the release that brought it, newest fir
 
 ## Since the last release
 
-- [Smooth back, round shoulder](2026-12-smooth-back.md): the trunk is as narrow under raised arms as it was, and nothing rises in a wave where trapezius and latissimus cross.
-- [The armpit under raised arms](2026-12-armpit.md): muscle covers the edge of the shoulder blade, and latissimus runs up to the arm in one piece.
-- [The moves on the new shoulder](2026-12-moves-new-shoulder.md): a hang draws the shoulders up beside the head, and everything else of a move stays as it was.
+- [Shoulders and back with the arms raised](2026-12-shoulders.md): collarbone and shoulder blade turn as in a body and stay together, and the armpit hardly opens any more.
 - [Examples as people do them](2026-12-better-examples.md): the squat, the lunge and the push-ups go all the way down, and in the crunch the feet stay on the floor.
-- [Chest and back stay closed under raised arms](2026-12-closed-shoulders.md): no hollow with bare ribs opens under the collarbone, and nothing comes through the trapezius.
 - [Muscles of the face, the jaw and the foot](2026-12-face-jaw-foot.md): a head with its muscles, eyes and ears where a plain form was.
 
 ## 1.1.1 (2026-12-24)
