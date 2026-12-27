@@ -36,14 +36,15 @@ FILLED = 0.2  # share by which the volume a lattice holds of a closed surface ma
 # metres further than at rest from what is beneath it at which a point of a broad muscle (`laid` in rig/joints.yaml)
 # stands off it, with the arm of its side over the shoulder and under it, and the share of such points that the inner
 # side of one may have. Strung over the ribs in straight lines, latissimus stood out like a wing with up to 5.4 % of it
-# off, the arm at 100 to 160 (hers 4 to 6 in a hang); laid over them it has 3.3 there. With the arm lower it crosses
+# off, the arm at 100 to 160 (hers 4 to 6 in a hang); laid over them it has 1.1 there. With the arm lower it crosses
 # from the flank to the arm as the back wall of the armpit does: up to 23 mm off, which looks right.
 OFF, LYING_LIMIT = (0.018, 0.024), 0.04
 # share of an app's looks at a muscle laid round the trunk that meet what it lies on up to THROUGH metres before it, and
-# metres between the looks, which go round the trunk as if it stood: a muscle that faces the floor is hardly looked at.
-# While sinking in cost latissimus too little (laid.CONTACT), the ribs came through it beside the spine in 20 to 27 % of
-# them in a hang, which no other check saw; strung it had up to 7 %
-THROUGH_LIMIT, THROUGH, LOOKS = 0.10, 0.03, 0.006
+# metres between the looks, which go round the trunk as if it stood, from its own place: a muscle that faces the floor
+# is hardly looked at. Up to 5.7 % over 394 motions, at rest none; latissimus drawn in by 10 mm has 6 to 8, by 15 mm 13
+# to 15. While sinking in cost it too little (laid.CONTACT), ribs came through beside the spine in a hang in over 20 %,
+# which no other check saw
+THROUGH_LIMIT, THROUGH, LOOKS = 0.07, 0.03, 0.003
 POINTS = 60  # points the inner side needs for a share of them to say something: the rhomboids' has 24
 COVERED = {"serratus_anterior"}  # not judged: it leaves the ribs with the blade, and what comes through it lies covered
 FREE = 0.010  # metres off the trunk, at rest, from which on a muscle that goes on to the arm lies on nothing
@@ -642,7 +643,8 @@ class Lying:
                     faces = np.searchsorted(own, F[np.isin(F[:, 0], own)])
                     below = np.searchsorted(under, F[np.isin(F[:, 0], laid_on)])
                     faces = faces[~inner[faces].any(axis=1)]
-                    shows = faces[_come_through(V[own][None], faces, V[under][None], below)[1][0] == 0], below
+                    P, on = (V[k][None] - m.skeleton.positions[m.skeleton.index("spine_05")] for k in (own, under))
+                    shows = faces[_come_through(P, faces, on, below)[1][0] == 0], below
                 moving = [pose.Skinned(m.skeleton, V[k], joints[k], weights[k]) for k in (own, under)]
                 self.muscles.append((f"{name}_{side}", *moving, np.flatnonzero(inner), away[inner], shows))
 
@@ -661,13 +663,14 @@ class Lying:
         worst = [[(0.0, ""), (0.0, "")] for _ in stack]
         for name, own, under, inner, away, shows in self.muscles:
             off = np.where(self.raised(stack, name[-1]), *OFF)
-            turns = stack[:, self.skeleton.index("spine_05"), :3, :3]
+            trunk = self.skeleton.index("spine_05")
+            turns, places = stack[:, trunk, :3, :3], stack[:, trunk, :3] @ [*self.skeleton.positions[trunk], 1.0]
             shares, stood = np.zeros((2, len(stack))), []
             for f, (P, on) in enumerate(zip(own.each(stack), under.each(stack))):
                 tree = cKDTree(np.ascontiguousarray(on), leafsize=32, balanced_tree=False, compact_nodes=False)
                 shares[0, f] = (tree.query(P[inner])[0] - away > off[f]).mean()
-                if shows:  # the looks go round the trunk as if it stood, however the body lies
-                    stood.append((P @ turns[f], on @ turns[f]))
+                if shows:  # the looks go round the trunk as if it stood, however and wherever the body lies
+                    stood.append(((P - places[f]) @ turns[f], (on - places[f]) @ turns[f]))
             for part in parallel.runs(len(stood), max(parallel.BLOCK // len(shows[1]), 1)) if stood else ():
                 P, on = map(np.stack, zip(*stood[part]))
                 looks, late = _come_through(P, shows[0], on, shows[1])
