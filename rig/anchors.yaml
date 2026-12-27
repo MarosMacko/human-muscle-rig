@@ -39,12 +39,12 @@ anchors:
              little_01, little_02, little_03, thumb_01, thumb_02, thumb_03]
   # The middle of a bar under the heel of the palm: a hand on top of a bar, pressing down on it (the support of a
   # muscle-up, straight bar dips). Fitted for a bar of 14 mm radius and the thumb of bar_grip: it touches the most
-  # prominent part of the heel of the palm, 33 mm from the wrist towards the fingers, and enters it by 0.7 to 1 mm,
+  # prominent part of the heel of the palm, 33 mm from the wrist towards the fingers, and enters it by 0.5 to 1 mm,
   # whether the wrist is straight or bent back 60. Held on a bar, the hand keeps its angle to it and may roll about it
   # (ADR 30).
   palm_heel:
     joint: hand
-    at: [-0.001, -0.0245, 0.0409]
+    at: [-0.0012, -0.0248, 0.0399]
     facing: [0.162, 0.26, 0.952]
     region: [hand, index_01, index_02, index_03, middle_01, middle_02, middle_03, ring_01, ring_02, ring_03,
              little_01, little_02, little_03, thumb_01, thumb_02, thumb_03]

@@ -33,13 +33,13 @@ def test_a_pose_placed_by_gravity_hangs_under_the_bar_or_stands_over_it_without_
     sk = m.skeleton
     motion = motion_of(m, DATA / "plumb.yaml")
     mass = masses.Mass(sk)
-    cases = {"hang_legs_forward": (-1, 0.12, 8.1), "support_leaning_back": (1, -0.10, 42.8)}
+    cases = {"hang_legs_forward": (-1, 0.12, 8.1), "support_leaning_back": (1, -0.10, 43.2)}
     for name, (side, written_z, turn) in cases.items():
         q0, root0 = placing.place_pose(m, as_written(motion), name)
         q, root = placing.place_pose(m, motion, name)
         before, world = pose.world_matrices(sk, q0, root0), pose.world_matrices(sk, q, root)
         c0, c = mass.centre(before), mass.centre(world)
-        assert c0[2] * np.sign(written_z) > abs(written_z), (name, c0)  # as written: 132.5 mm in front, 103.8 behind
+        assert c0[2] * np.sign(written_z) > abs(written_z), (name, c0)  # as written: 131.9 mm in front, 104.5 behind
         assert abs(c[2]) < 1e-9 and np.sign(c[1] - 2.3) == side, (name, c)  # under the bar, over it
         spin = pose.qmul(q[0], pose.qconj(q0[0]))
         assert np.abs(spin[1:3]).max() < 1e-9 and abs(about_x(spin)) == pytest.approx(turn, abs=0.1), name
