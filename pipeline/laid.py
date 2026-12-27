@@ -219,13 +219,19 @@ class Sheet:
 class Fit:
     """The search for a sheet's weights: `W` (n, joints) those it begins with, by the `joints` that may carry it;
     `contact`: what sinking and standing off cost; `volume`: and being thinner and thicker; `fair`: and moving out of
-    line; `beside`: which of its points keep to others, where those lie (points, poses, 3), and the metres between the
-    two at rest."""
+    line; `settled`: and standing off besides, by how much the `trunk` carries each point; `stands`: how far its inner
+    side may stand off, where not as far as at rest; `beside`: which of its points keep to others, where those lie
+    (points, poses, 3), and the metres between the two at rest; `over`: a second `Beneath`, which only its outer side
+    stays above; `stay`: what leaving the place costs where the weights `given` take a point."""
 
-    def __init__(self, sheet, beneath, matrices, W, joints, held, beside=None, *, contact, volume, fair):
-        self.sheet, self.beneath, self.moves, self.beside = sheet, beneath, ~held, beside
-        self.contact, self.volume, self.fair = contact, volume, fair
+    def __init__(
+        self, sheet, beneath, matrices, W, joints, held, beside=None, over=None, trunk=0.0, given=None,
+        *, contact, volume, fair, stands=np.inf, settled=0.0, stay=0.0,
+    ):  # fmt: skip
+        self.sheet, self.moves, self.beside = sheet, ~held, beside
+        self.volume, self.fair, self.stay = volume, fair, stay
         self.start = W[:, joints] / W[:, joints].sum(axis=1, keepdims=True)
+        self.given = self.start if given is None else given[:, joints] / given[:, joints].sum(axis=1, keepdims=True)
         n, self.poses, k = len(sheet.V), len(matrices), len(joints)
         point = np.c_[sheet.V, np.ones(n)]
         # where each joint alone takes a point: a row for each pose and axis, a column for each joint
@@ -237,7 +243,15 @@ class Fit:
         out = out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
         self.inner = np.einsum("ij,ij->i", sheet.facing, out) < FACING
         least = np.where(self.inner, np.minimum(off, LEAST), np.minimum(OUTSIDE[0] * off, OUTSIDE[1]))
-        self.least, self.most = least[:, None], (np.maximum(off, MOST) + SLACK)[:, None]
+        most = np.maximum(np.minimum(off, stands), MOST) + SLACK
+        none = np.full((len(still), 1), np.inf)
+        self.presses = [(beneath, least[:, None], most[:, None], *contact, sheet.shares)]
+        if settled:
+            self.presses.append((beneath, -none, most[:, None], 0.0, settled, sheet.shares * (sheet.places @ trunk)))
+        if over:
+            off = over(still)[0][:, 0]
+            least = np.where(self.inner, -np.inf, np.minimum(OUTSIDE[0] * off, OUTSIDE[1]))
+            self.presses.append((over, least[:, None], none, contact[0], 0.0, sheet.shares))
         # the poses that are worked out at once, of three numbers for each spring or place
         self.parts = parallel.runs(self.poses, max(parallel.BLOCK // (3 * max(sheet.step.shape[0], len(still))), 1))
 
@@ -255,7 +269,8 @@ class Fit:
             return (matrix @ values.reshape(len(values), -1)).reshape(-1, *values.shape[1:])
 
         slope = at(sheet.back["step"], self._sprung(at(sheet.step, x)))
-        slope += at(sheet.back["places"], self._pressed(at(sheet.places, x), part))
+        for press in self.presses:
+            slope += at(sheet.back["places"], self._pressed(at(sheet.places, x), part, *press))
         if self.beside:
             own, theirs, length = self.beside
             way = x[own] - theirs[:, part]
@@ -279,19 +294,19 @@ class Fit:
         rate = sheet.cost[:, None] * np.where(change > 0, 1.0, sheet.short[:, None])
         return _times(2 * rate * change / now, way)
 
-    def _pressed(self, x, part):
-        """How what is beneath in the poses `part` pushes the places x (n, poses, 3) out, or pulls them back to it."""
-        sheet, (sink, lift) = self.sheet, self.contact
+    def _pressed(self, x, part, beneath, least, most, sink, lift, shares):
+        """How what is `beneath` in the poses `part` pushes the places x (n, poses, 3) out, or pulls them back to it."""
+        sheet = self.sheet
         if sheet.in_c:
-            fields, grid = self.beneath.fields[part], self.beneath.grid
+            fields, grid = beneath.fields[part], beneath.grid
             inside = fields, np.array(fields.shape[1:]), np.array(grid.lo), grid.h, H
-            costs = self.least, self.most, sheet.shares, self.inner, sink, lift
+            costs = least, most, shares, self.inner, sink, lift
             sheet.in_c.pressed(*x.shape[:2], *inside, *costs, x)
             return x
-        off, out = self.beneath(x, part)
-        sunk = np.maximum(self.least - off, 0)
-        stands = np.where(self.inner[:, None], np.maximum(off - self.most, 0), 0)
-        return _times(2 * sheet.shares[:, None] * (lift * stands - sink * sunk), out)
+        off, out = beneath(x, part)
+        sunk = np.maximum(least - off, 0)
+        stands = np.where(self.inner[:, None], np.maximum(off - most, 0), 0)
+        return _times(2 * shares[:, None] * (lift * stands - sink * sunk), out)
 
     def slope(self, w, each=map):
         """The slope of what the weights w cost over the poses, by each of them; `each(fn, parts)` runs a function over
@@ -301,7 +316,11 @@ class Fit:
         by = (self.places.transpose(0, 2, 1) @ slope.reshape(len(x), -1, 1))[..., 0] / self.poses
         apart = w - sheet.mean @ w  # how far a point's weights are from those round it, by where that takes it
         pulled = self.fair / OUT**2 * sheet.area[:, None] * np.einsum("nkl,nl->nk", self.alike, apart)
-        return by + 2 * (pulled - sheet.back["mean"] @ pulled)
+        slope = by + 2 * (pulled - sheet.back["mean"] @ pulled)
+        if self.stay:
+            away = np.einsum("nkl,nl->nk", self.alike, w - self.given)
+            slope += 2 * self.stay / OUT**2 * sheet.area[:, None] * away
+        return slope
 
     def descend(self, w, steps, pace, may):
         """The weights after so many steps from w, those not in `may` none."""
@@ -364,21 +383,30 @@ def turned(V, W, lies, there, ends, by):
     return np.where(there[:, None], W, begin)
 
 
-def weights(skeleton, spec, parts, W, under, bones, matrices, beside=()):
+def weights(skeleton, spec, parts, W, under, bones, matrices, beside=(), over=(), follows=()):
     """Weights (n, J) of a muscle laid over what is beneath it, by its entry `spec` of `laid`, at most four joints to a
     point. `parts`: its meshes [(V, F)], whose points come one after the other; `W` the weights it begins with; `under`:
     the meshes it lies on with their weights [(V, F, W)]; `bones`: {id: [(key, V, F)]}; `matrices`: the skin matrices of
-    the poses, the rest pose first; `beside`: meshes as in `under` that its points which touch them keep to. All are
-    right sides."""
+    the poses, the rest pose first; `beside`: meshes as in `under` that its points which touch them keep to; `over`:
+    and those that only its outer side stays above; `follows`: and those whose weights its last end takes where it lies
+    close to them. All are right sides."""
     sheet = Sheet(parts)
     index = lambda names: [skeleton.index(skeleton.joints(name)[0]) for name in names]  # noqa: E731
     joints = index(spec["joints"])
-    joints += [int(j) for j in np.flatnonzero(W.max(axis=0) > 1e-3) if j not in joints]
+    if "stay" not in spec:  # the field gives such a one a share of the forearm, and no pose here bends an elbow
+        joints += [int(j) for j in np.flatnonzero(W.max(axis=0) > 1e-3) if j not in joints]
     held = np.abs(sheet.V[:, 0]) < spec.get("midline", 0.0)
     for end in spec["ends"]:
         on = index(end["joints"])
         there = (strung._near(sheet.V, bones, end["bones"]) < end["within"]) & (W[:, on].sum(axis=1) > MOVES)
         held |= there
+    if follows:
+        P, by = np.concatenate([V for V, *_ in follows]), np.concatenate([own for *_, own in follows])
+        away, nearest = cKDTree(P).query(sheet.V)
+        close, last = spec["alike"]
+        alike = (away < close) & (strung._near(sheet.V, bones, spec["ends"][-1]["bones"]) < last)
+        W, held = np.where(alike[:, None], by[nearest], W), held | alike
+        joints += [int(j) for j in np.flatnonzero(W.max(axis=0) > 1e-3) if j not in joints]
     if not held.any():
         raise ValueError("laid: a muscle that nothing holds: no point of it lies on the bones of its ends")
     if begins := spec.get("begins"):
@@ -388,18 +416,22 @@ def weights(skeleton, spec, parts, W, under, bones, matrices, beside=()):
     reach = np.concatenate([posed(sheet.V, W, M) for M in matrices])
     lo, hi = reach.min(axis=0) - ROOM, reach.max(axis=0) + ROOM
     beneath = Beneath(under, matrices, lo, hi, spec["closed"], spec.get("trunk", False))
-    given, costs = W, {"contact": CONTACT, "volume": VOLUME, "fair": FAIR}
-    costs |= {name: spec[name] for name in costs if name in spec}
-    keeps = None
+    upon = Beneath(over, matrices, lo, hi, spec["closed"], spec.get("trunk", False)) if over else None
+    given = W
+    costs = {"contact": CONTACT, "volume": VOLUME, "fair": FAIR}
+    costs |= {name: spec[name] for name in (*costs, "stands", "settled", "stay") if name in spec}
+    near = None
     if beside:
         P, by = np.concatenate([V for V, *_ in beside]), np.concatenate([own for *_, own in beside])
         length, nearest = cKDTree(P).query(sheet.V)
         own = np.flatnonzero(length < BESIDE)
         P, by = P[nearest[own]], by[nearest[own]]
-        keeps = own, np.stack([posed(P, by, M) for M in matrices], axis=1), length[own]
-    for _ in range(ROUNDS):
+        near = own, np.stack([posed(P, by, M) for M in matrices], axis=1), length[own]
+    of_trunk = [k for k, name in enumerate(skeleton.names) if name.startswith(("pelvis", "spine", "neck"))]
+    trunk = W[:, of_trunk].sum(axis=1) ** 2
+    for _ in range(spec.get("rounds", ROUNDS)):
         found = np.zeros_like(W)
-        found[:, joints] = Fit(sheet, beneath, matrices, W, joints, held, keeps, **costs).fitted()
+        found[:, joints] = Fit(sheet, beneath, matrices, W, joints, held, near, upon, trunk, given, **costs).fitted()
         found[held] = given[held]
         W = found
     return W

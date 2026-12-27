@@ -28,7 +28,7 @@ BENEATH = ("ribs", "intercostals", "serratus_anterior", "serratus_posterior_supe
 SPINE = 0.03  # metres from the midline up to which the spine is bare at rest
 ARMPIT = 0.06  # metres from the shoulder joint towards the midline up to which the armpit is looked into
 CREASE = 45  # degrees more than at rest between two faces of the deltoid
-# square metres a side, square metres, and a share. As laid now 0.00016, 0.00015 and 0.084, and the deltoid folds where
+# square metres a side, square metres, and a share. As laid now 0.00011, 0.00012 and 0.087, and the deltoid folds where
 # it is drawn together over the shoulder; with deltoid, trapezius and rhomboids strung between their ends it crumpled,
 # 0.12, and with subscapularis as thin as the source has it the armpit showed 0.0009
 LIMITS = {"open": 0.0002, "armpit": 0.0002, "creased": 0.09}

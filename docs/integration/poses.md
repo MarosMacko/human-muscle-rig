@@ -35,7 +35,7 @@ Arms that hang by gravity and rest against the body (`hang` in [Motion files](mo
 
 ## Fingers and chains
 
-The figure has 128 joints, of which 46 ride on a bone (above) and 16 lie in between. Each finger bends at three joints of its own, square to its bones: `index_01`, `index_02`, `index_03`, and likewise `middle_`, `ring_` and `little_`, each with `_r` or `_l`; the thumb has `thumb_01` to `thumb_03`.
+The figure has 118 joints, of which 36 ride on a bone (above) and 16 lie in between. Each finger bends at three joints of its own, square to its bones: `index_01`, `index_02`, `index_03`, and likewise `middle_`, `ring_` and `little_`, each with `_r` or `_l`; the thumb has `thumb_01` to `thumb_03`.
 
 `chains` names runs of joints that one entry of a pose sets: `spine`, `neck`, and the finger rows `fingers_01` to `fingers_03` (that row of all four fingers, on both hands: `index_01` to `little_01`, and so on). A single angle applies to each joint of the chain, a list gives one per joint. To close one finger round a bar, set its own joints.
 

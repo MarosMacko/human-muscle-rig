@@ -288,12 +288,13 @@ def _weights(structures, meshes, skeleton, log):
     for name, spec in flat.get("sheets", {}).items():
         parts = [((sid, key), V, F) for sid in spec.get("muscles", [name]) for key, V, F in meshes[sid]]
         of = lambda ids: [(V, F, carried_by((sid, key), V)) for sid in ids for key, V, F in meshes[sid]]  # noqa: E731
-        under, beside = of(spec["under"]), of(spec.get("beside", ()))
+        under, beside, over, follows = (of(spec.get(key, ())) for key in ("under", "beside", "over", "follows"))
         W = np.concatenate([evened[part] for part, *_ in parts])
-        matrices = np.array([pose.matrices(skeleton, at) for at in ({}, *spec.get("poses", flat["poses"]))])
+        over_all = {}, *spec.get("poses", flat["poses"]), *spec.get("also", ())
+        matrices = np.array([pose.matrices(skeleton, at) for at in over_all])
         bones_of = [*spec.get("begins", {}).get("from", ()), *(sid for end in spec["ends"] for sid in end["bones"])]
         ends = {sid: meshes[sid] for sid in bones_of}
-        found = spec, [(V, F) for _, V, F in parts], W, under, ends, matrices, beside
+        found = spec, [(V, F) for _, V, F in parts], W, under, ends, matrices, beside, over, follows
         search = functools.partial(laid.weights, skeleton, *found)
         W = kept.result(f"laid/{name}", search, *found, skeleton.names, skeleton.chains)  # all it asks the skeleton
         evened |= _split(parts, W)

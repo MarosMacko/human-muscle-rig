@@ -62,7 +62,7 @@ joints:
     at: {between: [clavicle, sternum/manubrium]}
     driven: true
     dof:
-      lift: {axis: [-0.5749, -0.0470, -0.8169]}
+      lift: {axis: [-0.5713, -0.0852, -0.8163]}
   # Where something other than the arm's own muscles lifts the shoulder, the weight of a body that hangs, the floor under
   # a handstand or a shrug, a pose turns the collarbone up at the breastbone. The axis lies square to the collarbone and
   # draws it forward as it rises, as a hang does; the blade turns back on it (`with` under `drivers`), or its lower angle
@@ -80,7 +80,7 @@ joints:
     driven: true
     dof:
       level: {axis: [0.489, 0.635, -0.597]}
-      turn: {axis: [-0.5952, 0.7967, 0.1054]}
+      turn: {axis: [-0.6822, 0.7120, 0.1662]}
   # What a pose itself asks of the blade turns it about a point inside the chest, so that it glides on the
   # rib cage instead of swinging off it. The collarbone has no rotations of its own; it keeps pointing at
   # the shoulder blade (see `drivers`).
@@ -238,11 +238,6 @@ chains:
 # the same turn, one at each end of a muscle, carry it between them in a straight line, as wide as it is, however far
 # its ends turn against each other (`strung` under `binding`). Paired, on either side.
 riders:
-  deltoid_clavicle: {parent: clavicle, at: [-0.0696, 0.0213, -0.0389], keeps: upper_arm_ease1}
-  deltoid_acromion: {parent: scapula, at: [-0.1162, 0.0919, -0.0179], keeps: upper_arm_ease1}
-  deltoid_corner: {parent: scapula, at: [-0.1230, 0.0823, -0.0602], keeps: upper_arm_ease1}      # the acromion's angle
-  deltoid_spine: {parent: scapula, at: [-0.0677, 0.0591, -0.0741], keeps: upper_arm_ease1}
-  deltoid_arm: {parent: upper_arm, at: [-0.0382, -0.0912, 0.0040], keeps: upper_arm_ease2}
   pectoral_inner: {parent: clavicle, at: [-0.0200, 0.0080, 0.0020], keeps: clavicle}      # its clavicular head
   pectoral_outer: {parent: clavicle, at: [-0.0696, 0.0213, -0.0389], keeps: clavicle}
   pectoral_upper: {parent: upper_arm, at: [-0.0233, -0.0617, 0.0110], keeps: upper_arm_ease1}
@@ -367,9 +362,10 @@ binding:
     pectineus: {joint: thigh, span: [0, 0.9], blend: 0.5}
   # Muscles that cross the shoulder, strung between the places they attach to (pipeline/strung.py): the bones hold
   # their ends, and their belly runs straight from one to the other whatever the joints between them do. Handed over by
-  # the field and the in-between joints it swung about the joint: with the arm overhead the posterior deltoid lay in
-  # front of the humerus and teres major in a loop before the ribs. The field's weights, evened out with those round them,
-  # share out what the bones of the origin carry; with `evened: false` the neighbours are evened out without the muscle.
+  # the field and the in-between joints it swung about the joint: with the arm overhead teres major lay in a loop before
+  # the ribs. The deltoid alone keeps to the field (`stay` under `laid`). The field's weights, evened out with those
+  # round them, share out what the bones of the origin carry; with `evened: false` the neighbours are evened out without
+  # the muscle.
   #   muscles    the parts of one sheet, strung as one so that no gap opens between them; without it the entry's name
   #   from       the `riders` along the origin, in their order; without them the bones of the origin carry that end
   #   to         the one at the insertion, or those along it
@@ -383,14 +379,6 @@ binding:
   #   ends       shares of a fibre at its origin and its insertion over which the bones hold it
   #   round      a rider on the way, which takes it round a bone
   strung:
-    deltoid:
-      muscles: [deltoid_anterior, deltoid_lateral, deltoid_posterior]
-      from: [deltoid_clavicle, deltoid_acromion, deltoid_corner, deltoid_spine]
-      to: [deltoid_arm]
-      origin: [clavicle, scapula]
-      insertion: [humerus]
-      within: 0.045
-      ends: [0, 0.58]
     trapezius:
       muscles: [trapezius_upper, trapezius_middle, trapezius_lower]
       to: [blade_root, trapezius_middle, trapezius_outer, trapezius_clavicle]
@@ -496,22 +484,36 @@ binding:
   # hip bent 115 and turned 40 in, handed over along its length besides 0.23.
   #   muscles  the parts of one sheet, which hold together where they touch; without it the entry's name
   #   under    the structures it lies on
+  #   over     those that only its outer side stays above, while its inner side may sink into them unseen: trapezius laid on
+  #            latissimus with all its thickness rose over the edge of it in a wave, 13 mm high with the arms in front
   #   beside   those laid before it that it keeps to where they touch
+  #   follows  those whose weights its last end takes where it lies within the first of `alike` of them and within the
+  #            second of the bones there: turning with the humerus alone, the pectoral's tendon came out through the deltoid
   #   begins   where one that goes round a joint begins: `from` where it lies on these it turns to its last end `by` these
   #            joints one after the other. Strung, the pectoral ran through the head of the humerus, and the search found
   #            no way round; without the blade, which turns under a raised arm only, it sank behind pectoralis minor with
   #            the arm far back or turned in
-  #   joints   what may carry it, beside what `strung` has it carried by
+  #   also     positions it is judged over beside `poses`: a hang with the arms far behind the body, and the blade forward
+  #            and the trunk twisted, where blade and serratus came out through latissimus; for the trapezius the blades
+  #            drawn together under low arms, where the rhomboids came out through it. With those of latissimus as well
+  #            its wave over the edge of that comes back
+  #   joints   what may carry it, beside what `strung` has it carried by; one with `stay` these alone
   #   ends     `bones` that hold it as it is, where it lies `within` so many metres of them and moves with these `joints`
   #   midline  metres from the body's midline up to which it stays as it is
   #   closed   metres to either side up to which gaps in what is beneath are bridged
   #   trunk    true where that goes round the body and is closed level by level
-  #   contact  what sinking in and standing off cost, where not as much as for the others (laid.CONTACT): as firm as those
-  #            the back of the deltoid came out in points with the arm 130 behind
+  #   contact  what sinking in and standing off cost, where not as much as for the others (laid.CONTACT): the rhomboids
+  #            bulged off the ribs and through the trapezius as the blades came together
+  #   settled  what standing off costs besides where the trunk carries it, and
+  #   stands   the metres it may stand off, where not as far as at rest: without the two the upper edge of latissimus
+  #            stood 10 mm off the ribs as soon as the blade slid out from under it
   #   volume   what being thinner and thicker than its volume asks costs, where more than for the others (laid.VOLUME): as
   #            cheap as those the rhomboids took on 1.3 of their volume, the pectoral opened in slits and latissimus
   #            folded over itself before the armpit
   #   fair     what moving out of line with the points round it costs, where more than for the others (laid.FAIR)
+  #   stay     what leaving the place costs that the weights it begins with give it: left to find its own way from bone to
+  #            bone, the deltoid was drawn together into a lump with edges over a raised arm
+  #   rounds   how often it is searched, where more than for the others (laid.ROUNDS)
   #   poses    those it is laid in, where not the arm's
   laid:
     # the arm all round the shoulder, by itself and with the shoulder lifted, as in a hang and a shrug, and the blade; and
@@ -544,6 +546,9 @@ binding:
       - {upper_arm: {flexion: -130, abduction: 8}, scapula: {elevation: -5}}
       - {upper_arm: {rotation: 60}}
       - {upper_arm: {rotation: -70}}
+      - {upper_arm: {flexion: 175, abduction: -13, rotation: 5}}
+      - {upper_arm: {flexion: 165, abduction: -10, rotation: -40}, shoulder: {elevation: 7}}
+      - {upper_arm: {abduction: 119, horizontal: -28, rotation: 68}, scapula: {protraction: -9}}
       - {upper_arm: {flexion: 160, rotation: -60}, shoulder: {elevation: 22}}
       - {upper_arm: {flexion: 170}, shoulder: {elevation: 20}}
       - {upper_arm: {flexion: 157, abduction: -6, rotation: -6}, shoulder: {elevation: 21}}
@@ -580,7 +585,7 @@ binding:
       infraspinatus:
         under: [scapula, humerus, supraspinatus]
         joints: [scapula, upper_arm, upper_arm_ease1, upper_arm_ease2, teres_major_arm, latissimus_arm, pectoral_upper,
-                 pectoral_lower, deltoid_arm, triceps_blade, triceps_arm, deltoid_corner, deltoid_spine]
+                 pectoral_lower, triceps_blade, triceps_arm]
         ends:
           - {bones: [scapula], within: 0.004, joints: [scapula]}
           - {bones: [humerus], within: 0.004, joints: [upper_arm]}
@@ -590,7 +595,7 @@ binding:
         under: [scapula, humerus]
         beside: [infraspinatus]
         joints: [scapula, upper_arm, upper_arm_ease1, upper_arm_ease2, teres_major_arm, latissimus_arm, pectoral_upper,
-                 pectoral_lower, deltoid_arm, triceps_blade, triceps_arm, deltoid_corner, deltoid_spine]
+                 pectoral_lower, triceps_blade, triceps_arm]
         ends:
           - {bones: [scapula], within: 0.004, joints: [scapula]}
           - {bones: [humerus], within: 0.004, joints: [upper_arm]}
@@ -607,11 +612,23 @@ binding:
              joints: [spine_03, spine_04, spine_05, neck_01, neck_02]}
         closed: 0.012
         trunk: true
+        contact: [2000000, 500000]
         volume: [6, 12]
       latissimus_dorsi:
         under: [ribs, intercostals, costal_cartilage, sternum, thoracic_vertebrae, lumbar_vertebrae, sacrum, hip_bone,
                 erector_spinae, thoracolumbar_fascia, serratus_posterior_inferior, serratus_anterior, external_oblique,
                 rectus_abdominis, scapula, subscapularis, infraspinatus, teres_major]
+        also: &round_the_blade
+          - {upper_arm: {horizontal: -2, flexion: -128, abduction: 6}, shoulder: {elevation: 13}}
+          - {scapula: {protraction: 13}, upper_arm: {flexion: 66, horizontal: 28, abduction: -13, rotation: -76}}
+          - {scapula: {protraction: 9}, upper_arm: {flexion: 2, abduction: 6, rotation: -43, horizontal: 3}}
+          - {scapula: {protraction: 15}}
+          - {spine: {rotation: 8}, scapula: {protraction: 9}, upper_arm: {flexion: 2, abduction: 6, rotation: -43}}
+          - {spine: {rotation: -8}, scapula: {protraction: 9}, upper_arm: {flexion: 2, abduction: 6, rotation: -43}}
+        settled: 2000000
+        stands: 0.002
+        fair: 6
+        rounds: 10
         joints: [pelvis, spine_01, spine_02, spine_03, spine_04, spine_05, scapula, blade_angle, blade_root, upper_arm,
                  upper_arm_ease1, upper_arm_ease2, latissimus_arm, teres_major_arm]
         ends:
@@ -621,12 +638,27 @@ binding:
         closed: 0.012
         trunk: true
         volume: [100, 4]
+      teres_major:
+        under: [scapula, subscapularis, infraspinatus, teres_minor, humerus, triceps_long]
+        beside: [latissimus_dorsi]
+        also: *round_the_blade
+        joints: [scapula, blade_angle, upper_arm, upper_arm_ease1, upper_arm_ease2, teres_major_arm, latissimus_arm]
+        ends:
+          - {bones: [scapula], within: 0.004, joints: [scapula]}
+          - {bones: [humerus], within: 0.004, joints: [upper_arm, teres_major_arm]}
+        closed: 0.004
+        contact: [2000000, 0]
+        volume: [100, 4]
       trapezius:
         muscles: [trapezius_upper, trapezius_middle, trapezius_lower]
         under: [skull, cervical_vertebrae, thoracic_vertebrae, ribs, intercostals, costal_cartilage, sternum,
                 semispinalis_capitis, splenius, levator_scapulae, sternocleidomastoid, scalenes, erector_spinae,
-                deep_spinal_muscles, serratus_posterior_inferior, rhomboids, scapula, supraspinatus, infraspinatus,
-                latissimus_dorsi]
+                deep_spinal_muscles, serratus_posterior_inferior, rhomboids, scapula, supraspinatus, infraspinatus]
+        over: [latissimus_dorsi]
+        also:
+          - {scapula: {elevation: -5, protraction: -4}, upper_arm: {flexion: -44, abduction: -1, rotation: -16}}
+          - {scapula: {elevation: -8, protraction: -14}, upper_arm: {horizontal: -14, flexion: -13, abduction: 26, rotation: -14}}
+        rounds: 10
         joints: [spine_02, spine_03, spine_04, spine_05, neck_01, neck_02, head, shoulder, acromion, clavicle, scapula,
                  blade_angle, blade_root, blade_top, trapezius_middle, trapezius_outer, trapezius_clavicle]
         ends:
@@ -635,6 +667,7 @@ binding:
         midline: 0.012
         closed: 0.020
         trunk: true
+        contact: [4000000, 12000]
         volume: [80, 12]
       pectoralis_major:
         muscles: [pectoralis_major_clavicular, pectoralis_major_sternocostal, pectoralis_major_abdominal]
@@ -643,6 +676,8 @@ binding:
                 biceps_brachii_long]
         begins: {from: [sternum, ribs, costal_cartilage, intercostals, clavicle, pectoralis_minor, serratus_anterior,
                         external_oblique, rectus_abdominis], by: [scapula, upper_arm_ease1, upper_arm_ease2]}
+        follows: [deltoid_anterior]
+        alike: [0.014, 0.012]
         joints: [spine_03, spine_04, spine_05, shoulder, clavicle, acromion, scapula, coracoid, upper_arm,
                  upper_arm_ease1, upper_arm_ease2, pectoral_inner, pectoral_outer, pectoral_upper, pectoral_middle,
                  pectoral_lower]
@@ -658,19 +693,19 @@ binding:
         fair: 10
       deltoid:
         muscles: [deltoid_anterior, deltoid_lateral, deltoid_posterior]
-        under: [clavicle, scapula, humerus, supraspinatus, infraspinatus, teres_minor, subscapularis, teres_major,
-                coracobrachialis, biceps_brachii_long, biceps_brachii_short, brachialis, triceps_long, triceps_lateral,
-                trapezius_middle]
-        beside: [pectoralis_major_clavicular]
-        joints: [clavicle, acromion, scapula, upper_arm, upper_arm_ease1, upper_arm_ease2, deltoid_clavicle,
-                 deltoid_acromion, deltoid_corner, deltoid_spine, deltoid_arm, coracoid]
+        under: [humerus, supraspinatus, infraspinatus, teres_minor, pectoralis_major_clavicular]
+        joints: [clavicle, scapula, upper_arm, upper_arm_ease1, upper_arm_ease2]
         ends:
-          - {bones: [clavicle, scapula], within: 0.004,
-             joints: [clavicle, scapula, deltoid_clavicle, deltoid_acromion, deltoid_corner, deltoid_spine]}
-          - {bones: [humerus], within: 0.004, joints: [upper_arm, deltoid_arm]}
-        closed: 0.008
-        contact: [1200000, 4000]
-        volume: [12, 4]
+          - {bones: [clavicle, scapula], within: 0.004, joints: [clavicle, scapula]}
+          - {bones: [humerus], within: 0.004, joints: [upper_arm]}
+        closed: 0.004
+        also:
+          - {upper_arm: {horizontal: -2, flexion: -128, abduction: 6}, shoulder: {elevation: 13}}
+          - {upper_arm: {flexion: -130, abduction: 8}, scapula: {elevation: -5}}
+        contact: [30000000, 0]
+        volume: [90, 16]
+        fair: 8
+        stay: 0.3
       tensor_fasciae_latae:
         under: [hip_bone, femur, gluteus_medius, gluteus_minimus, rectus_femoris, vastus_lateralis, sartorius, iliacus]
         joints: [pelvis, thigh, thigh_ease1, thigh_ease2]
@@ -717,14 +752,15 @@ drivers:
   # instead: the angle by which it points behind the plane of the shoulders goes through the same rule and is
   # taken off twice, so an arm straight back turns it back about as far as an arm straight forward turns it up.
   # `split`: degrees of each rotation for a degree of the rhythm. At 50 (an arm at 170) the collarbone is drawn
-  # back 13 and up 12 and rolls back 31, the blade turns up 42, tips back 26 and turns in 20: from how the source's
-  # man lies there to where bone pins found both with the arm overhead (Ludewig 2009, Braman 2009).
+  # back 12 and up 13 and rolls back 30, the blade turns up 39, tips back 33 and turns in 14: from how the source's
+  # man lies there to within 6 of where bone pins found both with the arm overhead (Ludewig 2009, Braman 2009). Right
+  # there the blade stood 20 mm further off this man's ribs than at rest and pushed its muscles and latissimus out.
   shoulder_rhythm:
     arm: upper_arm
     from: 30
     share: 0.36             # of the elevation beyond `from`
     limit: 55
-    split: {girdle.lift: 0.7184, acromion.turn: 0.8043}
+    split: {girdle.lift: 0.6913, acromion.turn: 0.8243}
   # Rotations that another one of the same side brings with it: so many degrees for each of its degrees.
   with:
     acromion.level: {shoulder.elevation: -0.85}

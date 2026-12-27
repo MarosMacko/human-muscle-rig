@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from pipeline import laid, meshops, native, pose, rays, rig
@@ -14,6 +15,8 @@ from .test_shade import _fine
 RADIUS, THICK, OUT = 0.10, 0.006, 0.0015  # a round trunk, and a flat muscle 1.5 mm off it
 BEGIN, END = 0.65 * np.pi, 1.05 * np.pi  # the angles round the trunk between which it lies
 LOOK = 0.003  # metres between the looks at the built model
+ARMS = "upper_arm_r", "upper_arm_l"
+RAISED = {"flexion": 175}, {"flexion": 150, "rotation": 30}, {"abduction": 150, "rotation": 45}
 
 
 def skeleton():
@@ -228,6 +231,67 @@ def test_the_chest_goes_round_the_head_of_the_humerus_to_a_raised_arm(built):
         for elevation in (5, -15):
             seen, _ = rays.first_hits(P, F, rays.looking({"azimuth": 0, "elevation": elevation}), LOOK)
             assert near[seen].sum() / 2 * LOOK**2 < 1.5e-4, (spec, elevation)
+
+
+def _posed(built, spec):
+    """The points of all layers in a pose, their faces, and the structure of every face."""
+    V, joints, weights, F = rays.joined(built)
+    name = {i.cell: i.structure.id for i in built.instances}
+    cell = np.concatenate([layer.cell[layer.F[:, 0]] for layer in built.layers.values()])
+    P = pose.skin(V, joints, weights, pose.matrices(built.skeleton, spec))
+    return P, F, np.array([name.get(c, "") for c in cell])
+
+
+@pytest.mark.parametrize("arm", RAISED)
+def test_the_shoulder_blade_stays_on_the_ribs_under_a_raised_arm(built, arm):
+    """Its lower angle, by the nearest rib. Turned right as bone pins found it in others it stood 38 mm off, and the
+    muscles on it pushed latissimus out: with the arms up the trunk was 4 cm broader."""
+    rest, F, name = _posed(built, {})
+    P = _posed(built, {"upper_arm": arm})[0]
+    ribs, blade = (np.unique(F[name == of]) for of in ("ribs", "scapula"))
+    blade = blade[rest[blade, 0] < 0]
+    low = blade[np.argsort(rest[blade, 1])[:12]]
+    assert cKDTree(P[ribs]).query(P[low].mean(axis=0))[0] < 0.030
+
+
+@pytest.mark.parametrize("arm", RAISED)
+def test_the_trapezius_runs_smooth_over_the_edge_of_latissimus(built, arm):
+    """How far it rises, seen from behind, over the middle between what lies 36 mm above and below. Laid on latissimus
+    with all its thickness it rose by 16 mm in a wave, at rest by 10."""
+    P, F, name = _posed(built, {"upper_arm": arm})
+    met, _ = rays.first_hits(P, F, rays.looking({"azimuth": 180, "elevation": 0}), LOOK)
+    met = np.unique(met)
+    (x, y, z), of = P[F[met]].mean(axis=1).T, name[met]
+    trapezius, latissimus = np.char.startswith(of, "trapezius"), of == "latissimus_dorsi"
+    for middle in np.arange(0.036, 0.1, 0.008):
+        column = np.abs(np.abs(x) - middle) < 0.005
+        edge = np.quantile(y[column & latissimus], 0.99)
+        high = np.arange(edge - 0.06, edge + 0.08, 0.004)
+        own = column & (trapezius | latissimus)
+        at = [own & (np.abs(y - height) < 0.005) for height in high]
+        out = np.array([-z[k].mean() if k.any() else np.nan for k in at])
+        rise = out[9:-9] - (out[:-18] + out[18:]) / 2
+        assert np.nanmax(rise) < 0.0125, middle
+
+
+@pytest.mark.parametrize("arm", [{"abduction": 90}, {"abduction": 119, "horizontal": -28, "rotation": 68}])
+def test_no_light_comes_through_beside_a_raised_arm(built, arm):
+    """From the front, under either shoulder. Beside teres major 1.8 cm2 of what lies behind the figure showed, as
+    latissimus ran from the arm to the ribs in a line of its own."""
+    P, F, _ = _posed(built, {"upper_arm": arm})
+    axes = rays.across(rays.looking({"azimuth": 0, "elevation": 0}), LOOK)
+    row, column, *_ = rays._laid(axes @ rays._corners(P, F), None, 0)
+    first = [int(k.min()) - 1 for k in (row, column)]
+    figure = np.zeros([int(k.max()) - low + 2 for k, low in zip((row, column), first)], bool)
+    figure[row.astype(int) - first[0], column.astype(int) - first[1]] = True
+    light, count = ndimage.label(~figure)
+    size = ndimage.sum_labels(~figure, light, range(1, count + 1)) * LOOK**2
+    places = np.array(ndimage.center_of_mass(~figure, light, range(1, count + 1))) + first
+    arms = [pose.matrices(built.skeleton, {"upper_arm": arm})[k] for k in map(built.skeleton.index, ARMS)]
+    joints = [axes[:2] @ (M @ np.append(built.skeleton.positions[built.skeleton.index(name)], 1))[:3]
+              for M, name in zip(arms, ARMS)]  # fmt: skip
+    near = (np.linalg.norm(places[:, None] - joints, axis=2) * LOOK < 0.14).any(axis=1)
+    assert size[near & (light[0, 0] != np.arange(1, count + 1))].sum() < 0.3e-4
 
 
 def _in_a_hang(built, muscle):
