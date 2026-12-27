@@ -230,6 +230,35 @@ def test_the_chest_goes_round_the_head_of_the_humerus_to_a_raised_arm(built):
             assert near[seen].sum() / 2 * LOOK**2 < 1.5e-4, (spec, elevation)
 
 
+def _in_a_hang(built, muscle):
+    """The right one of a muscle by itself: its points at rest and in a hang, and its faces."""
+    layer, cell = built.layers["muscles"], next(i.cell for i in built.instances if i.id == f"{muscle}_r")
+    own, F = np.flatnonzero(layer.cell == cell), layer.F[layer.cell[layer.F[:, 0]] == cell]
+    hang = {"shoulder": {"elevation": 21}, "upper_arm": {"flexion": 157, "abduction": -6, "rotation": -6}}
+    rest, matrices = layer.V[own].astype(np.float64), pose.matrices(built.skeleton, hang)
+    return rest, pose.skin(rest, layer.joints[own], layer.weights[own], matrices), np.searchsorted(own, F)
+
+
+def test_teres_minor_runs_straight_to_a_raised_arm(built):
+    """Handed over by its distance from the joint, its belly swung out before it in a hang, through latissimus."""
+    rest, hanging, _ = _in_a_hang(built, "teres_minor")
+    place = np.argsort(np.argsort(rest @ np.linalg.svd(rest - rest.mean(axis=0))[2][0])) / len(rest)
+
+    def bent(V):
+        """Metres from the middle of its belly to the line between the middles of its ends."""
+        first, belly, last = (V[(place >= a) & (place < b)].mean(axis=0) for a, b in ((0, 0.2), (0.4, 0.6), (0.8, 1)))
+        return np.linalg.norm(np.cross(belly - first, last - first)) / np.linalg.norm(last - first)
+
+    assert bent(hanging) < bent(rest) + 0.008
+
+
+def test_serratus_keeps_its_outer_side_out_under_a_raised_blade(built):
+    """Strung, it crossed itself under the lower angle: seen from the side 27 cm2 of it faced inwards in a hang."""
+    _, hanging, F = _in_a_hang(built, "serratus_anterior")
+    _, inside = rays.first_hits(hanging, F, rays.looking({"azimuth": 270, "elevation": 0}), LOOK)
+    assert inside.sum() * LOOK**2 < 3e-4
+
+
 def test_the_check_finds_a_muscle_that_stands_off(built):
     """Points of latissimus that follow the arm alone fly off with it."""
     lying, sk = body.Lying(built), built.skeleton

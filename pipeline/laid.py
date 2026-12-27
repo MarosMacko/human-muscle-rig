@@ -1,5 +1,5 @@
 """Muscles laid over what is beneath them in every position of their joint (`laid` under `binding` in rig/joints.yaml,
-ADR 9): the broad ones round the shoulder, and tensor fasciae latae.
+ADR 9): the broad ones round the shoulder with those of the blade that they lie on, and tensor fasciae latae.
 
 A muscle strung between its ends (strung.py) runs in a straight line, and what lies on the way pushes a real one aside.
 Taken point by point, each as far along its line as it stays above the ribs, the latissimus followed the angle of the

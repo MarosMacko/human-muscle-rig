@@ -45,6 +45,7 @@ OFF, LYING_LIMIT = (0.018, 0.024), 0.04
 # them in a hang, which no other check saw; strung it had up to 7 %
 THROUGH_LIMIT, THROUGH, LOOKS = 0.10, 0.03, 0.006
 POINTS = 60  # points the inner side needs for a share of them to say something: the rhomboids' has 24
+COVERED = {"serratus_anterior"}  # not judged: it leaves the ribs with the blade, and what comes through it lies covered
 FREE = 0.010  # metres off the trunk, at rest, from which on a muscle that goes on to the arm lies on nothing
 # at the end of a joint's range: share of the triangles between it and the rest of the body that may be
 # distorted or flipped. An arm straight overhead reaches 13 % and 19 %.
@@ -624,7 +625,7 @@ class Lying:
         # its faces that show at rest and those of what it lies on, or None)
         self.muscles = []
         for name, spec in m.skeleton.config["binding"].get("laid", {}).get("sheets", {}).items():
-            if "poses" in spec:  # not by the arm
+            if "poses" in spec or name in COVERED:  # the first are not laid by the arm
                 continue
             for side in "rl":
                 own, under = of(spec.get("muscles", [name]), side), of(spec["under"], side)

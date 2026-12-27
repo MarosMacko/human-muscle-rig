@@ -249,7 +249,6 @@ def _weights(structures, meshes, skeleton, log):
     if unknown := holding - {s.id for s in structures if s.layer == "bones"}:
         raise ValueError(f"binding.hold names no bone: {sorted(unknown)}")
     strings, outward, cuts = _bound(skeleton, structures)
-    spans = {**binding.get("outward", {}), **strings}
     soft, bones, keys, apart = [], [], [], {}
     for s in structures:
         for key, V, F in meshes.get(s.id, ()):
@@ -265,7 +264,7 @@ def _weights(structures, meshes, skeleton, log):
             if s.id in outward:
                 W = skin.outward(W, V, skeleton, *outward[s.id])
             staged = skin.ease(skin.twist(W, V, skeleton), skeleton, others)
-            if not spans.get(s.id, {}).get("evened", True):  # left out of the evening out
+            if not strings.get(s.id, {}).get("evened", True):  # left out of the evening out
                 apart[(s.id, key)] = staged
                 continue
             soft.append((V, F, staged, limb, field_.joined(V), s.paired))
