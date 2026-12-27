@@ -243,8 +243,8 @@ def test_through_the_chin_up_no_finger_or_thumb_is_pressed_into_the_bar(chin_up)
 
 
 def test_the_thumb_closes_beneath_the_bar_and_comes_up_its_far_side(chin_up):
-    # with one rotation at its base and the last two bones as one piece, the thumb ran up the far side beside
-    # the index finger, its tip 11 mm above the top of the bar
+    # with one rotation at its base and the last two bones as one piece, the thumb ran up the far side beside the
+    # index finger, its tip 11 mm above the top of the bar; closed round the bar (ADR 30) it ends over the middle finger
     sk, bar, (V, J, W), (rotations, roots) = chin_up
     for side in ("_r", "_l"):
         last = sk.index("thumb_03" + side)
@@ -254,5 +254,5 @@ def test_the_thumb_closes_beneath_the_bar_and_comes_up_its_far_side(chin_up):
             world = pose.world_matrices(sk, q, root)
             at = pose.skin(V[[tip]], J[[tip]], W[[tip]], pose.skin_matrices(sk, world))[0] - bar["at"]
             joint = world[last, :3, 3] - bar["at"]
-            assert joint[1] < 0 and joint[2] < 0  # the last joint beneath the bar, on the side away from the palm
-            assert at[1] < bar["radius"] - 0.002 and at[2] < -bar["radius"]  # the tip below its top, beyond it
+            assert joint[1] < 0.004 and joint[2] < 0  # the last joint at most beside the bar, away from the palm
+            assert at[1] < bar["radius"] + 0.006 and at[2] < -0.010  # the tip below the fingers' backs, beyond it

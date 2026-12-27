@@ -155,7 +155,7 @@ def test_her_anchors_lie_on_her_skin_and_a_bar_as_proud_of_her_palm_as_of_his():
     assert set(his) == set(hers)
     for name in his:
         assert hers[name] == pytest.approx(his[name], abs=0.003), name
-    assert hers["palm_r"] > 0.020  # more than the radius of a bar of 28 mm: the layers lack the palm's soft tissue
+    assert 0.015 < hers["palm_r"] < 0.017  # a bar of 14 mm radius stands 1 to 3 mm off the palm (ADR 30)
 
 
 @both
