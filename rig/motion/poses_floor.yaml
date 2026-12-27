@@ -59,10 +59,10 @@ poses:
     neck: {flexion: -2.5}
     shoulder: {elevation: 2}
     scapula: {protraction: 1.1, elevation: 3.95}
-    upper_arm: {flexion: 115.49, abduction: 3.62, rotation: -13.87}
-    forearm: {flexion: 40.9}
-    radius: {supination: -125.45}
-    hand: {flexion: -91, deviation: -12.2}
+    upper_arm: {flexion: 115.39, abduction: 1.07, rotation: -8.81}
+    forearm: {flexion: 40.43}
+    radius: {supination: -130.16}
+    hand: {flexion: -91.34, deviation: -12.48}
     thigh: {abduction: -1.6}
     foot: {dorsiflexion: -45, inversion: -12}
   handstand_push_up_bottom:
@@ -70,9 +70,9 @@ poses:
     root: {side_bend: 180, flexion: 20.3}
     neck: {flexion: -2}
     scapula: {protraction: -6.31, elevation: 3.29}
-    upper_arm: {flexion: 80.16, abduction: 2.82, rotation: -6.54}
-    forearm: {flexion: 72.4}
-    radius: {supination: -123.49}
-    hand: {flexion: -90.07, deviation: -15.03}
+    upper_arm: {flexion: 80.22, abduction: -1.13, rotation: -2.07}
+    forearm: {flexion: 72.35}
+    radius: {supination: -129.63}
+    hand: {flexion: -89.11, deviation: -13.03}
     thigh: {abduction: -1.6}
     foot: {dorsiflexion: -45, inversion: -12}

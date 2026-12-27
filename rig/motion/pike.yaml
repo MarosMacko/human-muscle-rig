@@ -17,10 +17,10 @@ poses:
     neck: {flexion: -1}
     shoulder: {elevation: 5.5}
     scapula: {elevation: 6.04, protraction: -2.74}
-    upper_arm: {flexion: 133.65, abduction: -0.2, rotation: -16.34}
+    upper_arm: {flexion: 133.58, abduction: -0.36, rotation: -14.08}
     forearm: {flexion: -6.69}
-    radius: {supination: -146.07}
-    hand: {flexion: -88.65, deviation: 4.33}
+    radius: {supination: -144.15}
+    hand: {flexion: -87.78, deviation: 0}
     thigh: {flexion: 112.7, abduction: -0.7, rotation: -11}
     foot: {dorsiflexion: -12, inversion: 3.7}
     toes: {extension: 30.4}
@@ -29,10 +29,10 @@ poses:
     root: {flexion: 135.1}
     spine: {flexion: 0.5}
     scapula: {elevation: 7.16, protraction: -3.54}
-    upper_arm: {flexion: 87.26, abduction: -1.05, rotation: -3.79}
-    forearm: {flexion: 50.65}
-    radius: {supination: -129.16}
-    hand: {flexion: -79.59, deviation: -15.08}
+    upper_arm: {flexion: 87.52, abduction: -3.22, rotation: -0.33}
+    forearm: {flexion: 50.23}
+    radius: {supination: -133.14}
+    hand: {flexion: -80.47, deviation: -15}
     thigh: {flexion: 101.6, abduction: -0.7, rotation: -13}
     foot: {dorsiflexion: -5.8, inversion: 6.6}
     toes: {extension: 43}
@@ -42,10 +42,10 @@ poses:
     spine: {flexion: 0.5}
     neck: {flexion: 1}
     scapula: {elevation: 2.45, protraction: -8.64}
-    upper_arm: {flexion: 65.93, abduction: 1.36, rotation: -4.41}
-    forearm: {flexion: 75.07}
-    radius: {supination: -124.8}
-    hand: {flexion: -87.16, deviation: -15}
+    upper_arm: {flexion: 66.1, abduction: -1.89, rotation: -0.95}
+    forearm: {flexion: 74.98}
+    radius: {supination: -129.44}
+    hand: {flexion: -86.62, deviation: -13.76}
     thigh: {flexion: 99.3, abduction: -0.8, rotation: -14.8}
     foot: {dorsiflexion: -0.6, inversion: 7.9}
     toes: {extension: 49.7}
@@ -54,10 +54,10 @@ poses:
     root: {flexion: 134.4}
     spine: {flexion: 0.5}
     scapula: {elevation: 7.29, protraction: -3.83}
-    upper_arm: {flexion: 83.2, abduction: 0.48, rotation: -7.32}
-    forearm: {flexion: 49.13}
-    radius: {supination: -127.02}
-    hand: {flexion: -85.38, deviation: -14.39}
+    upper_arm: {flexion: 83.35, abduction: -1.06, rotation: -4.81}
+    forearm: {flexion: 48.72}
+    radius: {supination: -130.27}
+    hand: {flexion: -86.31, deviation: -13.85}
     thigh: {flexion: 98.9, abduction: -0.7, rotation: -13.3}
     foot: {dorsiflexion: -5.4, inversion: 6.8}
     toes: {extension: 44.6}

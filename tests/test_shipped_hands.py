@@ -129,15 +129,16 @@ def test_a_hand_bent_back_lies_square_to_the_forearm(shipped):
 
 
 @built
-def test_the_palms_lie_flat_in_the_floor_poses_and_in_every_frame_of_the_push_up(shipped):
+def test_the_palms_lie_flat_in_the_floor_poses_and_in_every_frame_of_the_push_ups(shipped):
     meta, sk = shipped
     for name in ("plank", "handstand", "planche"):
         q = np.tile(pose.IDENTITY, (len(sk.names), 1))
         for joint, rotation in meta["poses"][name]["rotations"].items():
             q[sk.index(joint)] = rotation
         assert max(palms_off_the_floor(sk, q, meta["poses"][name]["rootTranslation"])) < 3, name
-    rotations, root = verify.glb_clips(DIST / "human-muscle-rig.glb")["push_up"]
-    assert max(max(palms_off_the_floor(sk, q, t)) for q, t in zip(rotations, root)) < 3
+    clips = verify.glb_clips(DIST / "human-muscle-rig.glb")
+    for name in ("push_up", "pike_push_up"):
+        assert max(max(palms_off_the_floor(sk, q, t)) for q, t in zip(*clips[name])) < 3, name
 
 
 @built
