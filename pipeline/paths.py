@@ -50,4 +50,8 @@ def face_files(name):
 
 def complete_files(name):
     """The files with all of it: the figure and its face."""
-    return {"glb": f"{name}.complete.glb", "usdz": f"{name}.complete.usdz"}
+    return {
+        "glb": f"{name}.complete.glb",
+        "glbMeshopt": f"{name}.complete.meshopt.glb",
+        "usdz": f"{name}.complete.usdz",
+    }

@@ -208,6 +208,13 @@ def _web():
             "reference-complete.json",
             "web-skin-check-complete.json",
         ),
+        skin_task(
+            "web-skin-complete-meshopt",
+            ("--complete", "--meshopt"),
+            complete_files(NAME)["glbMeshopt"],
+            "reference-complete.json",
+            "web-skin-check-complete-meshopt.json",
+        ),
     ]
 
 

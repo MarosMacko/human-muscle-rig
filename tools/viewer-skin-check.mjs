@@ -8,8 +8,8 @@
 //                                                         apart from the deviation left (tools/skin-deviation.mjs)
 //   node tools/viewer-skin-check.mjs --lite [--meshopt]   the lighter model's GLBs, against reference-lite.json
 //   node tools/viewer-skin-check.mjs --face --meshopt     the face beside the full model, against reference-face.json;
-//                                                         the file the viewer loads. The same for the complete model
-//                                                         (--complete)
+//                                                         the file the viewer loads. The same for the complete model,
+//                                                         either GLB (--complete [--meshopt])
 //
 // The viewer's own engine loads, poses and skins the file (viewer/src/engine/model.ts), here in Node: three.js works out
 // where a vertex goes in JavaScript, so that no browser and no build of the viewer take part.

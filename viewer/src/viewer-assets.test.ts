@@ -19,7 +19,7 @@ describe("what the viewer loads of a body", () => {
     files,
     variants: { lite: { files: { glb: "a.lite.glb", glbMeshopt: "a.lite.meshopt.glb" } } },
     face: { files: { glb: "a.face.glb", glbMeshopt: "a.face.meshopt.glb", usdz: "a.face.usdz" } },
-    complete: { files: { glb: "a.complete.glb", usdz: "a.complete.usdz" } },
+    complete: { files: { glb: "a.complete.glb", glbMeshopt: "a.complete.meshopt.glb", usdz: "a.complete.usdz" } },
     setups: { wall: { files: { glb: "a.wall.glb", usdz: "a.wall.usdz" } } },
   };
 

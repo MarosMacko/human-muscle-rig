@@ -47,8 +47,8 @@
       "description": "One file with the figure and its face, without the smooth head: the examples play on it.",
       "type": "object", "additionalProperties": false, "required": ["files", "layers"],
       "properties": {
-        "files": {"type": "object", "additionalProperties": false, "required": ["glb", "usdz"],
-                  "properties": {"glb": {"type": "string"}, "usdz": {"type": "string"}}},
+        "files": {"type": "object", "additionalProperties": false, "required": ["glb", "glbMeshopt", "usdz"],
+                  "properties": {"glb": {"type": "string"}, "glbMeshopt": {"type": "string"}, "usdz": {"type": "string"}}},
         "layers": {"description": "Its parts, in their order, by the ids of `layers`, whose `usdPrim` they have: each whole, with its share of the face.", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}}
       }
     },

@@ -391,6 +391,11 @@ def _table():
         _outside(
             "three.js skinning, complete", partial(three_js, report="web-skin-check-complete.json"), "web-skin-complete"
         ),
+        _outside(
+            "three.js skinning, complete meshopt",
+            partial(three_js, report="web-skin-check-complete-meshopt.json"),
+            "web-skin-complete-meshopt",
+        ),
         _outside("RealityKit", partial(realitykit, folder="realitykit"), "realitykit"),
         _outside("RealityKit, lite", partial(realitykit, folder="realitykit-lite"), "realitykit-lite"),
     )
