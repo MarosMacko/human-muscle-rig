@@ -224,7 +224,8 @@ def with_a_face():
     ]
     files = {"glb": "a.glb", "glbMeshopt": "b.glb", "usdz": "c.usdz"}
     data["face"] = {"files": files, "layers": [part("face_muscles", 0, "muscles")], "replaces": ["head"]}
-    data["complete"] = {"files": {"glb": "d.glb", "usdz": "e.usdz"}, "layers": ["muscles", "shell"]}
+    files = {"glb": "d.glb", "glbMeshopt": "e.glb", "usdz": "f.usdz"}
+    data["complete"] = {"files": files, "layers": ["muscles", "shell"]}
     data["compatibility"] = {"skeletonSha256": metadata.skeleton_key(data)}
     return data
 

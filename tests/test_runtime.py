@@ -76,7 +76,7 @@ def test_a_library_the_viewer_bundles_takes_no_part_in_its_shots_and_skin_checks
     runtime.web(log=lambda *_: None)
     (tmp_path / "a.json").write_text("{}", encoding="utf-8")
     runtime.web(log=lambda *_: None)
-    assert len(keys[0]) == 7 and keys[0] == keys[1]
+    assert len(keys[0]) == 8 and keys[0] == keys[1]
 
 
 def test_the_skin_checks_are_kept_by_all_they_run_of_the_viewer():
