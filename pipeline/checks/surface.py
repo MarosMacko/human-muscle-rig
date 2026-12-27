@@ -13,7 +13,7 @@ from .files import _metadata
 
 # share of the rays from outside that meet a face from behind first, in any authored pose or clip frame (ADR 13.7), from
 # the directions an app views from (rays.VIEWED, ADR 36). Full: a hang with hips and knees drawn up looks right at
-# 0.146 %, the shoulder blades turned up past their combined limit look wrong at 0.556 %
+# 0.146 %, the shoulder blades turned up past their combined limit look wrong at 0.304 %
 SEE_THROUGH = {"full": 0.0016, "lite": 0.004}
 # the lighter surface follows the full one: in any pose or clip frame at most FOLLOW_SHARE of its vertices move
 # more than FOLLOW metres towards or away from the full model's nearest vertex, against the rest pose
