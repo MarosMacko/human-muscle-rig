@@ -21,6 +21,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # of a pull request the commit before is main, with which the accepted decisions are compared
+      - if: github.event_name == 'push' # and of a push what main was before it
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: git fetch --depth 1 origin "$BEFORE" && echo "BEFORE_PUSH=$BEFORE" >> "$GITHUB_ENV"
       - run: pipx install uv
       - run: uv sync --locked --no-install-package bpy # Blender: large, and only a build needs it
       - run: uv run --no-sync ruff check .

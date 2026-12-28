@@ -1,4 +1,4 @@
-"""Where a posed figure stands: on the floor, or where its holds keep it (ADR 15, 41).
+"""Where a posed figure stands: on the floor, or where its holds keep it (ADR 10, 41).
 
 `placement` turns and moves the root for one frame, `rest` lays a figure down on a plane, and `place_pose` and
 `place_clip` do it for a pose or a whole clip, bending the limbs that reach (limbs.py) and carrying the body over what
@@ -275,7 +275,7 @@ def _hand(skeleton, limb, fixed, written, world):
     if kind == "line":
         keep = ((turn.T @ source.direction, source.direction),)
     elif source is not anchors.PIN and source.tilt is not None:  # on a ring, which turns with the hand: none (ADR 40)
-        keep = ()
+        keep = ()  # kept in part, the turn bent wrists past their range
     elif kind == "plane" and target.kind == "plane":
         keep = ((turn.T @ target.direction, target.direction),)
     else:

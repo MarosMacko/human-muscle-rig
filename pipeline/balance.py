@@ -20,7 +20,9 @@ from . import anchors, masses, pose, props
 
 TOUCH = 0.01  # a point of the body this near the floor touches it, as in the check "stance"
 STAND = 0.005  # a body with a point this near the floor rests on it: the 5 mm an anchor may miss it by (stance)
+# more than a squat of two poses has halfway (0.4 mm), less than standing on heel and ball has (11.5 mm)
 MARGIN = 0.01  # metres the centre of mass lies inside the support at least (ADR 20)
+# a support on straight arms looks right 75 mm off, and plainly behind the bar at 100 mm
 HELD = 0.075  # metres it may lie outside the support where a bar or ring holds the figure (ADR 41)
 STILL = np.zeros(3)  # no acceleration, no change of angular momentum: a body at rest
 KINDS = ("on surfaces", "on a bar or ring")  # what holds a judged frame: the floor, a box or a wall alone, or more

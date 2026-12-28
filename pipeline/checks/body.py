@@ -16,7 +16,7 @@ STRETCH_LIMIT = (0.35, 2.8)  # a triangle whose area changes beyond this range c
 # hang with hips and knees bent to the ends of their ranges looks right at 1.90 %, while a blade turned up past the
 # combined limit looks wrong at 0.94 % and fails see-through
 LIMITS = dict.fromkeys(("clip", "pose"), {"distorted": 0.02, "flipped": 0.02, "volume": (0.3, 2.6)})
-# the lighter model (ADR 13.6, 36): one surface stretches over armpit and groin where the full model's muscles
+# the lighter model (ADR 13.1, 36): one surface stretches over armpit and groin where the full model's muscles
 # pass through each other; a cell is a patch of that surface, not a closed solid, so there is no volume to keep. A
 # hang with hips and knees bent 140 and 150 looks right at 2.34 % flipped, to the ends of their ranges at 4.07 %
 # distorted; arms overhead with the blade turned up 60 look wrong at 2.67 % flipped and pass see-through

@@ -1,5 +1,5 @@
 # Puts the viewer online with the model of the last release, once viewer.yml has checked the two: at a release or when
-# asked to (pnpm viewer:publish; docs/adr/viewer-hosting.md).
+# asked to (pnpm viewer:publish; ADR 56).
 name: Publish
 
 on:
