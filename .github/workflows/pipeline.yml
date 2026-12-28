@@ -8,7 +8,7 @@ on:
   pull_request:
 
 concurrency:
-  group: pipeline-${{ github.ref }}
+  group: pipeline-${{ github.event_name == 'push' && github.sha || github.ref }} # each push to main is compared with the one before
   cancel-in-progress: true
 
 permissions:
