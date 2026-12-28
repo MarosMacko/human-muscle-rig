@@ -173,10 +173,10 @@ def holding(skeleton, layers, world, held, setup):
                 level = target.kind == "line" and abs(target.direction[1]) < 1e-9
                 bars.append((point, target.point[1] if level else point[1]))
         elif prop.kind == "box":
-            point = anchor.at(skeleton, layers, world, target)
+            point = anchor.rested(skeleton, layers, world, target)
             P = anchor.surface(skeleton, layers, world) if anchor.region else point[None]
             P = P[(P - point) @ target.direction < TOUCH]
-            P = P[((np.abs(P - prop.at) - prop.half)[:, np.abs(target.direction) < 0.5] <= 0).all(axis=1)]
+            P = P[target.over(P)]
             places.extend(P if len(P) else [point])
             if abs(target.direction[1]) < 1e-9:  # a wall or an upright: it pushes the body off along its normal
                 upright.append((point, target.direction[[0, 2]]))
@@ -361,7 +361,7 @@ def judge(
         if where in keys and not hold:  # alone, the floor rule sets it down anyhow: push_up_top stood on its toes
             counts["keys of clips without a hold of their own"] += 1
         else:
-            held = anchors.pose_frame(hold, named).targets
+            held = anchors.pose_frame(hold, named, setups.get(setup)).targets
             one(ex_least, where, pose.world_matrices(sk, q, root), held, setups.get(setup, {}))
         if per_example is not None:
             per_example[where] = ex_least

@@ -8,7 +8,7 @@ import yaml
 
 from pipeline import anchors, bake, balance, check_run, masses, motionfile, placing, pose, verify
 from pipeline.paths import DIST, RIG
-from tests.baked import DATA, failed, held, judged, motion_of, quiet
+from tests.baked import DATA, failed, held, judged, motion_of, quiet, turned_by
 
 # ---- the polygon
 
@@ -500,5 +500,8 @@ def test_a_body_lying_on_a_box_is_carried_by_what_lies_on_it_and_not_by_what_lie
     assert "towards the feet" in results["balance"]["detail"]
     on = balance.KINDS[0]
     assert inside(models, right, "on_the_back_leg_over_the_end", kind=on)[0] > 0.05  # 76.2 mm inside
+    at_rest, _ = right.placed["at_rest_leg_over_the_end"]  # on its back too, and not rolled off onto the leg
+    assert turned_by(pose.qmat(at_rest[0]), pose.qmat(right.placed["on_the_back_leg_over_the_end"][0][0])) < 5
+    assert inside(models, right, "at_rest_leg_over_the_end", kind=on)[0] > 0.05
     # 179.3 mm off: the hips over nothing hold nothing
     assert inside(models, wrong, "on_the_back_hips_over_the_end", kind=on)[0] < -0.1

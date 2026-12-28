@@ -116,13 +116,13 @@ def lying(skeleton, held):
     if len(held) != 1:
         return False
     anchor, target = held[0]
-    whole = anchor.joint is None and len(anchor.region) == len(skeleton.names)
-    return whole and target.kind == "plane" and target.direction[1] > 1 - 1e-9
+    return anchor.whole(skeleton) and target.kind == "plane" and target.direction[1] > 1 - 1e-9
 
 
 def rest(skeleton, layers, local_q, anchor, target, near=(0.0, 0.0, 0.0)):
     """Turn (quaternion) of the root and root translation (3,) of a figure lying on the level plane of `target` with
-    the surface of `anchor` (every vertex of its region): where it comes to rest, as a body settles.
+    the surface of `anchor` (every vertex of its region): where it comes to rest, as a body settles. On a box what lies
+    over it as the figure is set down carries it: a leg beyond its end hangs.
 
     Set down on its lowest point in the tilt its own angles give it, the figure rolls about the point of what touches
     the plane that lies nearest its centre of mass seen from above, or about the edge of it on which that point lies,
@@ -139,7 +139,10 @@ def rest(skeleton, layers, local_q, anchor, target, near=(0.0, 0.0, 0.0)):
     world = pose.world_matrices(skeleton, local_q, near)
     c, height = masses.segments(skeleton).centre(world), float(target.point[1])
     held, matrices = anchor._held(skeleton, layers), pose.skin_matrices(skeleton, world)
-    x, y, z = every = held.posed(matrices).T
+    P = held.posed(matrices)
+    on = target.over(P)
+    on = np.flatnonzero(on if on.any() else ~on)  # beside the box altogether: on its plane, as the checks say
+    x, y, z = every = P[on].T
     low = y - y.min()
     squares = ((x - x.min()) / REST_WIDE).astype(int) + 1000 * ((z - z.min()) / REST_WIDE).astype(int)
     lowest = np.full(squares.max() + 1, np.inf)
@@ -149,7 +152,7 @@ def rest(skeleton, layers, local_q, anchor, target, near=(0.0, 0.0, 0.0)):
         some |= low < REST_NEAR
         rolling = np.flatnonzero(some)
         rolling = np.resize(rolling, -(-len(rolling) // 16) * 16)  # BLAS rounds the rows left over in its own way
-        moves, stopped = _rolled(held.skinned(rolling, matrices), c, height)
+        moves, stopped = _rolled(held.skinned(on[rolling], matrices), c, height)
         low = np.min([R[1] @ every + T[1] for R, T in moves], axis=0) - height
         if stopped:  # another vertex may lie that way: on all of them
             low[:] = 0.0
@@ -294,10 +297,9 @@ def place_pose(m, motion, name):
     A pin holds nothing here: there is no key before the pose that could have left the anchor anywhere.
     """
     q, lift = motion.local(name)
-    hold = anchors.pose_hold(motion, name)[1] or {}
-    fixed = [
-        (anchor, target) for anchor, target in anchors.held(hold, motion.anchors).items() if target is not anchors.PIN
-    ]
+    setup, hold = anchors.pose_hold(motion, name)
+    targets = anchors.held(hold or {}, motion.anchors, motion.setups.get(setup))
+    fixed = [(anchor, target) for anchor, target in targets.items() if target is not anchors.PIN]
     reach = anchors.pose_reach(motion, name)
     turn, root = placement(m.skeleton, m.layers, q, lift, fixed, soft=held_by(m.skeleton, reach, dict(fixed)))
     bent = legs(m.skeleton, reach, fixed, pose.world_matrices(m.skeleton, pose.turned(q, turn), root), dict(fixed))
@@ -318,8 +320,8 @@ def place_clip(m, motion, name, rotations, lift):
     with the legs and arms that reach bent to their held feet and hands, the hands on rings that move where the rings
     are in each frame (`ring_targets`), and turned where gravity places its keys (`clip_plumb`)."""
     setup, written = anchors.clip_holds(motion, name)
-    holds = [(h["time"], anchors.held(h["hold"], motion.anchors)) for h in written]
     setup = motion.setups.get(setup, {})
+    holds = [(h["time"], anchors.held(h["hold"], motion.anchors, setup)) for h in written]
     moves = [anchors.held(anchors.ring_targets(written, setup, f), motion.anchors) for f in range(len(rotations))]
     reach = [(r["time"], r["reach"]) for r in anchors.clip_reach(motion, name)]
     timeline = []

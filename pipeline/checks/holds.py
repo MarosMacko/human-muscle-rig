@@ -81,7 +81,7 @@ def against_props(m, body, world, P, setup, held, closed=None, inside=()):
         return np.flatnonzero(x & y & z)
 
     for anchor, target, on in held:
-        at = anchor.at(sk, m.layers, world, target)
+        at = anchor.rested(sk, m.layers, world, target)
         _note(worst, "miss", target.miss(at), f"{anchor.name} off {on or 'its pin'}")
         if on is None:
             continue
@@ -190,7 +190,8 @@ def check_anchors(
     worst = dict.fromkeys(HOLD_LIMITS, (0.0, ""))
     beyond, frames, with_holds = [], 0, 0
 
-    tasks = [(where, where, q, root, setup, anchors.pose_frame(hold, named)) for where, q, root, setup, hold in poses]
+    tasks = [(where, where, q, root, setup, anchors.pose_frame(hold, named, setups.get(setup)))
+             for where, q, root, setup, hold in poses]  # fmt: skip
     for name, rotations, root, holds, setup, _loops in clips:
         held = anchors.clip_frames(sk, rotations, root, holds, named, setups.get(setup, {}))
         tasks += [(f"clip {name}", f"{name} frame {f}", rotations[f], root[f], setup, frame)
