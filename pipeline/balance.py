@@ -69,9 +69,9 @@ class Base:
         return corners, np.column_stack([edge[:, 1], -edge[:, 0]]) / np.linalg.norm(edge, axis=1)[:, None]
 
     def within(self, p):
-        """(how far p lies inside the support, the direction from it out of the support nearest p). A support without
-        area (the line between two hands, the point under one) holds nothing inside it: p lies outside by its distance
-        from it."""
+        """(how far p lies inside the support, the direction from it out of the support nearest p); outside, minus its
+        distance from it. A support without area (the line between two hands, the point under one) holds nothing inside
+        it."""
         if self.boundless:
             return np.inf, None
         points = self.points
@@ -84,14 +84,18 @@ class Base:
         if self._edges:
             corners, out = self._edges
             side = ((corners - p) * out).sum(axis=1)
-            return float(side.min()), out[np.argmin(side)]
-        # the nearest point of the segment between the two points furthest apart (or of the one point)
-        a = points[np.argmin(points @ (points[-1] - points[0]))] if len(points) > 1 else points[0]
-        b = points[np.argmax(((points - a) ** 2).sum(axis=1))]
-        t = float(np.clip((p - a) @ (b - a) / max((b - a) @ (b - a), 1e-18), 0.0, 1.0))
-        off = p - (a + t * (b - a))
-        d = float(np.linalg.norm(off))
-        return -d, off / d if d > 0 else None
+            if side.min() >= 0:
+                return float(side.min()), out[np.argmin(side)]
+            a, b = corners, np.roll(corners, -1, axis=0)
+        else:  # the segment between the two points furthest apart (or the one point)
+            a = points[[np.argmin(points @ (points[-1] - points[0]))]] if len(points) > 1 else points[:1]
+            b = points[[np.argmax(((points - a) ** 2).sum(axis=1))]]
+        along = b - a
+        t = np.clip(((p - a) * along).sum(axis=1) / np.maximum((along**2).sum(axis=1), 1e-18), 0.0, 1.0)
+        off = p - (a + t[:, None] * along)
+        far = np.linalg.norm(off, axis=1)
+        k = np.argmin(far)
+        return -float(far[k]), off[k] / far[k] if far[k] > 0 else None
 
 
 def within(points, p, across=(), ways=()):

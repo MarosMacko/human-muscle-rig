@@ -47,11 +47,19 @@ BAR = np.array([[-0.2, 0.0], [0.2, 0.0]])  # two hands on a bar along x, seen fr
         ((0.5, 0.7), 0.3, (0.0, 1.0)),  # a support with area as before, and the way out nearest the point
         ((1.5, 0.5), -0.5, (1.0, 0.0)),
         ((0.9, 0.2), 0.1, (1.0, 0.0)),
+        ((1.3, 1.4), -0.5, (0.6, 0.8)),  # beyond a corner: off the corner, not off the line of an edge
     ],
 )
 def test_a_support_with_area_says_how_far_inside_and_the_way_out(point, inside, way):
     d, out = balance.within(SQUARE, np.array(point))
     assert d == pytest.approx(inside) and np.allclose(out, way)
+
+
+def test_a_long_thin_support_reads_beyond_its_end_as_the_line_it_nearly_is():
+    thin = np.array([[-0.2, -0.005], [0.2, -0.005], [0.2, 0.005], [-0.2, 0.005]])
+    for p in np.array([[0.3, 0.1], [0.25, -0.3], [-0.5, 0.02]]):
+        (d, out), (line, along) = balance.within(thin, p), balance.within(BAR, p)
+        assert abs(d - line) < 0.0051 and out @ along > 0.99, p
 
 
 def test_two_hands_on_a_bar_carry_on_the_line_between_them_and_one_hand_at_its_point():
