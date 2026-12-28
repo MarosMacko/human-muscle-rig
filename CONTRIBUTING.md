@@ -2,9 +2,9 @@
 
 [README.md](README.md#run-it) explains how to build and check the model. If you are looking for something to work on, have a look at the [open issues](https://github.com/robin38n/human-muscle-rig/issues).
 
-Give your pull request a title that starts with the kind of change, such as `fix: ...` or `feat: ...`, because the changelog is written from these titles. In the description, say what you changed and why. If the change is visible on the figure, add a picture from before and one from after, in the same pose and from the same angle. If you measured something, add the numbers.
+Please start the title of your pull request with the kind of change, such as `fix: ...` or `feat: ...`. The changelog is written from these titles. In the description, tell us what you changed and why. If the change shows on the figure, a picture from before and one from after make it much easier to review. Take both in the same pose and from the same angle. If you measured something, include the numbers.
 
-If your change causes a problem, fix it in the same pull request. If you come across an older one, fix it as well or open an issue. The repository has no list of known problems, because such a list only grows.
+If your change breaks something else, please fix that in the same pull request, and ask there if you get stuck. You may also come across a problem that was there before. Fix it if you like, or open an issue so that it doesn't get lost. You won't find a list of known problems in this repository, because we either fix a problem or open an issue for it.
 
 If you add a mesh, a motion or other data, say where it comes from and which licence it has. We cannot accept anything under a ShareAlike or NonCommercial licence, because those terms would then apply to every app that uses the model.
 
