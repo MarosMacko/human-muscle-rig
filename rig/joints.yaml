@@ -422,7 +422,7 @@ binding:
       away: [0.085, 0.085, 0.045]
       insertion: [scapula]
       within: 0.030
-      ends: [0, 0.60]
+      ends: [0, 0.55]
     latissimus_dorsi:
       to: [latissimus_arm]
       round: blade_angle
